@@ -17,7 +17,7 @@ struct vec2 {
         print(")");
     }
 
-    # Arithmetic
+    # Componentwise
 
     fn @plus(v: vec2)  -> vec2 {
         return vec2 { x = self.x + v.x, y = self.y + v.y };
@@ -35,16 +35,6 @@ struct vec2 {
         return vec2 { x = -self.x, y = -self.y };
     }
 
-    # Comparison
-
-    fn @eq(v: vec2)  -> bool {
-        return self.x == v.x && self.y == v.y;
-    }
-    fn @neq(v: vec2) -> bool {
-        return !(self == v);
-    }
-
-    # Componentwise
     fn min(v: vec2)            -> vec2 {
         return vec2 { x = min(self.x, v.x), y = min(self.y, v.y) };
     }
@@ -65,6 +55,15 @@ struct vec2 {
     }
     fn round()                 -> vec2 {
         return vec2 { x = round(self.x), y = round(self.y) };
+    }
+
+    # Comparison
+
+    fn @eq(v: vec2)  -> bool {
+        return self.x == v.x && self.y == v.y;
+    }
+    fn @neq(v: vec2) -> bool {
+        return !(self == v);
     }
 
     # Measurement
