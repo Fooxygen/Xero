@@ -168,7 +168,7 @@ namespace sema {
     
     const FnSign* Fn::SignLookup(Type* caller_type, const std::vector<Type*>& args_type, std::optional<Loc> loc) {
 
-        if (auto sign = SignLookupTry(caller_type, args_type)) {
+        if (auto sign = SignLookupTry(args_type, caller_type)) {
             if (*sign) return *sign;
             else {
                 throw LogErr(LogStage::Sema, std::format(
@@ -190,48 +190,18 @@ namespace sema {
         }
         return nullptr;
     }
-    
+
     std::optional<const FnSign*>
-                  Fn::SignLookupTry(const std::vector<Type*>& args_type) {
-        
+                  Fn::SignLookupTry(const std::vector<Type*>& args_type, Type* caller_type) {
+
         std::vector<FnSign::Match> matches = {};
         for (auto& s : signs_) {
+            if (caller_type && !s->IsCallerMatch(caller_type)) continue;
             if (auto match = s->SignMatch(args_type)) {
                 matches.emplace_back(std::move(*match));
             }
         }
-        if (matches.empty()) return std::nullopt;
-        if (matches.size() == 1) return matches[0].sign();
-
-        // Best
-        for (size_t i = 0; i < matches.size(); i++) {
-            bool is_best = true;
-
-            for (size_t j = 0; j < matches.size(); j++) {
-                if (i == j) continue;
-                if (!(matches[i].match_params() > matches[j].match_params())) {
-                    is_best = false;
-                    break;
-                }
-            }
-
-            if (is_best) return matches[i].sign();
-        }
-
-        return nullptr;
-    }
-
-    std::optional<const FnSign*>
-                  Fn::SignLookupTry(Type* caller_type, const std::vector<Type*>& args_type) {
-
-        std::vector<FnSign::Match> matches = {};
-        for (auto& s : signs_) {
-            if (!s->IsCallerMatch(caller_type)) continue;
-            if (auto match = s->SignMatch(args_type)) {
-                matches.emplace_back(std::move(*match));
-            }
-        }
-        if (matches.empty()) return std::nullopt;
+        if (matches.empty())     return std::nullopt;
         if (matches.size() == 1) return matches[0].sign();
 
         // Best

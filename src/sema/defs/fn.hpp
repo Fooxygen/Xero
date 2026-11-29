@@ -168,8 +168,7 @@ namespace sema {
         const FnSign*                SignLookup(const std::vector<Type*>& args_type, std::optional<Loc> loc = std::nullopt);
         const FnSign*                SignLookup(Type* caller_type, const std::vector<Type*>& args_type, std::optional<Loc> loc = std::nullopt);
         const FnSign*                SignLookupTry(const FnSign& sign_reference) const;
-        std::optional<const FnSign*> SignLookupTry(const std::vector<Type*>& args_type);
-        std::optional<const FnSign*> SignLookupTry(Type* caller_type, const std::vector<Type*>& args_type);
+        std::optional<const FnSign*> SignLookupTry(const std::vector<Type*>& args_type, Type* caller_type = nullptr);
 
         // Add
 
