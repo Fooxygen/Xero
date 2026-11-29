@@ -14,7 +14,7 @@ public:
     };
 
     inline static const Channel     channel_       = Channel::Beta;
-    inline static const std::string channel_iter_  = "2";
+    inline static const std::string channel_iter_  = "3";
 
     inline static const std::string version_major_ = "2026";
     inline static const std::string version_minor_ = "2";
