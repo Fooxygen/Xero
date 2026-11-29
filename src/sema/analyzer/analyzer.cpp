@@ -663,37 +663,26 @@ namespace sema {
         }
 
         // Type Cast: T(expr)
-        auto* type = type_scope_.LookupTry(callee_path);
-        if (!type) type = TypeTable::LookupTry(callee_path.Print());
+        else {
+            auto* type = type_scope_.LookupTry(callee_path);
+            if (!type) type = TypeTable::LookupTry(callee_path.Print());
 
-        if (type) {
-            auto IsNumeric = [](Type* type) {
-                return type->Is("i32") || type->Is("i64") ||
-                       type->Is("f32") || type->Is("f64");
-            };
-
-            if (args_type.size() == 1) {
+            if (type && args_type.size() == 1) {
                 auto* from = args_type[0]->ReferenceUnwrap();
 
-                if ((IsNumeric(from) && IsNumeric(type)) ||
-                    (dynamic_cast<EnumType*>(from) && (type->Is("i32") || type->Is("i64"))))
-                {
-                    auto* from_basic = (BasicType*)from->BasicTypeGet();
-
-                    if (from != type &&
-                        !from_basic->casts().contains(type) &&
-                        !from_basic->casts_lossy().contains(type))
-                    {
-                        throw LogErr(LogStage::Sema, std::format(
-                            "cannot cast type from '{}' to '{}'",
-                            from->name(), type->name()
-                        ), node.loc_);
-                    }
-
-                    node.cast_type_     = type;
-                    node.resolved_type_ = type;
-                    return;
+                if (from != type &&
+                    !from->casts().contains(type) &&
+                    !from->casts_lossy().contains(type)
+                ) {
+                    throw LogErr(LogStage::Sema, std::format(
+                        "cannot cast type from '{}' to '{}'",
+                        from->name(), type->name()
+                    ), node.loc_);
                 }
+
+                node.cast_type_     = type;
+                node.resolved_type_ = type;
+                return;
             }
         }
 

@@ -1,6 +1,4 @@
 
-use xero::math;
-
 fn main() {
-    println(math::pi);
+    println(string('a'));
 }
