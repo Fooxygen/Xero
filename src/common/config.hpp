@@ -11,6 +11,7 @@
 #include <filesystem>
 
 #include "llvm/Passes/OptimizationLevel.h"
+#include "llvm/Support/FileSystem.h"
 #include "deps/vendor/toml++/toml.hpp"
 
 #include "common/log.hpp"
@@ -75,43 +76,51 @@ struct Config {
             
             // Packages
             {
-                auto packages = table["packages"].as_array();
-                if (!packages || packages->empty()) {
-                    throw LogErr(LogStage::Config, "project: field 'packages' must not be empty");
+                // Standard
+                auto exe     = llvm::sys::fs::getMainExecutable(nullptr, nullptr);
+                auto libxero = std::filesystem::path(exe).parent_path() / "lib" / "xero";
+                if (std::filesystem::is_directory(libxero)) {
+                    project_.packages_.emplace_back(libxero);
                 }
 
-                for (auto&& package : *packages) {
-                    auto val = package.value<std::string>();
-                    if (!val || val->empty()) continue;
+                if (auto packages = table["packages"].as_array()) {
+                    for (auto&& package : *packages) {
+                        auto val = package.value<std::string>();
+                        if (!val || val->empty()) continue;
 
-                    auto path_full = project_.root_ / *val;
+                        auto path_full = project_.root_ / *val;
 
-                    // exist as directory
-                    if (!std::filesystem::is_directory(path_full)) {
-                        throw LogErr(LogStage::Config, std::format(
-                            "project.packages: '{}' is not an existing directory", *val)
-                        );
-                    }
-
-                    // directly including project config
-                    if (!std::filesystem::is_regular_file(path_full / XERO_FILE_CONFIG_PACKAGE)) {
-                        throw LogErr(LogStage::Config, std::format(
-                            "project.packages: '{}' is not a package, missing `{}`",
-                            *val, XERO_FILE_CONFIG_PACKAGE
-                        ));
-                    }
-
-                    auto path_canon = std::filesystem::weakly_canonical(path_full);
-
-                    // duplicate removal
-                    for (auto& package_existed : project_.packages_) {
-                        if (std::filesystem::equivalent(package_existed, path_canon)) {
+                        // exist as directory
+                        if (!std::filesystem::is_directory(path_full)) {
                             throw LogErr(LogStage::Config, std::format(
-                                "project.packages: '{}' is already listed", *val));
+                                "project.packages: '{}' is not an existing directory", *val)
+                            );
                         }
-                    }
 
-                    project_.packages_.emplace_back(path_canon);
+                        // directly including project config
+                        if (!std::filesystem::is_regular_file(path_full / XERO_FILE_CONFIG_PACKAGE)) {
+                            throw LogErr(LogStage::Config, std::format(
+                                "project.packages: '{}' is not a package, missing `{}`",
+                                *val, XERO_FILE_CONFIG_PACKAGE
+                            ));
+                        }
+
+                        auto path_canon = std::filesystem::weakly_canonical(path_full);
+
+                        // duplicate removal
+                        bool is_duplicated = false;
+                        for (auto& package_existed : project_.packages_) {
+                            if (std::filesystem::equivalent(package_existed, path_canon)) {
+                                LogWarn(LogStage::Config, std::format(
+                                    "project.packages: '{}' is already listed", *val)).Print();
+                                is_duplicated = true;
+                                break;
+                            }
+                        }
+                        if (is_duplicated) continue;
+
+                        project_.packages_.emplace_back(path_canon);
+                    }
                 }
             }
 
