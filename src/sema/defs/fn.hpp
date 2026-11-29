@@ -48,12 +48,12 @@ namespace sema {
         class MatchParams {
         public:
             enum Level : int {
-                Cast_After_Deref = 0,
-                Cast             = 1,
-                Deref            = 2,
-                EqBase           = 3,
-                Unconstrained    = 4,
-                Exact            = 4
+                CastAfterDeref = 0,
+                Cast           = 1,
+                Deref          = 2,
+                EqBase         = 3,
+                Unconstrained  = 4,
+                Exact          = 4
             };
 
         private:

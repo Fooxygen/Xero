@@ -14,7 +14,7 @@ namespace sema {
     // └─ Expr
 
     void Analyzer::Declare(FnExpr& node, FnScope& fn_scope, bool is_named) {
-        node.resolved_type_ = TypeTable::Lookup("function");
+        node.resolved_type_ = TypeTable::Lookup("none");
 
         // Name
         if (is_named && node.name_.empty()) {

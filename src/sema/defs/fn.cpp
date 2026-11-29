@@ -95,7 +95,7 @@ namespace sema {
                     else if (arg_unwrap->casts().contains(param)) {
                         // Cast After Deref: i32& -> f64
                         if (dynamic_cast<ReferenceType*>(arg)) {
-                            match.match_params().Add(MatchParams::Cast_After_Deref);
+                            match.match_params().Add(MatchParams::CastAfterDeref);
                         }
 
                         // Cast: i32 -> f64

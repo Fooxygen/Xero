@@ -29,7 +29,6 @@ namespace sema {
             arrayview_->params_binding().emplace_back(new BindingType("arrayview.T"));
         }
         auto range_         = TypeTable::Set(BasicType("range", 1));
-        /*auto function_      = */TypeTable::Set(BasicType("function"));
 
         // @cast
         {
@@ -261,13 +260,6 @@ namespace sema {
             {
                 range_->method_table().Add("@print", FnSign(none_));
             }
-
-            /*
-            // function
-            {
-                
-            }
-            */
         }
     }
 }
