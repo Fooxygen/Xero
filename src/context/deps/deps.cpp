@@ -9,10 +9,24 @@ namespace context {
 
     // Process
 
-    // └─ Common
+    // └─ Entry
 
-    void Deps::Process(Exprs& node) {
-        for (auto& e : node.exprs_) Process(*e);
+    void Deps::Process(Program& node) {
+        for (auto& child : node.children_) Process(*child);
+    }
+
+    // └─ Pattern
+
+    void Deps::Process(ConstPattern& node) {
+        if (node.value_) Process(*node.value_);
+    }
+
+    void Deps::Process(StructPattern& node) {
+        if (node.lit_type_) Process(*node.lit_type_);
+
+        for (auto& field : node.fields_) {
+            if (field.pattern_) Process(*field.pattern_);
+        }
     }
 
     // └─ Expr
@@ -21,17 +35,21 @@ namespace context {
         for (auto& child : node.children_) Process(*child);
     }
 
-    void Deps::Process(RefExpr& node) {
-        if (node.target_) Process(*node.target_);
-    }
-
     void Deps::Process(TypeExpr& node) {
+        if (!node.basic_type_.IsEmpty()) {
+            paths_.emplace_back(node.basic_type_);
+        }
+
         if (node.params_) Process(*node.params_);
     }
 
     void Deps::Process(DeclExpr& node) {
         if (node.bind_type_) Process(*node.bind_type_);
         if (node.value_)     Process(*node.value_);
+    }
+
+    void Deps::Process(RefExpr& node) {
+        if (node.target_) Process(*node.target_);
     }
 
     void Deps::Process(OperExpr& node) {
@@ -49,14 +67,6 @@ namespace context {
         if (node.elems_) Process(*node.elems_);
     }
 
-    void Deps::Process(StructLitExpr& node) {
-        if (node.body_) Process(*node.body_);
-    }
-
-    void Deps::Process(FieldInitExpr& node) {
-        if (node.value_) Process(*node.value_);
-    }
-
     void Deps::Process(FnExpr& node) {
         if (node.return_type_) Process(*node.return_type_);
         if (node.params_)      Process(*node.params_);
@@ -72,6 +82,34 @@ namespace context {
         if (node.caller_) Process(*node.caller_);
         if (node.callee_) Process(*node.callee_);
         if (node.args_)   Process(*node.args_);
+    }
+
+    void Deps::Process(StructDeclExpr& node) {
+        if (node.body_) Process(*node.body_);
+    }
+
+    void Deps::Process(StructLitExpr& node) {
+        if (node.lit_type_) Process(*node.lit_type_);
+        if (node.body_)     Process(*node.body_);
+    }
+
+    void Deps::Process(FieldInitExpr& node) {
+        if (node.id_)    Process(*node.id_);
+        if (node.value_) Process(*node.value_);
+    }
+
+    void Deps::Process(FieldAccessExpr& node) {
+        if (node.base_)  Process(*node.base_);
+        if (node.field_) Process(*node.field_);
+    }
+
+    void Deps::Process(EnumDeclExpr& node) {
+        if (node.body_) Process(*node.body_);
+    }
+
+    void Deps::Process(MatchBranchExpr& node) {
+        if (node.pattern_) Process(*node.pattern_);
+        if (node.body_)    Process(*node.body_);
     }
 
     void Deps::Process(PathExpr& node) {
@@ -120,6 +158,11 @@ namespace context {
         if (node.next_) Process(*node.next_);
     }
 
+    void Deps::Process(MatchStmt& node) {
+        if (node.target_) Process(*node.target_);
+        if (node.body_)   Process(*node.body_);
+    }
+
     void Deps::Process(ReturnSignalStmt& node) {
         if (node.value_) Process(*node.value_);
     }
@@ -135,9 +178,9 @@ namespace context {
         if (node.body_) Process(*node.body_);
     }
 
-    // └─ Program
+    // └─ Common
 
-    void Deps::Process(Program& node) {
-        for (auto& child : node.children_) Process(*child);
+    void Deps::Process(Exprs& node) {
+        for (auto& e : node.exprs_) Process(*e);
     }
 }

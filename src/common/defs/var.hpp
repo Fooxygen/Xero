@@ -10,10 +10,10 @@ enum VarModifier : int {
     Const = 1 << 0,
 };
 
-inline VarModifier operator |(VarModifier a, VarModifier b) {
+inline VarModifier operator | (VarModifier a, VarModifier b) {
     return VarModifier((int)a | (int)b);
 }
-inline VarModifier operator &(VarModifier a, VarModifier b) {
+inline VarModifier operator & (VarModifier a, VarModifier b) {
     return VarModifier((int)a & (int)b);
 }
 inline VarModifier operator |=(VarModifier& a, VarModifier b) {

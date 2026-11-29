@@ -25,6 +25,6 @@ public:
     std::string_view module() const { return module_; }
 
 public:
-    void ColNext() { col_++; }
+    void ColNext()  { col_++; }
     void LineNext() { line_++; col_ = 1; }
 };

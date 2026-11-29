@@ -20,7 +20,7 @@ public:
         // Unsemantic
 
         // └─ Punctuation
-        Unsemantic,         //  Base
+        Unsemantic,         //  base ------
         Colon,              //  :
         Semicolon,          //  ;
         LParen,             //  (
@@ -45,14 +45,14 @@ public:
         // Semantic
         
         // └─ Literal
-        Semantic,           //  Base
-        Id,                 //  Identity
-        Number,             //  Continuous Integer
-        Char,               //  Char
-        String,             //  String
+        Semantic,           //  base ------
+        Id,                 //  identity
+        Number,             //  integer, float
+        Char,               //  char
+        String,             //  string
 
         // └─ Arith Operator
-        ArithOper,          //  Base
+        ArithOper,          //  base ------
         Plus,               //  +
         Minus,              //  -
         Star,               //  *
@@ -61,7 +61,7 @@ public:
         ModF,               //  %%
         
         // └─ Relation Operator
-        RelationOper,       //  Base
+        RelationOper,       //  base ------
         Gt,                 //  >
         Lt,                 //  <
         Ge,                 //  >=
@@ -70,13 +70,13 @@ public:
         Neq,                //  !=
 
         // └─ Logical Operator
-        LogicalOper,        //  Base
+        LogicalOper,        //  base ------
         And,                //  &&
         Or,                 //  ||
         Not,                //  !
 
         // └─ Assign Operator
-        AssignOper,         //  Base
+        AssignOper,         //  base ------
         Assign,             //  =
         PlusAssign,         //  +=
         MinusAssign,        //  -=
@@ -86,25 +86,25 @@ public:
         ModFAssign,         //  %%=
 
         // └─ Keyword
-        Keyword,            // Base
-        Use,                // use
-        As,                 // as
-        True,               // true
-        False,              // false
-        If,                 // if
-        Elif,               // else if
-        Else,               // else
-        Match,              // match
-        In,                 // in
-        For,                // for
-        While,              // while
-        Break,              // break
-        Continue,           // continue
-        Return,             // return
-        Fn,                 // fn
-        Struct,             // struct
-        Enum,               // enum
-        Const,              // const
+        Keyword,            //  base ------
+        Use,                //  use
+        As,                 //  as
+        True,               //  true
+        False,              //  false
+        If,                 //  if
+        Elif,               //  else if
+        Else,               //  else
+        Match,              //  match
+        In,                 //  in
+        For,                //  for
+        While,              //  while
+        Break,              //  break
+        Continue,           //  continue
+        Return,             //  return
+        Fn,                 //  fn
+        Struct,             //  struct
+        Enum,               //  enum
+        Const,              //  const
     };
 
     Type        type_   = Type::Undefined;
@@ -113,11 +113,8 @@ public:
     
 public:
     Token() {}
-    Token(Type type, const std::string& lexeme, Loc loc) {
-        type_   = type;
-        lexeme_ = lexeme;
-        loc_    = loc;
-    }
+    Token(Type type, const std::string& lexeme, Loc loc)
+    :   type_(type), lexeme_(lexeme), loc_(loc) {}
 
     static Type BaseOfType(Type type) {
         using enum Type;
