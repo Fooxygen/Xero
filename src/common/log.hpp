@@ -12,15 +12,15 @@
 #include "common/defs/loc.hpp"
 
 #define COLOR_DEFAULT   "\033[0m"
-#define COLOR_GRAY      "\033[90m"          // Module
-#define COLOR_RED       "\033[91m"          // Err, False
-#define COLOR_GREEN     "\033[92m"          // Finish, True, Char, String
-#define COLOR_YELLOW    "\033[93m"          // Warn
-#define COLOR_BLUE      "\033[94m"          // Start, Id
-#define COLOR_MAGENTA   "\033[95m"          // Ast:Type
-#define COLOR_CYAN      "\033[96m"          // Loc
+#define COLOR_GRAY      "\033[90m"          // module
+#define COLOR_RED       "\033[91m"          // err, false
+#define COLOR_GREEN     "\033[92m"          // finish, true, char, string
+#define COLOR_YELLOW    "\033[93m"          // warn
+#define COLOR_BLUE      "\033[94m"          // id
+#define COLOR_MAGENTA   "\033[95m"          // asttype
+#define COLOR_CYAN      "\033[96m"          // loc
 #define COLOR_WHITE     "\033[97m"
-#define COLOR_ORANGE    "\033[38;5;214m"    // Token, Ast:Node, Number
+#define COLOR_ORANGE    "\033[38;5;214m"    // token, astnode, number
 
 enum class LogStage {
     Undefined,

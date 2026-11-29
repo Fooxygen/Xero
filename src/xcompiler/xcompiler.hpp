@@ -81,7 +81,7 @@ namespace xcompiler {
                 LogBuild(LogStage::Xcompiler, module.name_full()).Print();
             }
 
-            if (config_.project_.build_.emit_ir_) {
+            if (config_.project_.build_.is_emit_ir_) {
                 std::filesystem::create_directories(ir_path);
                 backend.IROutput(
                     (ir_path / (project_name + std::string(XERO_EXT_IR))).string(),

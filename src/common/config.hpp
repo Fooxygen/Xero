@@ -26,7 +26,7 @@ struct ProjectConfig {
 
     struct Build {
         std::filesystem::path path_ = "";
-        bool emit_ir_  = true;
+        bool is_emit_ir_  = true;
     };
 
     struct Diag {
@@ -90,14 +90,14 @@ struct Config {
 
                         auto path_full = project_.root_ / *val;
 
-                        // exist as directory
+                        // Exist as directory
                         if (!std::filesystem::is_directory(path_full)) {
                             throw LogErr(LogStage::Config, std::format(
                                 "project.packages: '{}' is not an existing directory", *val)
                             );
                         }
 
-                        // directly including project config
+                        // Directly including project config
                         if (!std::filesystem::is_regular_file(path_full / XERO_FILE_CONFIG_PACKAGE)) {
                             throw LogErr(LogStage::Config, std::format(
                                 "project.packages: '{}' is not a package, missing `{}`",
@@ -107,7 +107,7 @@ struct Config {
 
                         auto path_canon = std::filesystem::weakly_canonical(path_full);
 
-                        // duplicate removal
+                        // Duplicate removal
                         bool is_duplicated = false;
                         for (auto& package_existed : project_.packages_) {
                             if (std::filesystem::equivalent(package_existed, path_canon)) {
@@ -137,14 +137,14 @@ struct Config {
 
                     auto path_full = project_.root_ / *val;
 
-                    // exist as file
+                    // Exist as file
                     if (!std::filesystem::is_regular_file(path_full)) {
                         throw LogErr(LogStage::Config, std::format(
                             "project.modules: '{}' is not an existing file", *val)
                         );
                     }
 
-                    // with `.xe` extention name
+                    // With `.xe` extention name
                     if (path_full.extension() != XERO_EXT_SOURCE) {
                         throw LogErr(LogStage::Config, std::format(
                             "project.modules: '{}' is not a file with the extension name `.xe`", *val)
@@ -153,7 +153,7 @@ struct Config {
 
                     auto path_canon = std::filesystem::weakly_canonical(path_full);
 
-                    // duplicate removal
+                    // Duplicate removal
                     for (auto& module_existed : project_.modules_) {
                         if (std::filesystem::equivalent(module_existed, path_canon)) {
                             throw LogErr(LogStage::Config, std::format(
@@ -194,6 +194,11 @@ struct Config {
                 else if (opt == "o3") profile.opt_level_ = llvm::OptimizationLevel::O3;
                 else if (opt == "os") profile.opt_level_ = llvm::OptimizationLevel::Os;
                 else if (opt == "oz") profile.opt_level_ = llvm::OptimizationLevel::Oz;
+                else {
+                    throw LogErr(LogStage::Config, std::format(
+                        "project.profile: '{}' is not a legal optimization level", opt
+                    ));
+                }
             }
         }
 
@@ -203,13 +208,11 @@ struct Config {
 
             // Path
             {
-                auto path = table["build"]["path"].value<std::string>();
-                if (!path || path->empty()) {
-                    throw LogErr(LogStage::Config, "project.build: field 'path' must not be empty");
-                }
-                build.path_    = project_.root_ / *path;
+                auto path = table["build"]["path"].value_or<std::string>("build");
+                if (path.empty()) path = "build";
+                build.path_ = project_.root_ / path;
                 
-                build.emit_ir_ = table["build"]["emit_ir"].value_or<bool>(true);
+                build.is_emit_ir_ = table["build"]["emit_ir"].value_or<bool>(true);
             }
         }
 
