@@ -1,5 +1,13 @@
 
+struct point {
+    x: i32&;
+    y: i32;
+}
+
 fn main() {
-    y: i32 = 10;
-    x: i32& = y;
+    z: i32 = 1;
+    p: point = point { x = &z, y = 2 };
+    println(p.x);
+    p.x = 3;
+    println(p.x);
 }

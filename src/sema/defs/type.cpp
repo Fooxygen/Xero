@@ -255,6 +255,8 @@ namespace sema {
     }
 
     Type*   TypeTable::ReferenceTypeGet(Type* type) {
+        if (type->type_using() == Type::Using::Reference) return type;
+
         auto name = type->name() + '&';
         auto it   = table_.find(name);
         if (it != table_.end()) return it->second.get();

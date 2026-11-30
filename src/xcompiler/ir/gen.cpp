@@ -221,12 +221,17 @@ namespace xcompiler {
 
             llvm::Value* caller_addr = nullptr;
             {
-                if (auto idexpr = dynamic_cast<IdExpr*>(node.lexpr_.get())) {
+                // IdExpr
+                if      (auto idexpr = dynamic_cast<IdExpr*>(node.lexpr_.get())) {
                     caller_addr = IdAddrGet(*idexpr);
                 }
+                
+                // Reference Type
                 else if (node.lexpr_->resolved_type_->type_using() == sema::Type::Using::Reference) {
                     caller_addr = Process(*node.lexpr_);
                 }
+                
+                // Temp Value
                 else {
                     caller_addr = ValBorrow(ExprValGet(*node.lexpr_), node.lexpr_->resolved_type_);
                 }
@@ -647,17 +652,17 @@ namespace xcompiler {
 
         llvm::Value* caller_addr = nullptr;
         {
-            // a.len()
+            // IdExpr: a.len()
             if (auto idexpr = dynamic_cast<IdExpr*>(node.caller_.get())) {
                 caller_addr = IdAddrGet(*idexpr);
             }
 
-            // str[0].clear()
+            // Reference Type: str[0].clear()
             else if (node.caller_->resolved_type_->type_using() == sema::Type::Using::Reference) {
                 caller_addr = Process(*node.caller_);
             }
 
-            // 3.plus(4)
+            // Temp Value: 3.plus(4)
             else {
                 caller_addr = ValBorrow(ExprValGet(*node.caller_), node.caller_->resolved_type_);
             }
@@ -795,18 +800,35 @@ namespace xcompiler {
         auto* struct_type      = (sema::StructType*)node.base_->resolved_type_->ReferenceUnwrap();
         auto  struct_llvm_type = StructTypeGet(struct_type);
 
+        // Base
         llvm::Value* base_addr = nullptr;
-        if (auto* idexpr = dynamic_cast<IdExpr*>(node.base_.get())) {
-            base_addr = IdAddrGet(*idexpr);
-        }
-        else if (node.base_->resolved_type_->type_using() == sema::Type::Using::Reference) {
-            base_addr = Process(*node.base_);
-        }
-        else {
-            base_addr = ValBorrow(ExprValGet(*node.base_), struct_type);
+        {
+            // IdExpr
+            if      (auto* idexpr = dynamic_cast<IdExpr*>(node.base_.get())) {
+                base_addr = IdAddrGet(*idexpr);
+            }
+            
+            // Reference Type
+            else if (node.base_->resolved_type_->type_using() == sema::Type::Using::Reference) {
+                base_addr = Process(*node.base_);
+            }
+            
+            // Temp Value
+            else {
+                base_addr = ValBorrow(ExprValGet(*node.base_), struct_type);
+            }
         }
 
-        return llvm_builder().CreateStructGEP(struct_llvm_type, base_addr, node.field_index_);
+        // Field
+        auto* field_addr = llvm_builder().CreateStructGEP(struct_llvm_type, base_addr, node.field_index_);
+        auto& field      = struct_type->fields()[node.field_index_];
+        if (field.type_->type_using() == sema::Type::Using::Reference) {
+            return llvm_builder().CreateLoad(
+                llvm::PointerType::get(llvm_context(), 0), field_addr
+            );
+        }
+
+        return field_addr;
     }
 
     llvm::Value* IRGen::Process(EnumDeclExpr& node) {
