@@ -196,6 +196,8 @@ public:
 };
 
 class Expr              : public AstNode {
+public:
+    sema::Type* expected_type_ = nullptr;
 };
 class Const             : public Expr {
 };

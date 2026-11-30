@@ -304,6 +304,9 @@ namespace sema {
     void Analyzer::Process(DeclExpr& node) {
         Process(*node.bind_type_);
         node.resolved_type_ = node.bind_type_->resolved_type_;
+        if (node.value_) {
+            node.value_->expected_type_ = node.resolved_type_->ReferenceUnwrap();
+        }
 
         // Constant
         if (node.modifier_ & VarModifier::Const) {
@@ -563,31 +566,58 @@ namespace sema {
 
     void Analyzer::Process(ArrayLitExpr& node) {
         auto& exprs = node.elems_->exprs_;
-        
-        // Elem Type
-        node.elem_type_ = nullptr;
-        for (size_t i = 0; i < exprs.size(); i++) {
-            Process(*exprs[i]);
 
-            if (i == 0) {
-                node.elem_type_ = exprs[i]->resolved_type_->ReferenceUnwrap();
-            }
-            else if (exprs[i]->resolved_type_->ReferenceUnwrap() != node.elem_type_) {
-                throw LogErr(LogStage::Sema, std::format(
-                    "cannot make type '{}' compatible with '{}'",
-                    exprs[i]->resolved_type_->name(),
-                    node.elem_type_->name()
-                ), exprs[i]->loc_);
-            }
+        // Empty elems
+        // a: array[=i32=] = [];
+        if (exprs.empty()) {
+
+            // array[=i32=]
+            node.resolved_type_ = (
+                node.expected_type_ &&
+                node.expected_type_->Is("array") &&
+                node.expected_type_->type_using() == Type::Using::Parametric
+            )
+                ? node.expected_type_
+                : TypeTable::ParametricTypeGet(TypeTable::Lookup("array"), {});
+            return;
         }
 
-        // XXX: Empty ArrayLitExpr
-        std::vector<Type*> params = {};
-        if (node.elem_type_) params.emplace_back(node.elem_type_);
+        // Non-Empty elems
+        // a: array[=i32=] = [1, 2, 3];
+        else {
+            for (size_t i = 0; i < exprs.size(); i++) {
+                auto& expr = exprs[i];
 
-        node.resolved_type_ = TypeTable::ParametricTypeGet(
-            TypeTable::Lookup("array", node.loc_), params
-        );
+                // i32
+                expr->expected_type_ = (
+                    node.expected_type_ &&
+                    node.expected_type_->Is("array") &&
+                    node.expected_type_->type_using() == Type::Using::Parametric
+                )
+                    ? ((ParametricType*)node.expected_type_)->params()[0]
+                    : nullptr;
+
+                Process(*expr);
+
+                if (i == 0) {
+                    node.elem_type_ = exprs[i]->resolved_type_->ReferenceUnwrap();
+                }
+                else if (exprs[i]->resolved_type_->ReferenceUnwrap() != node.elem_type_) {
+                    throw LogErr(LogStage::Sema, std::format(
+                        "cannot make type '{}' compatible with '{}'",
+                        exprs[i]->resolved_type_->name(),
+                        node.elem_type_->name()
+                    ), exprs[i]->loc_);
+                }
+            }
+
+            std::vector<Type*> params = {};
+            if (node.elem_type_) params.emplace_back(node.elem_type_);
+
+            node.resolved_type_ = TypeTable::ParametricTypeGet(
+                TypeTable::Lookup("array", node.loc_), params
+            );
+        }
     }
 
     void Analyzer::Process(FnExpr& node) {
@@ -791,11 +821,13 @@ namespace sema {
                         fieldinitexpr->id_->name_, struct_type->name()
                     ), fieldinitexpr->id_->loc_);
                 }
-
-                auto& field = struct_type->fields()[field_index];
                 fields_initialized[field_index] = 1;
 
-                // Field Value
+                // Field
+                auto& field = struct_type->fields()[field_index];
+
+                // Value
+                fieldinitexpr->value_->expected_type_ = field.type_->ReferenceUnwrap();
                 Process(*fieldinitexpr->value_);
                 auto* field_value_type = fieldinitexpr->value_->resolved_type_;
 
@@ -999,6 +1031,7 @@ namespace sema {
         node.resolved_type_ = TypeTable::Lookup("none");
 
         Process(*node.target_);
+        node.value_->expected_type_ = node.target_->resolved_type_->ReferenceUnwrap();
         Process(*node.value_);
 
         if (auto idexpr   = dynamic_cast<IdExpr*>(node.target_.get())) {
