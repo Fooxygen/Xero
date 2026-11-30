@@ -1,11 +1,5 @@
 
-enum color {
-    red;
-    green;
-    blue;
-}
-
 fn main() {
-    c: color = color::green;
-    println(c);
+    y: i32 = 10;
+    x: i32& = y;
 }

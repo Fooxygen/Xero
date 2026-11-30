@@ -474,7 +474,8 @@ namespace xcompiler {
 
         // Reference Type
         // Non-IdExpr
-        if (node.resolved_type_ &&
+        if (val &&
+            node.resolved_type_ &&
             node.resolved_type_->type_using() == sema::Type::Using::Reference &&
             !dynamic_cast<IdExpr*>(&node))
         {
