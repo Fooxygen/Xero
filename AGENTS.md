@@ -2,93 +2,115 @@
 
 ## Project overview
 
-Xero is a statically typed programming language. This repository contains its compiler toolchain.
+Xero is a statically typed programming language. This repository contains its compiler, the standard library (`lib/xero/`), and a sample project (`example/`).
 
-### Architecture
+The language specification, type references, standard library pages, and release notes live in the [Wiki](https://github.com/Fooxygen/Xero/wiki). This repository implements the language; it does not carry the documentation.
 
-| Module | Responsibility |
-| - | - |
-| Lexer | Reads source and produces a `Token` stream |
-| Parser | Consumes tokens and builds an `Ast` |
-| Sema | Walks the AST, resolving symbols, types, and compile-time checks |
-| Xcompiler | Generates IR, then lowers, optimizes, and links via LLVM |
+## Architecture
 
-### Build
+The compiler consists of five stages. Each stage consumes the artifact produced by the previous one, and failures are reported through `LogErr`.
 
-| Category | Technology | Version |
+| Stage | Directory | Consumes | Produces |
+| - | - | - | - |
+| Context | `src/context/` | project config file | module set |
+| Lexer | `src/lexer/` | `.xe` source | Token stream |
+| Parser | `src/parser/` | Token stream | abstract syntax tree |
+| Sema | `src/sema/` | abstract syntax tree | abstract syntax tree with semantic types, plus global scopes |
+| Xcompiler | `src/xcompiler/` | abstract syntax tree with semantic types | intermediate representation, object file, executable |
+
+`src/common/` holds definitions shared across stages: the abstract syntax tree, tokens, source locations, access paths, scopes, project config, and logging.
+
+## Dependencies
+
+| Package | Purpose | Version |
 | - | - | - |
-| Language | C++ | 23 |
-| Build system | CMake | 3.21+ |
-| Build tool | Ninja | 1.13.2 |
-| Toolchain | MinGW-w64 | 16.1.0 |
+| LLVM | intermediate representation, IR optimization, object code | 22.1.8 |
+| toml++ | project config parsing | 3.4.0 |
+| CMake | build configuration | 3.21+ |
+| Ninja | build tool | 1.13.2 |
+| MinGW-w64 | toolchain | 16.1.0 |
 
-### Dependency
+Third-party dependencies are vendored as sources under `deps/vendor/` and brought in through the process under `deps/fetch/`. Do not edit them by hand.
 
-| Package | Task | Version |
-| - | - | - |
-| LLVM | IR Optimization, Object Code Generation | 22.1.8 |
-| toml++ | Configuration File Parsing | 3.4.0 |
+## Execution pipeline
 
-Xero source files use the `.xe` extension. A project is configured by a single `xero.project.toml`, and the compiler is invoked as `xero.exe <xero.project.toml>`.
+The compiler starts as `xero.exe <xero.project.toml>`, builds on the Common module, and runs the Context, Lexer, Parser, Sema, and Xcompiler stages in order.
 
-The language specification, per-type references, and guides live in the [Wiki](https://github.com/Fooxygen/Xero/wiki). This repository holds the implementation, the `example/` project, and editor support under `editors/`.
+### Common
 
-## Build and test commands
+Base definitions shared by several stages; must never depend on any stage in return.
 
-Run the following from `src/`.
+### Context
 
-### Setup
+The context module performs the project module load and the dependency load.
 
-Copy `src/CMakeUserPresets.json.example` to `src/CMakeUserPresets.json`, then fill in `CMAKE_CXX_COMPILER` and `LLVM_DIR` for the local machine. This file is not checked in.
+The project module load reads the module set from the config file; each module enters lexical analysis and syntax analysis as soon as it is read, followed by the dependency load, which scans its abstract syntax tree through `Declare`, resolves newly appearing access paths into module files, and keeps loading until the module set stops growing.
 
-### Configure and build
+Access paths resolve as follows: the first segment matches a package folder in the package set, the remaining segments descend through namespace folders, and the last one lands on a module file. A package folder is any directory that contains a package config file.
 
-```sh
-cmake --preset mingw-debug-x64      # or: mingw-release-x64
-cmake --build --preset mingw-debug-x64
-```
+### Lexer
 
-The compiler binary is written to `build-{profile}/bin/xero.exe` — `build-debug` for the debug preset, `build-release` for release.
+The lexical analysis module. It reads `.xe` source character by character, skips whitespace and comments, cuts tokens out of the text, and records a source location for each one; unrecognizable characters are reported through `LogErr`.
 
-### Run the compiler
+### Parser
 
-```sh
-xero.exe <path-to-xero.project.toml>
-```
+The syntax analysis module. It consumes the token stream with a symbol stack and grammar rules, advances by shift and reduce, and builds the abstract syntax tree in the reduce callbacks; it validates syntax only, and token sequences that form no valid rule are reported through `LogErr`.
 
-Example:
+### Sema
 
-```sh
-.\build-debug\bin\xero.exe .\example\xero.project.toml
-```
+The semantic analysis module. It scans the Ast over the module set in two passes: `Declare` first collects every global declaration, then `Process` resolves types, selects function overloads, checks patterns and constant expressions, and writes the results back onto the abstract syntax tree. The function scope, type definition table, and type cast graph it produces are reused directly by the next stage.
 
-### Run the compiled program
+### Xcompiler
 
-```sh
-.\example\build\debug\example.exe
-```
+The code generation module, responsible for code generation and optimization. It declares functions and types, performs IR generation for every module body, runs IR optimization, outputs object code, and links the result. Currently the whole project is emitted into one intermediate representation.
 
-The `profile` field in `xero.project.toml` selects the optimization level and output directory, independently of which Xero preset built the compiler.
+## Standard library
 
-### Tests
+`lib/xero/` is the standard library. It is an ordinary package with its own package config file.
 
-There is no automated test suite. Validate a change by building the compiler and compiling `example/`. See Testing instructions.
+It ships with the compiler: the project config file does **not** list the standard library, and the compiler looks for `lib/xero` next to `xero.exe`. A release archive must therefore contain both `xero.exe` and `lib/xero/`, in that relative layout.
 
-## Code style guidelines
+Its version must be updated together with Xero.
 
-No formatter or linter config is checked in (no `.clang-format`, `.clang-tidy`, or `.editorconfig`). Match the surrounding code.
+## Build
+
+Build commands run from `src/`.
+
+- Copy `src/CMakeUserPresets.json.example` to `src/CMakeUserPresets.json` and fill in `CMAKE_CXX_COMPILER` and `LLVM_DIR` for the local machine. This file is machine-specific and is not checked in.
+
+- Configure and build:
+
+  ```sh
+  cmake --preset mingw-debug-x64      # or mingw-release-x64
+  cmake --build --preset mingw-debug-x64
+  ```
+
+- The compiler is written to `build-debug/bin/xero.exe` at the repository root (or `build-release/`).
+
+- Compile and run the sample project:
+
+  ```sh
+  .\build-debug\bin\xero.exe .\example\xero.project.toml
+  .\example\build\debug\example.exe
+  ```
+
+The profile in the project config file selects the optimization level and output directory of the compiled program, independently of the profile used to build the toolchain.
+
+## Wiki
+
+The Wiki is the public face of the language: syntax, type references, standard library pages, release notes, and the naming specification. A change that affects language behavior or external capability should be reflected there. Implementation details do not go into the Wiki, and language rules do not go into this file.
+
+## Code style
 
 ### C++
 
-- Language standard: C++23.
-- Every source file starts with the license header and uses `#pragma once`.
-- Namespaces are lowercase (`lexer`, `parser`, `sema`, `xcompiler`); indent their contents one level.
-- Indentation is 4 spaces, with opening braces on the same line.
-- Types and classes are PascalCase nouns (`Lexer`, `AstNode`, `BasicType`).
-- Functions and methods are PascalCase and read **noun + verb**: the subject comes first, then the action — `FileRead`, `WhitespaceSkip`, `CastRecompute`, `SignLookup` — rather than the verb-first `readFile` style common elsewhere.
-- Local variables and parameters are snake_case (`move_positions`, `expected`).
-- Member variables are snake_case with a trailing underscore (`code_`, `tokens_`, `pos_`).
-- Prefer `constexpr` for compile-time helpers.
+- C++23, four-space indentation, opening braces on the same line;
+- every file starts with the license header and uses `#pragma once`;
+- namespaces are lowercase (`lexer`, `parser`, `sema`, `xcompiler`, `context`) and their contents are indented one level;
+- type names are PascalCase nouns: `Lexer`, `AstNode`, `BasicType`;
+- function names are PascalCase and read "subject first, action second": `FileRead`, `WhitespaceSkip`, `SignLookup`, `CastRecompute`, not the verb-first `readFile` style;
+- local variables and parameters are snake_case; members are snake_case with a trailing underscore (`code_`, `tokens_`, `pos_`);
+- prefer `constexpr` for compile-time helpers;
 
 ```cpp
 namespace lexer {
@@ -110,114 +132,37 @@ namespace lexer {
 }
 ```
 
+No formatter or linter configuration is checked in. Match the surrounding code.
+
 ### Xero
 
-For `.xe` source, follow the project [Naming-Specification](https://github.com/Fooxygen/Xero/wiki/Naming-Specification).
+`.xe` sources follow the project [Naming-Specification](https://github.com/Fooxygen/Xero/wiki/Naming-Specification).
 
-## Testing instructions
+## Maintenance workflow
 
-There is no automated test suite. Validate changes manually:
+There is no automated test suite, and CI does not run one. Validate a change by building the toolchain, then compiling and running the sample project.
 
-1. Build the compiler (see Build and test commands).
-2. Compile the `example/` project and confirm the pipeline completes without errors:
-
-   ```sh
-   .\build-debug\bin\xero.exe .\example\xero.project.toml
-   ```
-
-3. Run the produced program and confirm its output:
-
-   ```sh
-   .\example\build\debug\example.exe
-   ```
-
-   The example prints a diamond made of `O` characters.
-
-4. For Lexer, Parser, or Sema changes, turn on diagnostics in `example/xero.project.toml` to inspect intermediate output:
-
-   - `diag.print_tokens = true` dumps the token stream.
-   - `diag.print_ast = true` prints the AST.
-
-Each stage reports completion through the Log module; a thrown `LogErr` means that stage failed.
-
-When you add or change a language feature, extend `example/main.xe` so the new behavior is exercised. Note that CI does not run tests: the only workflow (`release-windows.yml`) builds and packages release artifacts when a tag is pushed.
-
-## Security considerations
-
-- Never commit secrets or machine-specific paths. `src/CMakeUserPresets.json` holds the local `CMAKE_CXX_COMPILER` and `LLVM_DIR`; it is gitignored and must stay out of the repository.
-- Treat `.xe` sources and `xero.project.toml` as untrusted input. The Lexer, Parser, and Sema must reject invalid input by throwing `LogErr` — never by crashing, reading out of bounds, or invoking undefined behavior.
-- Validate every config field before use, as `ProjectConfigLoad` does for `name`, `entry`, `profile`, and `build.path`; reject empty or missing values.
-- Do not hand-edit vendored dependencies under `deps/vendor/`. Update them through the intended fetch/version process to keep versions pinned.
-- Do not distribute locally built binaries. Release artifacts are built and packaged by CI (`release-windows.yml`), which controls the toolchain and static linkage.
-- Keep credentials and private data out of sources, examples, and the Wiki.
-
-## Project structure
-
-```
-Xero/
-├── src/                    # compiler sources
-│   ├── common/             # shared definitions and utilities
-│   │   ├── defs/           # ast, opertype, signal, token
-│   │   ├── utils/          # format, loc, utf8
-│   │   ├── config.hpp
-│   │   └── log.hpp         # log / logerr used across stages
-│   ├── lexer/              # tokenizes source
-│   ├── parser/             # builds the ast
-│   ├── sema/               # semantic analysis
-│   │   ├── defs/           # fn, type, var (semantic layer)
-│   │   ├── analyzer.*
-│   │   ├── builtin.*
-│   │   └── sema.hpp
-│   ├── xcompiler/          # llvm-based code generation
-│   │   ├── backend/        # ir output, object code, linking
-│   │   ├── defs/           # fn, type, var (implementation layer)
-│   │   ├── ir/             # ir generation
-│   │   ├── optimizer/      # ir optimization
-│   │   ├── builtin.*
-│   │   └── xcompiler.hpp
-│   ├── build.hpp           # build/version info
-│   ├── CMakeLists.txt
-│   ├── CMakePresets.json
-│   ├── CMakeUserPresets.json.example
-│   └── xero.cpp            # entry
-├── deps/
-│   ├── fetch/              # dependency fetch process
-│   └── vendor/             # vendored dependencies
-├── example/                # sample project
-├── editors/xero-vscode-ext/# vs code syntax highlighting
-├── docs/images/            # brand assets
-├── .github/workflows/      # ci
-└── .vscode/                # tasks, launch, settings
+```sh
+cmake --build --preset mingw-debug-x64
+.\build-debug\bin\xero.exe .\example\xero.project.toml
+.\example\build\debug\example.exe
 ```
 
-Generated and gitignored: `build-debug/`, `build-release/`, `example/build/`, and `src/CMakeUserPresets.json`.
+When a change adds or alters a language feature, extend `example/main.xe` so the new behavior is actually executed. For lexical analysis, syntax analysis, or semantic analysis work, `diag.print_tokens` and `diag.print_ast` in the project config file dump the intermediate artifacts.
 
-## Git workflow
-
-- Default branch is `main`.
-- Version tags: see the Wiki Home.
-- Pushing a tag triggers `release-windows.yml`, which builds on Windows, packages `xero-windows-x64.zip` and `.tar.gz`, and opens a **draft** GitHub release. Run the workflow manually (`workflow_dispatch`) to build without tagging.
-- Update the Release-Notes page and the draft release body together for each version.
-
-## Boundaries
-
-### Always do
-
-- Match the surrounding C++ style and keep the four stages separate (Lexer, Parser, Sema, Xcompiler).
-- Report errors through `LogErr`; never let a stage crash on malformed input.
-- Keep the license header and `#pragma once` in source files.
-- Build the compiler and compile `example/` before finishing.
+Pushing a version tag triggers `release-windows.yml`: it builds on Windows, packages `xero-windows-x64.zip` and `.tar.gz` (including `lib/xero/`), and opens a draft release; the same workflow can be run manually (`workflow_dispatch`) without tagging. Release notes live in the Wiki and must be updated together with the draft release body.
 
 ### Ask first
 
 - Changing language syntax, semantics, or the type system.
-- Adding or updating dependencies, or editing CMake files.
-- Modifying CI (`.github/workflows/`) or the release process.
-- Updating anything under `deps/`.
+- Adding or removing dependencies, or editing CMake files.
+- Modifying CI or the release process.
+- Changing anything under `deps/`.
 
-### Never do
+### Never
 
 - Commit `src/CMakeUserPresets.json`, secrets, or machine-specific paths.
-- Hand-edit vendored dependencies under `deps/vendor/`.
+- Edit vendored dependency sources under `deps/vendor/` by hand.
 - Commit build output (`build-debug/`, `build-release/`, `example/build/`).
-- Leave `example/` uncompilable.
+- Distribute locally built binaries; release artifacts come from CI only.
+- Leave `example/` in a state that does not compile.

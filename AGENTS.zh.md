@@ -1,96 +1,116 @@
 # AGENTS.zh.md
 
-> 本文是 `AGENTS.md` 的中文译本，内容以英文版为准。
-
 ## 项目概览
 
-Xero 是一门静态类型编程语言。本仓库包含其编译器工具链。
+Xero 是一门静态类型编程语言。本仓库包含其编译器、标准库（`lib/xero/`）与示例项目（`example/`）。
 
-### 架构
+语言规范、类型参考、标准库文档与发布说明都在 [Wiki](https://github.com/Fooxygen/Xero/wiki)。仓库负责实现语言，不承担文档职责。
 
-| 模块 | 职责 |
-| - | - |
-| Lexer | 读取源码并生成 `Token` 流 |
-| Parser | 消费 Token 并构建 `Ast` |
-| Sema | 遍历 AST，完成符号、类型与编译期检查 |
-| Xcompiler | 生成 IR，再经 LLVM 下降、优化与链接 |
+## 架构
 
-### 构建
+编译器由五个阶段组成，每个阶段消费上一阶段的产物，错误统一通过 `LogErr` 报告。
 
-| 类别 | 技术 | 版本 |
+| 阶段 | 目录 | 输入 | 输出 |
+| - | - | - | - |
+| Context | `src/context/` | 项目配置文件 | 模块集合 |
+| Lexer | `src/lexer/` | `.xe` 源码 | Token 流 |
+| Parser | `src/parser/` | Token 流 | 抽象语法树 |
+| Sema | `src/sema/` | 抽象语法树 | 带语义类型的抽象语法树与全局作用域 |
+| Xcompiler | `src/xcompiler/` | 带语义类型的抽象语法树 | 中间表示、目标文件、可执行文件 |
+
+`src/common/` 存放跨阶段共享的定义：抽象语法树、Token、源码位置、访问路径、作用域、项目配置与日志。
+
+## 依赖
+
+| 包 | 用途 | 版本 |
 | - | - | - |
-| 开发语言 | C++ | 23 |
-| 构建系统 | CMake | 3.21+ |
-| 构建工具 | Ninja | 1.13.2 |
-| 工具链 | MinGW-w64 | 16.1.0 |
+| LLVM | 中间表示、IR 优化、目标代码 | 22.1.8 |
+| toml++ | 项目配置解析 | 3.4.0 |
+| CMake | 构建配置 | 3.21+ |
+| Ninja | 构建工具 | 1.13.2 |
+| MinGW-w64 | 工具链 | 16.1.0 |
 
-### 依赖
+第三方依赖以源码形式放在 `deps/vendor/`，经 `deps/fetch/` 的流程引入，不要手工修改。
 
-| 包 | 任务 | 版本 |
-| - | - | - |
-| LLVM | IR 优化、目标代码生成 | 22.1.8 |
-| toml++ | 配置文件解析 | 3.4.0 |
+## 执行流水线
 
-Xero 源文件使用 `.xe` 扩展名。项目由单个 `xero.project.toml` 配置，编译器调用方式为 `xero.exe <xero.project.toml>`。
+编译器以 `xero.exe <xero.project.toml>` 启动，基于 Common 模块，依次执行 Context、Lexer、Parser、Sema、Xcompiler 阶段。
 
-语言规范、逐类型参考与指南位于 [Wiki](https://github.com/Fooxygen/Xero/wiki)。本仓库包含实现、`example/` 示例项目，以及 `editors/` 下的编辑器支持。
+### Common
 
-## 构建与测试命令
+被多个阶段共用的基础定义，不反向依赖任何阶段。
 
-以下命令在 `src/` 下执行。
+### Context
 
-### 准备
+上下文模块，负责项目模块加载与模块依赖加载。
 
-将 `src/CMakeUserPresets.json.example` 复制为 `src/CMakeUserPresets.json`，填入本机的 `CMAKE_CXX_COMPILER` 与 `LLVM_DIR`。该文件不纳入版本控制。
+项目模块加载读取配置文件中的模块集合；每个模块读入后立即进入词法分析与语法分析，随后模块依赖加载，并通过 `Declare` 扫描其抽象语法树，把新出现的访问路径解析为模块文件并继续加载，直到模块集合不再增长。
 
-### 配置与构建
+访问路径的解析规则：第一段匹配包集合中的包文件夹，其余段逐层进入命名空间文件夹，最终落到模块文件。包文件夹是含包配置文件的目录。
 
-```sh
-cmake --preset mingw-debug-x64      # 或：mingw-release-x64
-cmake --build --preset mingw-debug-x64
-```
+### Lexer
 
-编译器产物位于 `build-{profile}/bin/xero.exe`——Debug 预设对应 `build-debug`，Release 预设对应 `build-release`。
+词法分析模块。它逐字符读取 `.xe` 源码，跳过空白与注释，切出 Token 并记录源码位置；遇到无法识别的字符时以 `LogErr` 报告。
 
-### 运行编译器
+### Parser
 
-```sh
-xero.exe <path-to-xero.project.toml>
-```
+语法分析模块。它用符号栈与语法规则消费 Token 流，按移入与规约推进，在规约回调中构建抽象语法树；只校验纯语法结构，无法构成合法规则的 Token 序列以 `LogErr` 报告。
 
-示例：
+### Sema
 
-```sh
-.\build-debug\bin\xero.exe .\example\xero.project.toml
-```
+语义分析模块。在模块集合上通过两阶段扫描 Ast，先执行 `Declare` 收集全部全局声明，再执行 `Process` 进行如解析类型、选择函数重载、检查模式与常量表达式等步骤，并把结果写回抽象语法树。产出的函数作用域、类型定义表与类型转换图由下一阶段直接复用。
 
-### 运行编译产物
+### Xcompiler
 
-```sh
-.\example\build\debug\example.exe
-```
+代码生成模块，负责代码生成与优化。先声明函数与类型，再为每个模块的函数体做 IR 生成，随后 IR 优化，输出目标代码并完成链接。目前是把整个项目生成到同一个中间表示中。
 
-`xero.project.toml` 中的 `profile` 决定优化级别与产物目录，与使用哪个 Xero 预设编译无关。
+## 标准库
 
-### 测试
+`lib/xero/` 是标准库，本身是一个普通包，带自己的包配置文件。
 
-暂无自动化测试套件。通过构建编译器并编译 `example/` 来验证改动，参见测试说明。
+它随编译器分发：项目配置文件中**不需要**列出标准库，编译器在 `xero.exe` 同级目录查找 `lib/xero`。因此发布包必须同时包含 `xero.exe` 与 `lib/xero/`，并保持该相对位置。
+
+版本号需随 Xero 同步变更。
+
+## 构建
+
+构建命令在 `src/` 下执行。
+
+- 复制 `src/CMakeUserPresets.json.example` 为 `src/CMakeUserPresets.json`，填入本机的 `CMAKE_CXX_COMPILER` 与 `LLVM_DIR`。该文件与机器相关，不纳入版本控制。
+
+- 配置并构建：
+
+  ```sh
+  cmake --preset mingw-debug-x64      # 或 mingw-release-x64
+  cmake --build --preset mingw-debug-x64
+  ```
+
+- 编译器产物位于仓库根目录的 `build-debug/bin/xero.exe`（或 `build-release/`）。
+
+- 编译并运行示例项目：
+
+  ```sh
+  .\build-debug\bin\xero.exe .\example\xero.project.toml
+  .\example\build\debug\example.exe
+  ```
+
+项目配置文件的预设决定被编译程序的优化等级与产物目录，与构建工具链时使用的预设无关。
+
+## Wiki
+
+Wiki 是语言的门面：语法、类型参考、标准库页面、发布说明与命名规范。影响语言行为或对外能力的改动应同步更新 Wiki。实现细节不写入 Wiki，语言规则不写入本文件。
 
 ## 代码风格
 
-仓库未提供格式化或静态检查配置（无 `.clang-format`、`.clang-tidy`、`.editorconfig`）。请对齐周边代码。
-
 ### C++
 
-- 语言标准：C++23。
-- 每个源文件以许可证头开头，并使用 `#pragma once`。
-- 命名空间小写（`lexer`、`parser`、`sema`、`xcompiler`），其内容缩进一级。
-- 缩进 4 空格，左花括号置于同行。
-- 类型与类使用 PascalCase 名词（`Lexer`、`AstNode`、`BasicType`）。
-- 函数与方法使用 PascalCase，且读作**名词 + 动词**：主语在前、动作在后——`FileRead`、`WhitespaceSkip`、`CastRecompute`、`SignLookup`——而非常见的动词在前写法 `readFile`。
-- 局部变量与参数使用 snake_case（`move_positions`、`expected`）。
-- 成员变量使用 snake_case 并带尾下划线（`code_`、`tokens_`、`pos_`）。
-- 编译期辅助函数优先使用 `constexpr`。
+- 标准 C++23，四空格缩进，左花括号不换行；
+- 每个文件以许可证头开始，并使用 `#pragma once`；
+- 命名空间小写（`lexer`、`parser`、`sema`、`xcompiler`、`context`），内容缩进一层；
+- 类型名是 PascalCase 的名词：`Lexer`、`AstNode`、`BasicType`；
+- 函数名是 PascalCase，遵循“主语在前、动作在后”：`FileRead`、`WhitespaceSkip`、`SignLookup`、`CastRecompute`，而不是 `readFile` 这类动词在前的写法；
+- 局部变量与参数是 snake_case；成员变量是 snake_case 加尾随下划线（`code_`、`tokens_`、`pos_`）；
+- 编译期辅助函数优先用 `constexpr`；
 
 ```cpp
 namespace lexer {
@@ -112,114 +132,37 @@ namespace lexer {
 }
 ```
 
+仓库没有格式化或静态检查配置，写代码时对齐周围的风格即可。
+
 ### Xero
 
-`.xe` 源码请遵循项目的 [Naming-Specification](https://github.com/Fooxygen/Xero/wiki/Naming-Specification)。
+`.xe` 源码遵循 Wiki 上的 [Naming-Specification](https://github.com/Fooxygen/Xero/wiki/Naming-Specification)。
 
-## 测试说明
+## 维护流程
 
-暂无自动化测试套件。手动验证改动：
+项目没有自动化测试，CI 也不运行测试。验证改动的方式是：构建工具链，再编译并运行示例项目。
 
-1. 构建编译器（参见构建与测试命令）。
-2. 编译 `example/` 项目，确认流水线无错误完成：
-
-   ```sh
-   .\build-debug\bin\xero.exe .\example\xero.project.toml
-   ```
-
-3. 运行产物并确认输出：
-
-   ```sh
-   .\example\build\debug\example.exe
-   ```
-
-   示例程序会打印一个由 `O` 组成的菱形。
-
-4. 修改 Lexer、Parser 或 Sema 时，在 `example/xero.project.toml` 中开启诊断以查看中间输出：
-
-   - `diag.print_tokens = true` 输出 Token 流。
-   - `diag.print_ast = true` 输出 AST。
-
-各阶段通过 Log 模块报告完成；抛出的 `LogErr` 表示该阶段失败。
-
-新增或修改语言特性时，扩展 `example/main.xe` 以覆盖新行为。注意 CI 不运行测试：唯一的 workflow（`release-windows.yml`）仅在推送标签时构建并打包发布产物。
-
-## 安全注意事项
-
-- 不提交机密或本机路径。`src/CMakeUserPresets.json` 保存本机的 `CMAKE_CXX_COMPILER` 与 `LLVM_DIR`，已被 gitignore，不得进入仓库。
-- 将 `.xe` 源码与 `xero.project.toml` 视为不可信输入。Lexer、Parser、Sema 遇到非法输入必须抛出 `LogErr`，绝不崩溃、越界访问或触发未定义行为。
-- 使用前校验每个配置字段，如 `ProjectConfigLoad` 对 `name`、`entry`、`profile`、`build.path` 所做的那样；拒绝空值或缺失值。
-- 不要手改 `deps/vendor/` 下的 vendored 依赖。通过既定的抓取/版本流程更新，以保持版本锁定。
-- 不要分发本地构建的二进制。发布产物由 CI（`release-windows.yml`）在受控工具链与静态链接下构建打包。
-- 源码、示例与 Wiki 中不得出现凭据与私密数据。
-
-## 项目结构
-
-```
-Xero/
-├── src/                    # 编译器源码
-│   ├── common/             # 共享定义与工具
-│   │   ├── defs/           # ast、opertype、signal、token
-│   │   ├── utils/          # format、loc、utf8
-│   │   ├── config.hpp
-│   │   └── log.hpp         # 各阶段共用的 log / logerr
-│   ├── lexer/              # 词法分析，生成 token
-│   ├── parser/             # 语法分析，构建 ast
-│   ├── sema/               # 语义分析
-│   │   ├── defs/           # fn、type、var（语义层）
-│   │   ├── analyzer.*
-│   │   ├── builtin.*
-│   │   └── sema.hpp
-│   ├── xcompiler/          # 基于 llvm 的代码生成
-│   │   ├── backend/        # ir 输出、目标代码、链接
-│   │   ├── defs/           # fn、type、var（实现层）
-│   │   ├── ir/             # ir 生成
-│   │   ├── optimizer/      # ir 优化
-│   │   ├── builtin.*
-│   │   └── xcompiler.hpp
-│   ├── build.hpp           # 构建/版本信息
-│   ├── CMakeLists.txt
-│   ├── CMakePresets.json
-│   ├── CMakeUserPresets.json.example
-│   └── xero.cpp            # 入口
-├── deps/
-│   ├── fetch/              # 依赖抓取流程
-│   └── vendor/             # vendored 依赖
-├── example/                # 示例项目
-├── editors/xero-vscode-ext/# vs code 语法高亮
-├── docs/images/            # 品牌资源
-├── .github/workflows/      # ci
-└── .vscode/                # 任务、启动、设置
+```sh
+cmake --build --preset mingw-debug-x64
+.\build-debug\bin\xero.exe .\example\xero.project.toml
+.\example\build\debug\example.exe
 ```
 
-生成物且已被 gitignore：`build-debug/`、`build-release/`、`example/build/`、`src/CMakeUserPresets.json`。
+新增或改变语言特性时，同步扩展 `example/main.xe`，让新行为被真正执行。词法分析、语法分析、语义分析的改动，可通过项目配置文件中的 `diag.print_tokens` 与 `diag.print_ast` 查看中间产物。
 
-## Git 工作流
+推送版本 tag 触发 `release-windows.yml`：在 Windows 上构建，打包 `xero-windows-x64.zip` 与 `.tar.gz`（含 `lib/xero/`），创建草稿 Release；也可手动运行（`workflow_dispatch`）而不打 tag。发布说明位于 Wiki，需与草稿 Release 正文一并更新。
 
-- 默认分支为 `main`。
-- 版本标签参见 Wiki 的 Home。
-- 推送标签会触发 `release-windows.yml`：在 Windows 上构建，打包 `xero-windows-x64.zip` 与 `.tar.gz`，并创建**草稿** GitHub Release。可手动运行该工作流（`workflow_dispatch`）在不打标签的情况下构建。
-- 每个版本需同步更新 Release-Notes 页面与草稿 Release 正文。
+### 动手前先确认
 
-## 边界
-
-### Always do
-
-- 遵循周边 C++ 风格，保持四个阶段分离（Lexer、Parser、Sema、Xcompiler）。
-- 通过 `LogErr` 报告错误；任何阶段都不得因畸形输入崩溃。
-- 源文件保留许可证头与 `#pragma once`。
-- 收尾前构建编译器并编译 `example/`。
-
-### Ask first
-
-- 改动语言的语法、语义或类型系统。
-- 新增或更新依赖，或修改 CMake 文件。
-- 修改 CI（`.github/workflows/`）或发布流程。
+- 改动语言语法、语义或类型系统。
+- 增删依赖，或修改 CMake 文件。
+- 修改 CI 或发布流程。
 - 改动 `deps/` 下的任何内容。
 
-### Never do
+### 绝对不要
 
-- 提交 `src/CMakeUserPresets.json`、机密或本机路径。
-- 手改 `deps/vendor/` 下的 vendored 依赖。
+- 提交 `src/CMakeUserPresets.json`、密钥或本机路径。
+- 手工修改 `deps/vendor/` 里的依赖源码。
 - 提交构建产物（`build-debug/`、`build-release/`、`example/build/`）。
-- 让 `example/` 处于无法编译的状态。
+- 分发本地构建的二进制；发布产物只来自 CI。
+- 让 `example/` 处于编译不过的状态。
