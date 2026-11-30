@@ -1,4 +1,11 @@
 
+enum color {
+    red;
+    green;
+    blue;
+}
+
 fn main() {
-    println(string('a'));
+    c: color = color::green;
+    println(c);
 }

@@ -182,7 +182,7 @@ namespace sema {
                         auto& fnexpr = (FnExpr&)*member;
                         if (fnexpr.name_ == "@copy" || fnexpr.name_ == "@release" ||
                             fnexpr.name_ == "@eq"   || fnexpr.name_ == "@neq"     ||
-                            fnexpr.name_ == "@cast"
+                            fnexpr.name_ == "@cast" || fnexpr.name_ == "@print"
                         ) {
                             throw LogErr(LogStage::Sema, std::format(
                                 "redefinition of built-in method '{}' in enum '{}'",

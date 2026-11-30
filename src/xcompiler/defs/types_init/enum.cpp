@@ -63,7 +63,7 @@ namespace xcompiler {
                 elems.reserve(enum_variants.size());
                 for (const auto& variant : enum_variants) {
                     elems.emplace_back(builder.CreateGlobalString(
-                        enum_type->name() + "::" + variant.name_,
+                        variant.name_,
                         ".enum.name." + enum_type->name() + "." + variant.name_
                     ));
                 }
