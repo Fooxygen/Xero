@@ -121,7 +121,7 @@ namespace sema {
     }
 
     Type*   TypeTable::LookupTry(std::string_view name) {
-        auto it = table_.find(std::string(name));
+        auto it = table_.find(name);
         return it == table_.end() ? nullptr : it->second.get();
     }
 

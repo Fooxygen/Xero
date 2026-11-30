@@ -89,12 +89,11 @@ namespace sema {
                     auto pattern_struct_type = pattern.lit_type_->resolved_type_;
 
                     if (pattern_struct_type == target_struct_type) {
-                        std::set<std::string> field_names  = {};
-                        bool                  always_match = true;
+                        bool                 always_match = true;
+                        std::vector<uint8_t> fields_found(target_struct_type->fields().size(), 0);
 
                         for (auto& field : pattern.fields_) {
-
-                            // Field
+                            // Undefined Field
                             auto it = target_struct_type->field_indices().find(field.id_);
                             if (it == target_struct_type->field_indices().end()) {
                                 throw LogErr(LogStage::Sema, std::format(
@@ -102,17 +101,21 @@ namespace sema {
                                     field.id_, target_struct_type->name()
                                 ), field.loc_);
                             }
-                            if (!field_names.emplace(field.id_).second) {
+
+                            // Duplicated Field
+                            auto field_index = it->second;
+                            if (fields_found[field_index]) {
                                 throw LogErr(LogStage::Sema, std::format(
                                     "duplicate field '{}' in struct pattern of type '{}'",
                                     field.id_, target_struct_type->name()
                                 ), field.loc_);
                             }
+                            fields_found[field_index] = 1;
 
                             // Pattern
                             auto result = PatternCheck(
                                 *field.pattern_,
-                                target_struct_type->fields()[it->second].type_
+                                target_struct_type->fields()[field_index].type_
                             );
                             always_match = always_match && result.always_match_;
                         }

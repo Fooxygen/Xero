@@ -768,41 +768,43 @@ namespace sema {
 
         // Struct Type
         else {
-            std::set<std::string> initialized = {};
+            // Fields
+            std::vector<uint8_t> fields_initialized(struct_type->fields().size(), 0);
 
-            std::function<void(FieldInitExpr*)> FieldInitProcess = [&](FieldInitExpr* init) {
+            for (auto& child : node.body_->children_) {
+                auto fieldinitexpr = (FieldInitExpr*)child.get();
+
                 // Undefined Field
-                auto it = struct_type->field_indices().find(init->id_->name_);
+                auto it = struct_type->field_indices().find(fieldinitexpr->id_->name_);
                 if (it == struct_type->field_indices().end()) {
                     throw LogErr(LogStage::Sema, std::format(
                         "undefined field '{}' in type '{}'",
-                        init->id_->name_, struct_type->name()
-                    ), init->id_->loc_);
+                        fieldinitexpr->id_->name_, struct_type->name()
+                    ), fieldinitexpr->id_->loc_);
                 }
 
                 // Duplicated Field
-                if (!initialized.emplace(init->id_->name_).second) {
+                auto field_index = it->second;
+                if (fields_initialized[field_index]) {
                     throw LogErr(LogStage::Sema, std::format(
                         "duplicate field '{}' in struct literal of type '{}'",
-                        init->id_->name_, struct_type->name()
-                    ), init->id_->loc_);
+                        fieldinitexpr->id_->name_, struct_type->name()
+                    ), fieldinitexpr->id_->loc_);
                 }
+
+                auto& field = struct_type->fields()[field_index];
+                fields_initialized[field_index] = 1;
 
                 // Field Value
-                Process(*init->value_);
-                auto* value_type = init->value_->resolved_type_;
-                auto& field      = struct_type->fields()[it->second];
+                Process(*fieldinitexpr->value_);
+                auto* field_value_type = fieldinitexpr->value_->resolved_type_;
 
-                if (!AssignableCheck(value_type, field.type_)) {
+                if (!AssignableCheck(field_value_type, field.type_)) {
                     throw LogErr(LogStage::Sema, std::format(
                         "cannot make type '{}' compatible with '{}'",
-                        value_type->name(), field.type_->name()
-                    ), init->value_->loc_);
+                        field_value_type->name(), field.type_->name()
+                    ), fieldinitexpr->value_->loc_);
                 }
-            };
-
-            for (auto& child : node.body_->children_) {
-                FieldInitProcess((FieldInitExpr*)child.get());
             }
 
             node.resolved_type_ = struct_type;

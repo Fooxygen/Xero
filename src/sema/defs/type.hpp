@@ -202,8 +202,8 @@ namespace sema {
 
     class TypeTable {
     private:
-        static inline std::unordered_map<std::string, std::unique_ptr<Type>> table_;
-        static inline std::map<std::set<Type*>, Type*>                       commons_cache_;
+        static inline std::map<std::string, std::unique_ptr<Type>, std::less<>> table_;
+        static inline std::map<std::set<Type*>, Type*>                          commons_cache_;
 
     public:
         static void   Init();
