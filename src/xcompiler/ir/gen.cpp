@@ -159,7 +159,7 @@ namespace xcompiler {
         }
 
         // Reference Type
-        if (dynamic_cast<sema::ReferenceType*>(node.resolved_type_)) {
+        if (node.resolved_type_->type_using() == sema::Type::Using::Reference) {
             auto idexpr = (IdExpr*)(node.value_.get());
             auto addr   = IdAddrGet(*idexpr);
 
@@ -224,7 +224,7 @@ namespace xcompiler {
                 if (auto idexpr = dynamic_cast<IdExpr*>(node.lexpr_.get())) {
                     caller_addr = IdAddrGet(*idexpr);
                 }
-                else if (dynamic_cast<sema::ReferenceType*>(node.lexpr_->resolved_type_)) {
+                else if (node.lexpr_->resolved_type_->type_using() == sema::Type::Using::Reference) {
                     caller_addr = Process(*node.lexpr_);
                 }
                 else {
@@ -522,7 +522,7 @@ namespace xcompiler {
                 llvm_builder().CreateStore(&arg, var_slot);
 
                 // Copy if not Reference Type
-                if (!dynamic_cast<sema::ReferenceType*>(param_type)) {
+                if (param_type->type_using() != sema::Type::Using::Reference) {
                     auto copied = TypeImplTable::Lookup(param_type)->MethodCall(*this, "@copy", {
                         Arg(var_slot, sema::TypeTable::ReferenceTypeGet(param_type))
                     });
@@ -578,7 +578,10 @@ namespace xcompiler {
                     auto& expr = node.args_->exprs_[i];
 
                     // Reference Type
-                    if (i < params_fix.size() && dynamic_cast<sema::ReferenceType*>(params_fix[i])) {
+                    if (i < params_fix.size() &&
+                        params_fix[i] &&
+                        params_fix[i]->type_using() == sema::Type::Using::Reference
+                    ) {
                         llvm::Value* addr = nullptr;
 
                         // call fn(a), a: i32;
@@ -650,7 +653,7 @@ namespace xcompiler {
             }
 
             // str[0].clear()
-            else if (dynamic_cast<sema::ReferenceType*>(node.caller_->resolved_type_)) {
+            else if (node.caller_->resolved_type_->type_using() == sema::Type::Using::Reference) {
                 caller_addr = Process(*node.caller_);
             }
 
@@ -671,7 +674,10 @@ namespace xcompiler {
                 auto& expr = node.args_->exprs_[i];
 
                 // Reference Type
-                if (i < params_fix.size() && dynamic_cast<sema::ReferenceType*>(params_fix[i])) {
+                if (i < params_fix.size() &&
+                    params_fix[i] &&
+                    params_fix[i]->type_using() == sema::Type::Using::Reference
+                ) {
                     llvm::Value* addr = nullptr;
 
                     // call fn(a), a: i32;
@@ -742,7 +748,7 @@ namespace xcompiler {
             auto& field = struct_type->fields()[struct_type->field_indices().at(init.id_->name_)];
 
             // Reference Type
-            if (dynamic_cast<sema::ReferenceType*>(field.type_)) {
+            if (field.type_->type_using() == sema::Type::Using::Reference) {
                 if (auto* idexpr = dynamic_cast<IdExpr*>(init.value_.get())) {
                     value = llvm_builder().CreateInsertValue(
                         value, IdAddrGet(*idexpr), field.index_
@@ -793,7 +799,7 @@ namespace xcompiler {
         if (auto* idexpr = dynamic_cast<IdExpr*>(node.base_.get())) {
             base_addr = IdAddrGet(*idexpr);
         }
-        else if (dynamic_cast<sema::ReferenceType*>(node.base_->resolved_type_)) {
+        else if (node.base_->resolved_type_->type_using() == sema::Type::Using::Reference) {
             base_addr = Process(*node.base_);
         }
         else {
@@ -930,7 +936,7 @@ namespace xcompiler {
             if (auto idexpr = dynamic_cast<IdExpr*>(node.target_.get())) {
                 target_addr = IdAddrGet(*idexpr);
             }
-            else if (dynamic_cast<sema::ReferenceType*>(node.target_->resolved_type_)) {
+            else if (node.target_->resolved_type_->type_using() == sema::Type::Using::Reference) {
                 target_addr = Process(*node.target_);
             }
             else {
