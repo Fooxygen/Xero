@@ -160,12 +160,12 @@ namespace xcompiler {
 
         auto from_impl   = TypeImplTable::Lookup(from_basic, loc);
         auto method_impl = from_impl->MethodLookup(method_sign, loc);
-        auto caller     = gen.ArgRefMake(val, from);
+        auto caller      = gen.ArgRefMake(val, from);
 
         if (auto native = dynamic_cast<NativeFnImpl*>(method_impl)) {
             return native->impl()(gen, { caller });
         }
-        if (auto lang = dynamic_cast<LangFnImpl*>(method_impl)) {
+        if (auto lang   = dynamic_cast<LangFnImpl*>(method_impl)) {
             return gen.llvm_builder().CreateCall(lang->impl(), { caller.val() });
         }
 

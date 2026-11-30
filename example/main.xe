@@ -1,13 +1,7 @@
 
-struct point {
-    x: i32&;
-    y: i32;
-}
-
 fn main() {
-    z: i32 = 1;
-    p: point = point { x = &z, y = 2 };
-    println(p.x);
-    p.x = 3;
-    println(p.x);
+    xs: array[=i32=]     = [10, 20, 30, 40];
+    v:  arrayview[=i32=] = xs[1..3];
+    t:  array[=i32=]     = v;
+    println(t);
 }

@@ -273,18 +273,24 @@ namespace sema {
 
         // Recompute
         for (auto& [type_name, type] : table_) {
-            if (auto basic_type = dynamic_cast<BasicType*>(type.get())) {
-                auto& method_table = basic_type->method_table();
-                for (auto& [method_name, method] : method_table.table()) {
-                    for (auto& sign : method.signs()) {
-                        if (!sign->return_type()) continue;
+            FnScope* method_table = nullptr;
+            if      (auto* basic      = dynamic_cast<BasicType*>(type.get())) {
+                method_table = &basic->method_table();
+            }
+            else if (auto* parametric = dynamic_cast<ParametricType*>(type.get())) {
+                method_table = &parametric->method_table();
+            }
+            if (!method_table) continue;
 
-                        if (sign->modifier() & FnModifier::Cast) {
-                            type->casts()[sign->return_type()] = sign.get();
-                        }
-                        if (sign->modifier() & FnModifier::CastLossy) {
-                            type->casts_lossy()[sign->return_type()] = sign.get();
-                        }
+            for (auto& [method_name, method] : method_table->table()) {
+                for (auto& sign : method.signs()) {
+                    if (!sign->return_type()) continue;
+
+                    if (sign->modifier() & FnModifier::Cast) {
+                        type->casts()[sign->return_type()] = sign.get();
+                    }
+                    if (sign->modifier() & FnModifier::CastLossy) {
+                        type->casts_lossy()[sign->return_type()] = sign.get();
                     }
                 }
             }
