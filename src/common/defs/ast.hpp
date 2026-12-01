@@ -41,8 +41,8 @@ enum class AstType {
 
     // Pattern
     Pattern,            //  base ------
+    AnyPattern,         //  any
     ConstPattern,       //  constant
-    WildcardPattern,    //  wildcard
     StructPattern,      //  struct
 
     // Expr
@@ -93,8 +93,8 @@ inline AstType BaseOfAstType(AstType type) {
         case Const:
             return Expr;
 
+        case AnyPattern:
         case ConstPattern:
-        case WildcardPattern:
         case StructPattern:
             return Pattern;
         case Pattern:
@@ -1121,6 +1121,28 @@ public:
 
 // Pattern
 
+class AnyPattern        : public Pattern {
+public:
+    AnyPattern() {
+        type_ = AstType::AnyPattern;
+    }
+
+    std::string TypeName() const override {
+        return "AnyPattern";
+    }
+
+    void PrintImpl(const std::string& prefix) override {
+        PrintLabel("pattern", prefix);
+        std::cerr << COLOR_MAGENTA << "else" << COLOR_DEFAULT << std::endl;
+    }
+
+    std::unique_ptr<AstNode> Clone() const override {
+        auto node = std::make_unique<AnyPattern>();
+        node->resolved_type_ = resolved_type_;
+        node->loc_ = loc_;
+        return node;
+    }
+};
 class ConstPattern      : public Pattern {
 public:
     std::unique_ptr<Expr> value_ = nullptr;
@@ -1142,28 +1164,6 @@ public:
 
     std::unique_ptr<AstNode> Clone() const override {
         auto node = std::make_unique<ConstPattern>(ChildClone(value_));
-        node->resolved_type_ = resolved_type_;
-        node->loc_ = loc_;
-        return node;
-    }
-};
-class WildcardPattern   : public Pattern {
-public:
-    WildcardPattern() {
-        type_ = AstType::WildcardPattern;
-    }
-
-    std::string TypeName() const override {
-        return "WildcardPattern";
-    }
-
-    void PrintImpl(const std::string& prefix) override {
-        PrintLabel("pattern", prefix);
-        std::cerr << COLOR_MAGENTA << "_" << COLOR_DEFAULT << std::endl;
-    }
-
-    std::unique_ptr<AstNode> Clone() const override {
-        auto node = std::make_unique<WildcardPattern>();
         node->resolved_type_ = resolved_type_;
         node->loc_ = loc_;
         return node;

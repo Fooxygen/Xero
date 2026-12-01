@@ -11,9 +11,9 @@ namespace parser {
 
     void Parser::RulesInit() {
 
-        // Oper Auxiliary
+        // Utility
 
-        static auto IsOperPriority = [](TT a, TT b) {
+        static auto IsOperPriority     = [](TT a, TT b) {
             auto GroupGet = [](TT type) {
                 switch (type) {
                     case TT::LBkt:
@@ -85,9 +85,7 @@ namespace parser {
             }
         };
 
-        // Utility
-
-        static auto PathGet        = [](std::unique_ptr<PathExpr> pathexpr) {
+        static auto PathGet            = [](std::unique_ptr<PathExpr> pathexpr) {
             Path path = {};
             for (auto& seg : pathexpr->segments_) {
                 path.Add(seg->name_);
@@ -95,7 +93,7 @@ namespace parser {
             return path;
         };
 
-        static auto Pack2BlockExpr = [](ASTNODE stmt)
+        static auto Pack2BlockExpr     = [](ASTNODE stmt)
             -> std::unique_ptr<BlockExpr>
         {
             if (stmt->type_ == AT::BlockExpr) {
@@ -107,7 +105,7 @@ namespace parser {
             return std::make_unique<BlockExpr>(children);
         };
 
-        static auto Pack2Exprs     = [](Parser& parser, size_t pos)
+        static auto Pack2Exprs         = [](Parser& parser, size_t pos)
             -> std::unique_ptr<Exprs>
         {
             if (parser.IsOptPatternEmpty(pos)) {
@@ -125,18 +123,11 @@ namespace parser {
         };
 
         static std::function<std::unique_ptr<Pattern>(std::unique_ptr<Expr>)>
-                    Pack2Pattern   = [](std::unique_ptr<Expr> expr)
+                    Pack2Pattern       = [](std::unique_ptr<Expr> expr)
             -> std::unique_ptr<Pattern>
         {
-            // Wildcard Pattern
-            if      (expr->type_ == AT::IdExpr && ((IdExpr&)*expr).name_ == "_") {
-                auto pattern = std::make_unique<WildcardPattern>();
-                pattern->loc_ = expr->loc_;
-                return pattern;
-            }
-
             // Struct Pattern
-            else if (expr->type_ == AT::StructLitExpr) {
+            if (expr->type_ == AT::StructLitExpr) {
                 auto& structlitexpr = (StructLitExpr&)*expr;
 
                 // Fields
@@ -1269,7 +1260,7 @@ namespace parser {
                     AT::BlockExpr
                 },
                 [this](auto) {
-                    auto pattern = std::make_unique<WildcardPattern>();
+                    auto pattern = std::make_unique<AnyPattern>();
                     pattern->loc_ = PatternLocGet(1);
 
                     return std::make_unique<MatchBranchExpr>(

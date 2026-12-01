@@ -75,70 +75,9 @@ namespace sema {
 
     Analyzer::PatternResult Analyzer::PatternCheck(Pattern& node, Type* target_type) {
         switch (node.type_) {
-            // Wildcard Pattern
-            case AstType::WildcardPattern: {
+            // Any Pattern
+            case AstType::AnyPattern: {
                 return PatternResult{ .always_match_ = true };
-            }
-
-            // Struct Pattern
-            case AstType::StructPattern: {
-                auto& pattern = (StructPattern&)node;
-
-                if (auto* target_struct_type = dynamic_cast<StructType*>(target_type)) {
-                    Process(*pattern.lit_type_);
-                    auto pattern_struct_type = pattern.lit_type_->resolved_type_;
-
-                    if (pattern_struct_type == target_struct_type) {
-                        bool                 always_match = true;
-                        std::vector<uint8_t> fields_found(target_struct_type->fields().size(), 0);
-
-                        for (auto& field : pattern.fields_) {
-                            // Undefined Field
-                            auto it = target_struct_type->field_indices().find(field.id_);
-                            if (it == target_struct_type->field_indices().end()) {
-                                throw LogErr(LogStage::Sema, std::format(
-                                    "undefined field '{}' in type '{}'",
-                                    field.id_, target_struct_type->name()
-                                ), field.loc_);
-                            }
-
-                            // Duplicated Field
-                            auto field_index = it->second;
-                            if (fields_found[field_index]) {
-                                throw LogErr(LogStage::Sema, std::format(
-                                    "duplicate field '{}' in struct pattern of type '{}'",
-                                    field.id_, target_struct_type->name()
-                                ), field.loc_);
-                            }
-                            fields_found[field_index] = 1;
-
-                            // Pattern
-                            auto result = PatternCheck(
-                                *field.pattern_,
-                                target_struct_type->fields()[field_index].type_
-                            );
-                            always_match = always_match && result.always_match_;
-                        }
-
-                        return PatternResult{
-                            .always_match_ = always_match,
-                            .case_value_   = std::nullopt
-                        };
-                    }
-                    else {
-                        throw LogErr(LogStage::Sema, std::format(
-                            "cannot make type '{}' compatible with '{}'",
-                            pattern_struct_type->name(),
-                            target_struct_type->name()
-                        ), pattern.loc_);
-                    }
-                }
-                else {
-                    throw LogErr(LogStage::Sema, std::format(
-                        "struct pattern must match a struct type, not '{}'",
-                        target_type->name()
-                    ), pattern.loc_);
-                }
             }
 
             // Const Pattern
@@ -214,6 +153,67 @@ namespace sema {
                     "constant pattern must match an enum or scalar type, not '{}'",
                     target_type->name()
                 ), pattern.loc_);
+            }
+
+            // Struct Pattern
+            case AstType::StructPattern: {
+                auto& pattern = (StructPattern&)node;
+
+                if (auto* target_struct_type = dynamic_cast<StructType*>(target_type)) {
+                    Process(*pattern.lit_type_);
+                    auto pattern_struct_type = pattern.lit_type_->resolved_type_;
+
+                    if (pattern_struct_type == target_struct_type) {
+                        bool                 always_match = true;
+                        std::vector<uint8_t> fields_found(target_struct_type->fields().size(), 0);
+
+                        for (auto& field : pattern.fields_) {
+                            // Undefined Field
+                            auto it = target_struct_type->field_indices().find(field.id_);
+                            if (it == target_struct_type->field_indices().end()) {
+                                throw LogErr(LogStage::Sema, std::format(
+                                    "undefined field '{}' in type '{}'",
+                                    field.id_, target_struct_type->name()
+                                ), field.loc_);
+                            }
+
+                            // Duplicated Field
+                            auto field_index = it->second;
+                            if (fields_found[field_index]) {
+                                throw LogErr(LogStage::Sema, std::format(
+                                    "duplicate field '{}' in struct pattern of type '{}'",
+                                    field.id_, target_struct_type->name()
+                                ), field.loc_);
+                            }
+                            fields_found[field_index] = 1;
+
+                            // Pattern
+                            auto result = PatternCheck(
+                                *field.pattern_,
+                                target_struct_type->fields()[field_index].type_
+                            );
+                            always_match = always_match && result.always_match_;
+                        }
+
+                        return PatternResult{
+                            .always_match_ = always_match,
+                            .case_value_   = std::nullopt
+                        };
+                    }
+                    else {
+                        throw LogErr(LogStage::Sema, std::format(
+                            "cannot make type '{}' compatible with '{}'",
+                            pattern_struct_type->name(),
+                            target_struct_type->name()
+                        ), pattern.loc_);
+                    }
+                }
+                else {
+                    throw LogErr(LogStage::Sema, std::format(
+                        "struct pattern must match a struct type, not '{}'",
+                        target_type->name()
+                    ), pattern.loc_);
+                }
             }
 
             default: {

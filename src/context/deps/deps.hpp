@@ -90,8 +90,8 @@ namespace context {
                     return;
 
                 // Pattern
+                case AstType::AnyPattern:       return;
                 case AstType::ConstPattern:     Process((ConstPattern&)node);     return;
-                case AstType::WildcardPattern:  return;
                 case AstType::StructPattern:    Process((StructPattern&)node);    return;
 
                 // Expr

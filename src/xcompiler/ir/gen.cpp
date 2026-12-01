@@ -1042,8 +1042,8 @@ namespace xcompiler {
             {
                 switch (pattern.type_) {
 
-                    // Wildcard Pattern
-                    case AstType::WildcardPattern: {
+                    // Any Pattern
+                    case AstType::AnyPattern: {
                         return llvm_builder().getTrue();
                     }
 
@@ -1096,8 +1096,8 @@ namespace xcompiler {
             for (size_t i = 0; i < branches.size(); i++) {
                 auto& branch = (MatchBranchExpr&)*branches[i];
 
-                // Wildcard Pattern
-                if (branch.pattern_->type_ == AstType::WildcardPattern) {
+                // Any Pattern
+                if (branch.pattern_->type_ == AstType::AnyPattern) {
                     Process(*branch.body_);
                     BlockTermCreate(block_end);
                     break;
@@ -1144,8 +1144,8 @@ namespace xcompiler {
                     switch_inst->addCase(constant, block);
                 }
 
-                // Wildcard Pattern
-                if (branch.pattern_->type_ == AstType::WildcardPattern) {
+                // Any Pattern
+                if (branch.pattern_->type_ == AstType::AnyPattern) {
                     switch_inst->setDefaultDest(block);
                 }
 
