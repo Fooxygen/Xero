@@ -11,6 +11,7 @@
 #include <utility>
 #include <variant>
 
+#include "common/terminal.hpp"
 #include "common/defs/loc.hpp"
 #include "common/defs/path.hpp"
 #include "common/utils/format.hpp"
@@ -179,15 +180,15 @@ public:
         size_t indent_alias = 0;
         if (alias != "") {
             indent_alias = alias.length() + 3;
-            std::cerr << COLOR_ORANGE << "[" << alias << "] " << COLOR_DEFAULT;
+            HighlightPrint("[" + alias + "] ", Highlight::Orange);
         }
         std::cerr << TypeName() << std::endl;
 
         PrintImpl(prefix + "    " + std::string(indent_alias, ' '));
     }
     void         PrintLabel(const std::string& name, std::string prefix = "") {
-        std::cerr << prefix;
-        std::cerr << "└── " << COLOR_ORANGE << "[" << name << "] " << COLOR_DEFAULT;
+        std::cerr << prefix << "└── ";
+        HighlightPrint("[" + name + "] ", Highlight::Orange);
     }
 
     // Data
@@ -308,16 +309,18 @@ public:
 
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("basic_type", prefix); {
-            std::cerr << COLOR_BLUE << basic_type_.Print() << COLOR_DEFAULT << std::endl;
+            HighlightLinePrint(basic_type_.Print(), Highlight::Blue);
         }
         
         if (params_) params_->Print(prefix, "params");
 
         PrintLabel("is_referred", prefix);
-        if (is_referred_)
-            std::cerr << COLOR_GREEN << "true" << COLOR_DEFAULT << std::endl;
-        else
-            std::cerr << COLOR_RED << "false" << COLOR_DEFAULT << std::endl;
+        if (is_referred_) {
+            HighlightLinePrint("true", Highlight::Green);
+        }
+        else {
+            HighlightLinePrint("false", Highlight::Red);
+        }
     }
 
     std::unique_ptr<AstNode> Clone() const override {
@@ -357,7 +360,7 @@ public:
 
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("id", prefix); {
-            std::cerr << COLOR_BLUE << id_ << COLOR_DEFAULT << std::endl;
+            HighlightLinePrint(id_, Highlight::Blue);
         }
         
         if (bind_type_) bind_type_->Print(prefix, "bind_type");
@@ -394,7 +397,7 @@ public:
 
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("name", prefix);
-        std::cerr << COLOR_BLUE << name_ << COLOR_DEFAULT << std::endl;
+        HighlightLinePrint(name_, Highlight::Blue);
     }
 
     std::unique_ptr<AstNode> Clone() const override {
@@ -454,9 +457,7 @@ public:
     
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("type", prefix); {
-            std::cerr << COLOR_MAGENTA;
-            std::cerr << OperTypeName(oper_type_);
-            std::cerr << COLOR_DEFAULT << std::endl;
+            HighlightLinePrint(OperTypeName(oper_type_), Highlight::Magenta);
         }
 
         if (lexpr_) lexpr_->Print(prefix, "lexpr");
@@ -505,10 +506,12 @@ public:
 
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("type", prefix); {
-            std::cerr << COLOR_MAGENTA;
-            if (is_closed_)  Token::TypePrint(Token::Type::DotDotEq);
-            else            Token::TypePrint(Token::Type::DotDot);
-            std::cerr << COLOR_DEFAULT << std::endl;
+            HighlightLinePrint(
+                is_closed_
+                    ? Token::TypeName(Token::Type::DotDotEq)
+                    : Token::TypeName(Token::Type::DotDot),
+                Highlight::Magenta
+            );
         }
 
         if (lexpr_) lexpr_->Print(prefix, "lexpr");
@@ -591,7 +594,7 @@ public:
 
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("name", prefix); {
-            std::cerr << COLOR_BLUE << name_ << COLOR_DEFAULT << std::endl;
+            HighlightLinePrint(name_, Highlight::Blue);
         }
         
         if (return_type_)
@@ -722,7 +725,7 @@ public:
 
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("name", prefix); {
-            std::cerr << COLOR_BLUE << name_ << COLOR_DEFAULT << std::endl;
+            HighlightLinePrint(name_, Highlight::Blue);
         }
 
         if (body_) body_->Print(prefix, "body");
@@ -857,7 +860,7 @@ public:
 
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("name", prefix); {
-            std::cerr << COLOR_BLUE << name_ << COLOR_DEFAULT << std::endl;
+            HighlightLinePrint(name_, Highlight::Blue);
         }
 
         if (body_) body_->Print(prefix, "body");
@@ -1018,7 +1021,7 @@ public:
 
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("value", prefix);
-        std::cerr << COLOR_ORANGE << value_ << COLOR_DEFAULT << std::endl;
+        HighlightLinePrint(value_, Highlight::Orange);
     }
 
     std::unique_ptr<AstNode> Clone() const override {
@@ -1046,10 +1049,12 @@ public:
 
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("value", prefix);
-        if (value_)
-            std::cerr << COLOR_GREEN << "true" << COLOR_DEFAULT << std::endl;
-        else
-            std::cerr << COLOR_RED << "false" << COLOR_DEFAULT << std::endl;
+        if (value_) {
+            HighlightLinePrint("true", Highlight::Green);
+        }
+        else {
+            HighlightLinePrint("false", Highlight::Red);
+        }
     }
 
     std::unique_ptr<AstNode> Clone() const override {
@@ -1077,9 +1082,10 @@ public:
 
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("format", prefix);
-        std::cerr << COLOR_GREEN << "'" <<
-            format::ContainedEscapePrint(format_)
-        << "'" << COLOR_DEFAULT << std::endl;
+        HighlightLinePrint(
+            "'" + format::ContainedEscapePrint(format_) + "'",
+            Highlight::Green
+        );
     }
 
     std::unique_ptr<AstNode> Clone() const override {
@@ -1106,9 +1112,10 @@ public:
 
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("value", prefix);
-        std::cerr << COLOR_GREEN << "\"" <<
-            format::ContainedEscapePrint(value_)
-        << "\"" << COLOR_DEFAULT << std::endl;
+        HighlightLinePrint(
+            "\"" + format::ContainedEscapePrint(value_) + "\"",
+            Highlight::Green
+        );
     }
 
     std::unique_ptr<AstNode> Clone() const override {
@@ -1133,7 +1140,7 @@ public:
 
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("pattern", prefix);
-        std::cerr << COLOR_MAGENTA << "else" << COLOR_DEFAULT << std::endl;
+        HighlightLinePrint("else", Highlight::Magenta);
     }
 
     std::unique_ptr<AstNode> Clone() const override {
@@ -1377,13 +1384,7 @@ public:
 
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("signal", prefix);
-        std::cerr << COLOR_MAGENTA;
-        switch (signal_) {
-            case LoopSignal::Break:     std::cerr << "break"    << std::endl; break;
-            case LoopSignal::Continue:  std::cerr << "continue" << std::endl; break;
-            default: std::unreachable();
-        }
-        std::cerr << COLOR_DEFAULT << std::endl;
+        HighlightLinePrint(LoopSignalName(signal_), Highlight::Magenta);
     }
 
     std::unique_ptr<AstNode> Clone() const override {

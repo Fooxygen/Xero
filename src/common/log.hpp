@@ -9,18 +9,9 @@
 #include <string>
 #include <optional>
 
+#include "common/terminal.hpp"
+#include "common/options.hpp"
 #include "common/defs/loc.hpp"
-
-#define COLOR_DEFAULT   "\033[0m"
-#define COLOR_GRAY      "\033[90m"          // module
-#define COLOR_RED       "\033[91m"          // err, false
-#define COLOR_GREEN     "\033[92m"          // finish, true, char, string
-#define COLOR_YELLOW    "\033[93m"          // warn
-#define COLOR_BLUE      "\033[94m"          // id
-#define COLOR_MAGENTA   "\033[95m"          // asttype
-#define COLOR_CYAN      "\033[96m"          // loc
-#define COLOR_WHITE     "\033[97m"
-#define COLOR_ORANGE    "\033[38;5;214m"    // token, astnode, number
 
 enum class LogStage {
     Undefined,
@@ -36,19 +27,19 @@ class Log {
 private:
     LogStage            stage_;
     std::string         msg_;
-    std::string         color_;
+    Highlight           highlight_;
     std::optional<Loc>  loc_;
 
 public:
     Log(
         LogStage            stage,
         std::string_view    msg,
-        std::string_view    color = COLOR_DEFAULT,
-        std::optional<Loc>  loc   = std::nullopt
+        Highlight           highlight = Highlight::Default,
+        std::optional<Loc>  loc       = std::nullopt
     )
     :   stage_(stage), 
         msg_(msg),
-        color_(color),
+        highlight_(highlight),
         loc_(loc)
     {}
 
@@ -82,26 +73,23 @@ public:
     void Print() const {
 
         // Stage
-        std::cerr << COLOR_GRAY
-        << StageNameFixed() << " | ";
+        HighlightPrint(StageNameFixed() + " | ", Highlight::Gray);
 
         // Module and Loc
         if (loc_.has_value()) {
             auto loc = loc_.value();
             
+            // Module
             if (!loc.module().empty()) {
-                std::cerr << COLOR_CYAN << loc.module();
+                HighlightPrint(loc.module(), Highlight::Cyan);
             }
             
-            std::cerr << COLOR_CYAN
-            << std::format("[{}:{}]\t", loc.line(), loc.col());
+            // Loc
+            HighlightPrint(std::format("[{}:{}]\t", loc.line(), loc.col()), Highlight::Cyan);
         }
 
         // Message
-        std::cerr
-        <<  color_ << msg_
-        <<  COLOR_DEFAULT;
-        
+        HighlightPrint(msg_, highlight_);
         std::cerr << std::endl;
     }
 };
@@ -115,17 +103,17 @@ public:
 class LogWarn : public Log {
 public:
     LogWarn(LogStage stage, std::string_view msg, std::optional<Loc> loc = std::nullopt)
-    :   Log(stage, std::format("warn: {}", msg), COLOR_YELLOW, loc) {}
+    :   Log(stage, std::format("warn: {}", msg), Highlight::Yellow, loc) {}
 };
 
 class LogErr : public Log {
 public:
     LogErr(LogStage stage, std::string_view msg, std::optional<Loc> loc = std::nullopt)
-    :   Log(stage, std::format("error: {}", msg), COLOR_RED, loc) {}
+    :   Log(stage, std::format("error: {}", msg), Highlight::Red, loc) {}
 };
 
 class LogBuild : public Log {
 public:
     LogBuild(LogStage stage, const std::string& module)
-    :   Log(stage, module, COLOR_GREEN) {}
+    :   Log(stage, module, Highlight::Green) {}
 };

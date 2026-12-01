@@ -12,6 +12,7 @@
 #include <format>
 
 #include "build.hpp"
+#include "common/options.hpp"
 #include "common/log.hpp"
 #include "common/defs/const.hpp"
 #include "context/context.hpp"
@@ -27,13 +28,57 @@ int main(int argc, char* argv[]) {
     SetConsoleCP(CP_UTF8);
 #endif
 
-    std::cerr << BuildInfo::Print() << std::endl;
-
     try {
-        if (argc != 2) {
-            throw LogErr(LogStage::File, std::format(
-                "usage: xero.exe <{}>", XERO_FILE_CONFIG_PROJECT
-            ));
+        // Options
+        {
+            for (int i = 1; i < argc; i++) {
+                std::string_view arg = argv[i];
+
+                // Help
+                if      (arg == "--help") {
+                    std::cerr <<
+                        "usage: xero.exe <xero.project.toml> [options]\n"
+                        "\n"
+                        "options:\n"
+                        "    --no-banner         hide version banner\n"
+                        "    --no-highlight      disable output highlighting\n"
+                        "    --help              show this help\n"
+                    << std::endl;
+                    return 0;
+                }
+
+                // Banner
+                else if (arg == "--no-banner") {
+                    Options::is_banner_visible = false;
+                }
+                
+                // Output Highlight
+                else if (arg == "--no-highlight") {
+                    Options::is_highlight_visible = false;
+                }
+                
+                // Unknown
+                else if (arg.starts_with("-")) {
+                    throw LogErr(LogStage::File, std::format(
+                        "unknown option '{}'. for more information, try '--help'", arg
+                    ));
+                }
+                
+                // ProjectConfig
+                else {
+                    Options::config_project_path_ = arg;
+                }
+            }
+
+            // Empty ProjectConfig
+            if (Options::config_project_path_.empty()) {
+                throw LogErr(LogStage::File, "empty config of project");
+            }
+        }
+
+        // Banner
+        if (Options::is_banner_visible) {
+            std::cerr << BuildInfo::Print() << std::endl;
         }
 
         // Context
@@ -42,7 +87,7 @@ int main(int argc, char* argv[]) {
         // Configs
         auto& config         = context.config();
         auto& config_project = config.project_;
-        config.ProjectConfigLoad(argv[1]);
+        config.ProjectConfigLoad(Options::config_project_path_);
 
         // Packages and Modules
         context.ModulesProjectLoad();

@@ -8,6 +8,7 @@
 #include <iostream>
 #include <string>
 
+#include "common/terminal.hpp"
 #include "common/log.hpp"
 #include "common/utils/format.hpp"
 #include "common/defs/loc.hpp"
@@ -116,7 +117,7 @@ public:
     Token(Type type, const std::string& lexeme, Loc loc)
     :   type_(type), lexeme_(lexeme), loc_(loc) {}
 
-    static Type BaseOfType(Type type) {
+    static Type        BaseOfType(Type type) {
         using enum Type;
         switch (type) {
             case Colon:
@@ -202,7 +203,7 @@ public:
         }
     }
 
-    static bool IsTypeCompatible(Type expected, Type actual) {
+    static bool        IsTypeCompatible(Type expected, Type actual) {
         if (expected == Type::Undefined ||
             actual   == Type::Undefined) return false;
         if (expected == actual) return true;
@@ -292,14 +293,19 @@ public:
         std::cerr << TypeName(type);
     }
     
-    void MetaPrint() {
-        std::cerr
-        <<  COLOR_CYAN
-        <<  std::format("[{}:{}] ", loc_.line(), loc_.col())
-        <<  COLOR_ORANGE
-        <<  TypeName(type_)
-        <<  COLOR_DEFAULT
-        <<  std::format("({})", format::ContainedEscapePrint(lexeme_)) <<
-        std::endl;
+    void               MetaPrint() {
+        HighlightPrint(
+            std::format("[{}:{}]\t", loc_.line(), loc_.col()),
+            Highlight::Cyan
+        );
+        HighlightPrint(
+            TypeName(type_),
+            Highlight::Orange
+        );
+        HighlightPrint(
+            std::format("({})", format::ContainedEscapePrint(lexeme_)),
+            Highlight::Default
+        );
+        std::cerr << std::endl;
     }
 };
