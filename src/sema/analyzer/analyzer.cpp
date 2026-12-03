@@ -351,6 +351,53 @@ namespace sema {
             }
         }
 
+        // Type
+        {
+            // struct
+            if (auto* struct_type = dynamic_cast<StructType*>(node.resolved_type_)) {
+                // Reference Field Check
+                {
+                    std::vector<size_t> fields;
+                    for (auto& field : struct_type->fields()) {
+                        if (dynamic_cast<ReferenceType*>(field.type_)) {
+                            fields.emplace_back(field.index_);
+                        }
+                    }
+
+                    if (!fields.empty()) {
+                        auto* structlitexpr = node.value_
+                            ? dynamic_cast<StructLitExpr*>(node.value_.get())
+                            : nullptr;
+                        if (!structlitexpr) {
+                            throw LogErr(LogStage::Sema, std::format(
+                                "struct '{}' with reference field must be initialized with a struct literal",
+                                struct_type->name()
+                            ), node.loc_);
+                        }
+
+                        std::vector<uint8_t> fields_initialized(struct_type->fields().size(), false);
+                        for (auto& child : structlitexpr->body_->children_) {
+                            if (auto* fieldinitexpr = dynamic_cast<FieldInitExpr*>(child.get())) {
+                                auto it = struct_type->field_indices().find(fieldinitexpr->id_->name_);
+                                if (it != struct_type->field_indices().end()) {
+                                    fields_initialized[it->second] = true;
+                                }
+                            }
+                        }
+
+                        for (size_t index : fields) {
+                            if (!fields_initialized[index]) {
+                                throw LogErr(LogStage::Sema, std::format(
+                                    "reference field '{}' of struct '{}' must be initialized",
+                                    struct_type->fields()[index].name_, struct_type->name()
+                                ), node.loc_);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Assignable Check
         {
             // Reference Type

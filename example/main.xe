@@ -1,22 +1,18 @@
 
 struct point {
     x: i32;
-    y: i32;
+    y: i32&;
 }
 
 fn main() {
-    x: i32 = 3;
-    match (x) {
-        1    => { println("num1"); }
-        2    => { println("num2"); }
-        else => { println("any"); }
-    }   # any
+    m: i32 = 1;
+    a: point = point { x = 2, y = &m };
 
-    p: point = point { x = 1, y = 2 };
-    match (p) {
-        point { y = 0 }        => { println("x-axis") }
-        point { x = 0 }        => { println("y-axis") }
-        point { x = 1, y = 2 } => { println("match")  }
-        point { }              => { println("any")    }
-    }   # match
+##     # error: reference field 'y' of struct 'main::point' must be initialized
+    a: point = point { x = 2 }; ##
+
+##     # error: struct 'main::point' with reference field must be initialized with a struct literal
+    a: point; ##
+
+    println(a.x, a.y);
 }
