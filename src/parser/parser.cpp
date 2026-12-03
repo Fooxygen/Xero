@@ -211,9 +211,16 @@ namespace parser {
 
                 std::vector<std::unique_ptr<AstNode>> children;
                 for (size_t i = 0; i < pend - pbeg + 1; i++) {
-                    auto& data = symbols_.back().data();
+                    auto& sym = symbols_.back();
+
+                    if (sym.type() != Symbol::Type::AstNode) {
+                        throw LogErr(LogStage::Parser, std::format(
+                            "unexpected token '{}'", Token::TypeName(sym.type_token())
+                        ), sym.loc());
+                    }
+
                     children.emplace_back(
-                        std::move(std::get<std::unique_ptr<AstNode>>(data))
+                        std::move(std::get<std::unique_ptr<AstNode>>(sym.data()))
                     );
                     symbols_.pop_back();
                 }
