@@ -1,0 +1,8 @@
+
+const limit: i32 = 3;
+
+fn main() {
+    count: i32 = limit + 1;
+    println(count);
+}
+

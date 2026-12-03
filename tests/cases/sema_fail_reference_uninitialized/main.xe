@@ -1,0 +1,10 @@
+
+struct point {
+    x: i32;
+    y: i32&;
+}
+
+fn main() {
+    p: point;
+}
+

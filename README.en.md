@@ -104,6 +104,18 @@ Using the tasks in `tasks.json`:
 
 <p align="right"><a href="#readme-top">⭱ Back to top</a></p>
 
+## Test
+
+The test suite lives in the repository's `tests/` directory and is driven by `run.py`. Run it after building the toolchain:
+
+```sh
+py tests/run.py
+```
+
+When compilation succeeds, the program output is compared; when it fails, the compiler error output is compared.
+
+<p align="right"><a href="#readme-top">⭱ Back to top</a></p>
+
 ## LLM-friendly
 
 Xero provides support for LLMs and coding agents:

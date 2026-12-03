@@ -1,0 +1,1 @@
+Sema | main[8:5] error: struct 'main::point' with reference field must be initialized with a struct literal

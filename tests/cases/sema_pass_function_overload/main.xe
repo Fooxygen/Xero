@@ -1,0 +1,15 @@
+
+fn pick(value: i32) -> string { return "i32"; }
+fn pick(value: i64) -> string { return "i64"; }
+fn pick(value: f64) -> string { return "f64"; }
+
+fn main() {
+    small: i32 = 1;
+    big:   i64 = 2;
+    ratio: f64 = 3.5;
+
+    println(pick(small));
+    println(pick(big));
+    println(pick(ratio));
+}
+

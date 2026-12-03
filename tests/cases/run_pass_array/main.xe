@@ -1,0 +1,26 @@
+
+fn main() {
+    numbers: array[=i32=] = [10, 20, 30];
+
+    println(numbers.len());
+
+    numbers.push_back(40);
+    println(numbers[3]);
+
+    numbers.pop_front();
+    println(numbers[0]);
+
+    numbers.insert(0, 15);
+    println(numbers[0]);
+
+    numbers.remove(1);
+    println(numbers[1]);
+
+    more: array[=i32=] = [1, 2];
+    joined: array[=i32=] = numbers + more;
+    println(joined.len());
+
+    reversed: array[=i32=] = -more;
+    println(reversed[0]);
+}
+

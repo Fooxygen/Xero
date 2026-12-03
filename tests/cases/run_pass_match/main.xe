@@ -1,0 +1,39 @@
+
+enum color {
+    red;
+    green;
+
+    fn is_green() -> bool {
+        return self == color::green;
+    }
+}
+
+fn main() {
+    number: i32 = 2;
+    match (number) {
+        1    => { println("one");   }
+        2    => { println("two");   }
+        else => { println("other"); }
+    }
+
+    letter: char = 'a';
+    match (letter) {
+        'a'  => { println("letter a");     }
+        else => { println("other letter"); }
+    }
+
+    flag: bool = true;
+    match (flag) {
+        true  => { println("yes"); }
+        false => { println("no");  }
+    }
+
+    tone: color = color::green;
+    match (tone) {
+        color::red   => { println("red");   }
+        color::green => { println("green"); }
+    }
+
+    println(tone.is_green());
+}
+

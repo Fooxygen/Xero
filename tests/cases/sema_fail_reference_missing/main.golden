@@ -1,0 +1,1 @@
+Sema | main[9:5] error: reference field 'y' of struct 'main::point' must be initialized

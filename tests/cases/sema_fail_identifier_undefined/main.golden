@@ -1,0 +1,1 @@
+Sema | main[3:13] error: undefined identifier 'unknown_name'

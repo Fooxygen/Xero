@@ -1,0 +1,22 @@
+
+fn main() {
+    text: string = "Hello";
+
+    println(text.len());
+    println(text[0]);
+    println(text[1..3]);
+
+    joined: string = text + " Xero";
+    println(joined);
+
+    reversed: string = -"abc";
+    println(reversed);
+
+    println("abc" == "abc");
+    println("abc" < "abd");
+
+    for (c in "hi") {
+        println(c);
+    }
+}
+

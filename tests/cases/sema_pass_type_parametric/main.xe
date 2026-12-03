@@ -1,0 +1,9 @@
+
+fn main() {
+    matrix: array[=array[=i32=]=] = [[1, 2], [3, 4]];
+
+    println(matrix.len());
+    println(matrix[0].len());
+    println(matrix[0][1]);
+}
+

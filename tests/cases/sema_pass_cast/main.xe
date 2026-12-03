@@ -1,0 +1,11 @@
+
+fn main() {
+    ratio: f64 = 3.9;
+    whole: i32 = i32(ratio);
+    println(whole);
+
+    number: i32 = 7;
+    half:   f64 = f64(number) / 2.0;
+    println(half);
+}
+

@@ -1,20 +1,24 @@
 
-# IDE
+# Editor
 
 .vscode/
 !.vscode/launch.json
 !.vscode/settings.json
 !.vscode/tasks.json
 
-# Build
-
-build-release/
-build-debug/
-
 # CMake
 
 src/CMakeUserPresets.json
 
+# Build
+
+build-debug/
+build-release/
+
 # Example
 
 example/build/
+
+# Test
+
+tests/cases/**/build/

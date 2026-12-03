@@ -60,6 +60,21 @@
                     ]
                 }
             }
+        },
+        {
+            "label": "Test",
+            "type": "shell",
+            "command": "[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); py '${workspaceFolder}/tests/run.py'",
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "shell": {
+                    "executable": "powershell.exe",
+                    "args": [
+                        "-NoProfile",
+                        "-Command"
+                    ]
+                }
+            }
         }
     ]
 }

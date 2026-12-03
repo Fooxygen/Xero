@@ -140,13 +140,15 @@ namespace lexer {
 
 ## 维护流程
 
-项目没有自动化测试，CI 也不运行测试。验证改动的方式是：构建工具链，再编译并运行示例项目。
+测试套件位于 `tests/`，构建工具链后用 `py tests/run.py` 运行：它会编译 `tests/cases/` 下的每个用例，并与对应的 `main.golden` 比对。CI 不运行它。端到端行为仍需编译并运行示例项目。
 
 ```sh
 cmake --build --preset mingw-debug-x64
 .\build-debug\bin\xero.exe .\example\xero.project.toml
 .\example\build\debug\example.exe
 ```
+
+分析或改动行为前，先看 `tests/cases/` 中是否已有用例覆盖，并运行 `py tests/run.py` 观察实际行为，而不是凭推断。行为变化或尚无覆盖时，新增或更新用例；一个失败的用例通常比通读实现更快定位问题。
 
 新增或改变语言特性时，同步扩展 `example/main.xe`，让新行为被真正执行。词法分析、语法分析、语义分析的改动，可通过项目配置文件中的 `diag.print_tokens` 与 `diag.print_ast` 查看中间产物。
 

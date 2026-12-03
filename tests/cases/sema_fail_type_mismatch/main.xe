@@ -1,0 +1,5 @@
+
+fn main() {
+    count: i32 = "text";
+}
+

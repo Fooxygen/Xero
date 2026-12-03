@@ -140,13 +140,15 @@ No formatter or linter configuration is checked in. Match the surrounding code.
 
 ## Maintenance workflow
 
-There is no automated test suite, and CI does not run one. Validate a change by building the toolchain, then compiling and running the sample project.
+A test suite lives in `tests/`; run it with `py tests/run.py` after building the toolchain. It compiles every case under `tests/cases/` and compares the result with the matching `main.golden`. CI does not run it. End-to-end behavior still needs the sample project compiled and run.
 
 ```sh
 cmake --build --preset mingw-debug-x64
 .\build-debug\bin\xero.exe .\example\xero.project.toml
 .\example\build\debug\example.exe
 ```
+
+Before analyzing or changing behavior, check whether a case under `tests/cases/` already covers it, and run `py tests/run.py` to observe the actual behavior rather than inferring it. Add or update a case when the behavior changes or is not yet covered; a failing case usually pinpoints a problem faster than reading the implementation.
 
 When a change adds or alters a language feature, extend `example/main.xe` so the new behavior is actually executed. For lexical analysis, syntax analysis, or semantic analysis work, `diag.print_tokens` and `diag.print_ast` in the project config file dump the intermediate artifacts.
 

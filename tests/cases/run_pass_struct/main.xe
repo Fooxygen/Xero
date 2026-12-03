@@ -1,0 +1,36 @@
+
+struct point {
+    x: i32;
+    y: i32;
+
+    fn sum() -> i32 {
+        return self.x + self.y;
+    }
+}
+
+struct item {
+    value: i32;
+}
+
+struct box {
+    content: item&;
+}
+
+fn main() {
+    p: point = point { x = 1, y = 2 };
+    println(p.x, p.y);
+    println(p.sum());
+
+    p.x = 3;
+    println(p.x);
+
+    a: item;
+    a.value = 7;
+
+    b: box = box { content = &a };
+    println(b.content.value);
+
+    b.content.value = 9;
+    println(a.value);
+}
+

@@ -1,0 +1,13 @@
+
+fn add_one(value: i32&) {
+    value += 1;
+}
+
+fn main() {
+    count:  i32  = 1;
+    handle: i32& = count;
+
+    add_one(handle);
+    println(count);
+}
+

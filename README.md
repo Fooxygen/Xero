@@ -105,6 +105,18 @@ Xero 是一门静态类型编程语言。仓库主要包含其编译器，你可
 
 <p align="right"><a href="#readme-top">⭱ Back to top</a></p>
 
+## 测试
+
+测试套件位于仓库的 `tests/` 目录，由 `run.py` 驱动。构建工具链后运行：
+
+```sh
+py tests/run.py
+```
+
+编译通过时将运行产物，比对标准输出；编译失败时，比对编译器的错误输出。
+
+<p align="right"><a href="#readme-top">⭱ Back to top</a></p>
+
 ## 面向 LLM
 
 Xero 为 LLM 与编码 Agent 提供辅助支持：
