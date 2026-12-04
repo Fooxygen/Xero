@@ -783,6 +783,15 @@ namespace sema {
 
         // Callee
         auto callee = node.callee_->name_;
+        {
+            // Type Protocol Method
+            if (!callee.empty() && callee[0] == '@') {
+                throw LogErr(LogStage::Sema, std::format(
+                    "type protocol method '{}' cannot be called directly", callee
+                ), node.callee_->loc_);
+            }
+        }
+
         auto method = TypeTable::MethodLookup(caller_type, callee, node.callee_->loc_);
         auto sign   = method->SignLookup(caller_type, args_type, node.callee_->loc_);
         

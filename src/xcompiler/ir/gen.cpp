@@ -749,6 +749,7 @@ namespace xcompiler {
         // Null Value
         llvm::Value* value = llvm::Constant::getNullValue(struct_llvm_type);
 
+        // Fields
         std::function<void(FieldInitExpr&)> FieldInitProcess = [&](FieldInitExpr& init) {
             auto& field = struct_type->fields()[struct_type->field_indices().at(init.id_->name_)];
 
