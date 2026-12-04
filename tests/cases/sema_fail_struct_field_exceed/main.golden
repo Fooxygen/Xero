@@ -1,0 +1,1 @@
+Sema | main[8:30] error: struct literal of type 'main::point' expects at most 2 fields, got 3

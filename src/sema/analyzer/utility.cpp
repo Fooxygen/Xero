@@ -163,11 +163,35 @@ namespace sema {
                     Process(*pattern.lit_type_);
                     auto pattern_struct_type = pattern.lit_type_->resolved_type_;
 
-                    if (pattern_struct_type == target_struct_type) {
+                    if (pattern_struct_type != target_struct_type) {
+                        throw LogErr(LogStage::Sema, std::format(
+                            "cannot make type '{}' compatible with '{}'",
+                            pattern_struct_type->name(),
+                            target_struct_type->name()
+                        ), pattern.loc_);
+                    }
+
+                    // Fields
+                    {
                         bool                 always_match = true;
                         std::vector<uint8_t> fields_found(target_struct_type->fields().size(), 0);
 
-                        for (auto& field : pattern.fields_) {
+                        for (size_t index = 0; index < pattern.fields_.size(); index++) {
+                            auto& field = pattern.fields_[index];
+
+                            // Sequential supplementation of Unnamed Field
+                            if (field.id_.empty()) {
+                                if (index >= target_struct_type->fields().size()) {
+                                    throw LogErr(LogStage::Sema, std::format(
+                                        "struct pattern of type '{}' expects at most {} fields, got {}",
+                                        target_struct_type->name(),
+                                        target_struct_type->fields().size(),
+                                        pattern.fields_.size()
+                                    ), field.loc_);
+                                }
+                                field.id_ = target_struct_type->fields()[index].name_;
+                            }
+
                             // Undefined Field
                             auto it = target_struct_type->field_indices().find(field.id_);
                             if (it == target_struct_type->field_indices().end()) {
@@ -199,13 +223,6 @@ namespace sema {
                             .always_match_ = always_match,
                             .case_value_   = std::nullopt
                         };
-                    }
-                    else {
-                        throw LogErr(LogStage::Sema, std::format(
-                            "cannot make type '{}' compatible with '{}'",
-                            pattern_struct_type->name(),
-                            target_struct_type->name()
-                        ), pattern.loc_);
                     }
                 }
                 else {

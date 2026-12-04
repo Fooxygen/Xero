@@ -1,18 +1,14 @@
 
 struct point {
     x: i32;
-    y: i32&;
+    y: i32;
 }
 
 fn main() {
-    m: i32 = 1;
-    a: point = point { x = 2, y = &m };
+    a: point = point { 1, 2 };
 
-##     # error: reference field 'y' of struct 'main::point' must be initialized
-    a: point = point { x = 2 }; ##
-
-##     # error: struct 'main::point' with reference field must be initialized with a struct literal
-    a: point; ##
-
+    # error: struct literal cannot mix named and unnamed fields
+##     a: point = point { 1, y = 2 }; ##
+##     a: point = point { x = 1, 2 }; ##
     println(a.x, a.y);
 }

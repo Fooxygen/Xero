@@ -857,16 +857,29 @@ namespace sema {
             // Fields
             std::vector<uint8_t> fields_initialized(struct_type->fields().size(), 0);
 
-            for (auto& child : node.body_->children_) {
-                auto fieldinitexpr = (FieldInitExpr*)child.get();
+            for (size_t index = 0; index < node.body_->children_.size(); index++) {
+                auto initexpr = (FieldInitExpr*)node.body_->children_[index].get();
+
+                // Sequential supplementation of Unnamed Field
+                if (initexpr->id_->name_.empty()) {
+                    if (index >= struct_type->fields().size()) {
+                        throw LogErr(LogStage::Sema, std::format(
+                            "struct literal of type '{}' expects at most {} fields, got {}",
+                            struct_type->name(),
+                            struct_type->fields().size(),
+                            node.body_->children_.size()
+                        ), initexpr->loc_);
+                    }
+                    initexpr->id_->name_ = struct_type->fields()[index].name_;
+                }
 
                 // Undefined Field
-                auto it = struct_type->field_indices().find(fieldinitexpr->id_->name_);
+                auto it = struct_type->field_indices().find(initexpr->id_->name_);
                 if (it == struct_type->field_indices().end()) {
                     throw LogErr(LogStage::Sema, std::format(
                         "undefined field '{}' in type '{}'",
-                        fieldinitexpr->id_->name_, struct_type->name()
-                    ), fieldinitexpr->id_->loc_);
+                        initexpr->id_->name_, struct_type->name()
+                    ), initexpr->id_->loc_);
                 }
 
                 // Duplicated Field
@@ -874,8 +887,8 @@ namespace sema {
                 if (fields_initialized[field_index]) {
                     throw LogErr(LogStage::Sema, std::format(
                         "duplicate field '{}' in struct literal of type '{}'",
-                        fieldinitexpr->id_->name_, struct_type->name()
-                    ), fieldinitexpr->id_->loc_);
+                        initexpr->id_->name_, struct_type->name()
+                    ), initexpr->id_->loc_);
                 }
                 fields_initialized[field_index] = 1;
 
@@ -883,15 +896,15 @@ namespace sema {
                 auto& field = struct_type->fields()[field_index];
 
                 // Value
-                fieldinitexpr->value_->expected_type_ = field.type_->ReferenceUnwrap();
-                Process(*fieldinitexpr->value_);
-                auto* field_value_type = fieldinitexpr->value_->resolved_type_;
+                initexpr->value_->expected_type_ = field.type_->ReferenceUnwrap();
+                Process(*initexpr->value_);
+                auto* field_value_type = initexpr->value_->resolved_type_;
 
                 if (!AssignableCheck(field_value_type, field.type_)) {
                     throw LogErr(LogStage::Sema, std::format(
                         "cannot make type '{}' compatible with '{}'",
                         field_value_type->name(), field.type_->name()
-                    ), fieldinitexpr->value_->loc_);
+                    ), initexpr->value_->loc_);
                 }
             }
 

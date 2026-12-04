@@ -133,13 +133,25 @@ namespace parser {
                 // Fields
                 std::vector<StructPattern::Field> fields = {};
                 for (auto& child : structlitexpr.body_->children_) {
-                    auto& field = (FieldInitExpr&)*child;
+                    if (child->type_ == AT::FieldInitExpr) {
+                        auto& field = (FieldInitExpr&)*child;
 
-                    fields.emplace_back(StructPattern::Field{
-                        field.id_->name_,
-                        Pack2Pattern(std::move(field.value_)),
-                        field.loc_
-                    });
+                        fields.emplace_back(StructPattern::Field{
+                            field.id_->name_,
+                            Pack2Pattern(std::move(field.value_)),
+                            field.loc_
+                        });
+                    }
+                    else {
+                        Loc  loc   = child->loc_;
+                        auto value = std::unique_ptr<Expr>((Expr*)child.release());
+
+                        fields.emplace_back(StructPattern::Field{
+                            "",
+                            Pack2Pattern(std::move(value)),
+                            loc
+                        });
+                    }
                 }
 
                 auto pattern = std::make_unique<StructPattern>(
@@ -727,15 +739,46 @@ namespace parser {
                             fields.emplace_back(std::move(child));
                         }
                     }
+                    {
+                        // Uniformity Check of Named or Unnamed Fields
+                        bool   has_named     = false;
+                        bool   has_unnamed   = false;
+                        size_t first_named   = 0;
+                        size_t first_unnamed = 0;
 
-                    for (auto& field : fields) {
-                        if (field->type_ != AT::FieldInitExpr) {
-                            throw LogErr(LogStage::Parser, std::format(
-                                "member of struct literal must be a field initializer, not '{}'",
-                                field->TypeName()
-                            ), field->loc_);
+                        for (size_t i = 0; i < fields.size(); i++) {
+                            if (fields[i]->type_ == AT::FieldInitExpr) {
+                                if (!has_named) { has_named = true; first_named = i; }
+                            }
+                            else {
+                                if (!has_unnamed) { has_unnamed = true; first_unnamed = i; }
+                            }
+                        }
+
+                        // Only { x = 1, y = 1 } or { 1, 2 } can be used, not { x = 1, 2 }
+                        if (has_named && has_unnamed) {
+                            throw LogErr(LogStage::Parser,
+                                "struct literal cannot mix named and unnamed fields",
+                                fields[has_unnamed > first_named ? first_unnamed : first_named]->loc_
+                            );
+                        }
+
+                        // Unnamed Field
+                        if (has_unnamed) {
+                            for (auto& field : fields) {
+                                auto value    = std::unique_ptr<Expr>((Expr*)field.release());
+                                auto id       = std::make_unique<IdExpr>("");
+                                auto initexpr = std::make_unique<FieldInitExpr>(
+                                    std::move(id), std::move(value)
+                                );
+                                initexpr->loc_      = initexpr->value_->loc_;
+                                initexpr->id_->loc_ = initexpr->value_->loc_;
+
+                                field = std::move(initexpr);
+                            }
                         }
                     }
+
                     blockexpr->children_ = std::move(fields);
 
                     return std::make_unique<StructLitExpr>(
