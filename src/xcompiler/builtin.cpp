@@ -18,11 +18,11 @@ namespace xcompiler {
     
     // LibC
 
-    llvm::Function* LibCLookup(IRGen& gen, const std::string& name, llvm::FunctionType* fntype) {
+    llvm::Function* LibCLookup(IRGen& gen, const std::string& name, llvm::FunctionType* fn_type) {
         auto module = gen.llvm_module();
         if (auto fn = module->getFunction(name)) return fn;
 
-        return llvm::Function::Create(fntype, llvm::Function::ExternalLinkage, name, module);
+        return llvm::Function::Create(fn_type, llvm::Function::ExternalLinkage, name, module);
     }
     
     llvm::Function* LibC_printf(IRGen& gen) {

@@ -27,11 +27,9 @@ namespace sema {
 
         size_t fn_depth_ = 0;
 
-        // Llvm Module
+        // Module
 
         const context::Module* module_ = nullptr;
-
-        // Module Constant
 
         Type* module_constant_i32_  = nullptr;
         Type* module_constant_i64_  = nullptr;

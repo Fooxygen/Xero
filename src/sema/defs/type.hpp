@@ -208,9 +208,9 @@ namespace sema {
     public:
         static void   Init();
 
-        static BasicType*      Set(const BasicType& t);
-        static ParametricType* Set(const ParametricType& t);
-        static ReferenceType*  Set(const ReferenceType& t);
+        static BasicType*      Set(const BasicType& type);
+        static ParametricType* Set(const ParametricType& type);
+        static ReferenceType*  Set(const ReferenceType& type);
         static Type*           Set(std::unique_ptr<Type> type);
 
         static Type*  Lookup(std::string_view name, std::optional<Loc> loc = std::nullopt);

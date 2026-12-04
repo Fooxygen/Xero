@@ -60,7 +60,7 @@ int main(int argc, char* argv[]) {
                 // Unknown
                 else if (arg.starts_with("-")) {
                     throw LogErr(LogStage::File, std::format(
-                        "unknown option '{}'. for more information, try '--help'", arg
+                        "unknown option '{}', try '--help'", arg
                     ));
                 }
                 

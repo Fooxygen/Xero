@@ -23,7 +23,7 @@ namespace xcompiler {
         sema::Type* def_  = nullptr;
         std::string name_ = "";
 
-        // FnSign: Registed in Sema Stage, Linked to the unique implementation
+        // FnSign: Registered in Sema Stage, Linked to the unique implementation
         std::unordered_map<const sema::FnSign*, std::unique_ptr<FnImpl>> methods_;
 
     public:

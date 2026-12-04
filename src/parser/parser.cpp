@@ -52,23 +52,23 @@ namespace parser {
         // Program (Root Node)
         {
             // When there are symbols that cannot be reduced to statements
-            size_t independent_sym_cnt = 0;
+            size_t unreduced_sym_cnt = 0;
             std::vector<std::unique_ptr<AstNode>> program_children;
 
             for (auto& sym : symbols_) {
                 if (sym.type() != Symbol::Type::AstNode) {
-                    independent_sym_cnt++;
+                    unreduced_sym_cnt++;
                     continue;
                 }
-                if (independent_sym_cnt == 0) {
+                if (unreduced_sym_cnt == 0) {
                     program_children.emplace_back(std::move(
                         std::get<std::unique_ptr<AstNode>>(sym.data())
                     ));
                 }
             }
-            if (independent_sym_cnt > 0) {
+            if (unreduced_sym_cnt > 0) {
                 throw LogErr(LogStage::Parser, std::format(
-                    "reduce failed with '{}' symbols unprocessed", independent_sym_cnt
+                    "reduce failed with '{}' symbols unprocessed", unreduced_sym_cnt
                 ));
             }
 

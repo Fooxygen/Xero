@@ -59,12 +59,12 @@ namespace sema {
         }
 
         // Type
-        auto  type      = std::make_unique<StructType>(full_path.Print());
-        auto  type_raw  = type.get();
-        auto* none_type = TypeTable::Lookup("none");
+        auto  type     = std::make_unique<StructType>(full_path.Print());
+        auto  type_raw = type.get();
+        auto* none_    = TypeTable::Lookup("none");
         {
             type_raw->method_table().Add("@copy",    FnSign(type_raw));
-            type_raw->method_table().Add("@release", FnSign(none_type));
+            type_raw->method_table().Add("@release", FnSign(none_));
 
             TypeTable::Set(std::move(type));
             type_scope_.Declare(node.name_, type_raw);
@@ -86,12 +86,12 @@ namespace sema {
         }
 
         // Type
-        auto  type      = std::make_unique<EnumType>(full_path.Print());
-        auto  type_raw  = type.get();
-        auto* none_type = TypeTable::Lookup("none");
+        auto  type     = std::make_unique<EnumType>(full_path.Print());
+        auto  type_raw = type.get();
+        auto* none_    = TypeTable::Lookup("none");
         {
             type_raw->method_table().Add("@copy",    FnSign(type_raw));
-            type_raw->method_table().Add("@release", FnSign(none_type));
+            type_raw->method_table().Add("@release", FnSign(none_));
 
             TypeTable::Set(std::move(type));
             type_scope_.Declare(node.name_, type_raw);
@@ -355,6 +355,10 @@ namespace sema {
         {
             // struct
             if (auto* struct_type = dynamic_cast<StructType*>(node.resolved_type_)) {
+                auto* litexpr = node.value_
+                    ? dynamic_cast<StructLitExpr*>(node.value_.get())
+                    : nullptr;
+
                 // Reference Field Check
                 {
                     std::vector<size_t> fields;
@@ -365,10 +369,7 @@ namespace sema {
                     }
 
                     if (!fields.empty()) {
-                        auto* structlitexpr = node.value_
-                            ? dynamic_cast<StructLitExpr*>(node.value_.get())
-                            : nullptr;
-                        if (!structlitexpr) {
+                        if (!litexpr) {
                             throw LogErr(LogStage::Sema, std::format(
                                 "struct '{}' with reference field must be initialized with a struct literal",
                                 struct_type->name()
@@ -376,9 +377,9 @@ namespace sema {
                         }
 
                         std::vector<uint8_t> fields_initialized(struct_type->fields().size(), false);
-                        for (auto& child : structlitexpr->body_->children_) {
-                            if (auto* fieldinitexpr = dynamic_cast<FieldInitExpr*>(child.get())) {
-                                auto it = struct_type->field_indices().find(fieldinitexpr->id_->name_);
+                        for (auto& child : litexpr->body_->children_) {
+                            if (auto* initexpr = dynamic_cast<FieldInitExpr*>(child.get())) {
+                                auto it = struct_type->field_indices().find(initexpr->id_->name_);
                                 if (it != struct_type->field_indices().end()) {
                                     fields_initialized[it->second] = true;
                                 }
@@ -968,10 +969,10 @@ namespace sema {
 
         // Resolve
 
-        auto* resolve_module_constant = module_const_scope_.LookupTry(path);
-        auto* resolve_type            = type_scope_.LookupTry(path_prefix);
+        auto* resolved_module_constant = module_const_scope_.LookupTry(path);
+        auto* resolved_type            = type_scope_.LookupTry(path_prefix);
 
-        if (resolve_module_constant && resolve_type) {
+        if (resolved_module_constant && resolved_type) {
             throw LogErr(LogStage::Sema, std::format(
                 "ambiguous path '{}'", path.Print()
             ), node.loc_);
@@ -981,18 +982,18 @@ namespace sema {
             // Function:            a::callee.fn(), reduce as FnCallExpr or MethodCallExpr
 
             // Module Constant:     a::constant
-            if (resolve_module_constant) {
-                node.resolved_target_ = resolve_module_constant;
-                node.resolved_type_   = resolve_module_constant->resolved_type_;
+            if (resolved_module_constant) {
+                node.resolved_target_ = resolved_module_constant;
+                node.resolved_type_   = resolved_module_constant->resolved_type_;
                 return;
             }
 
             // Type Member:         a::type::...
-            if (resolve_type) {
+            if (resolved_type) {
                 const auto& member    = path.Back();
 
                 // Enum Variant:    a::enum::variant
-                if (auto* enum_type = dynamic_cast<EnumType*>(resolve_type)) {
+                if (auto* enum_type = dynamic_cast<EnumType*>(resolved_type)) {
                     auto it = enum_type->variant_indices().find(member);
                     if (it == enum_type->variant_indices().end()) {
                         throw LogErr(LogStage::Sema, std::format(
@@ -1008,7 +1009,7 @@ namespace sema {
             
                 throw LogErr(LogStage::Sema, std::format(
                     "undefined member '{}' in type '{}'",
-                    member, resolve_type->name()
+                    member, resolved_type->name()
                 ), node.loc_);
             }
         }
@@ -1177,21 +1178,21 @@ namespace sema {
 
         // Struct Target
         if (dynamic_cast<StructType*>(target_type)) {
-            bool has_catch_all = false;
+            bool has_always_match = false;
 
             // Branches
             for (auto& child : node.body_->children_) {
                 auto& branch = (MatchBranchExpr&)*child;
 
                 // Unreachable: an always-match branch exists before this
-                if (has_catch_all) {
+                if (has_always_match) {
                     LogWarn(LogStage::Sema, "unreachable pattern", branch.loc_).Print();
                 }
 
                 // Pattern
                 auto result = PatternCheck(*branch.pattern_, target_type);
                 if (result.always_match_) {
-                    has_catch_all = true;
+                    has_always_match = true;
                 }
 
                 // Body
@@ -1199,7 +1200,7 @@ namespace sema {
             }
 
             // No Always-Match Branch
-            if (!has_catch_all) {
+            if (!has_always_match) {
                 throw LogErr(LogStage::Sema, std::format(
                     "match on type '{}' must have an 'else' pattern",
                     target_type->name()
@@ -1211,8 +1212,8 @@ namespace sema {
 
         // Const Target
         else if (is_target_scalar_type || target_enum_type) {
-            std::set<int64_t> cases         = {};
-            bool              has_catch_all = false;
+            std::set<int64_t> cases            = {};
+            bool              has_always_match = false;
 
             // Domain: finite domain size
             //     - enum:        all of variant
@@ -1233,14 +1234,14 @@ namespace sema {
                 // Unreachable:
                 //     - an always-match branch exists before this
                 //     - out of domain
-                if (has_catch_all || (domain && cases.size() == *domain)) {
+                if (has_always_match || (domain && cases.size() == *domain)) {
                     LogWarn(LogStage::Sema, "unreachable pattern", branch.loc_).Print();
                 }
 
                 // Pattern
                 auto result = PatternCheck(*branch.pattern_, target_type);
                 if (result.always_match_) {
-                    has_catch_all = true;
+                    has_always_match = true;
                 }
                 if (result.case_value_) {
                     if (!cases.emplace(*result.case_value_).second) {
@@ -1253,7 +1254,7 @@ namespace sema {
             }
 
             // No Always-Match Branch
-            if (!has_catch_all) {
+            if (!has_always_match) {
                 // Open domain
                 if (!domain) {
                     throw LogErr(LogStage::Sema, std::format(

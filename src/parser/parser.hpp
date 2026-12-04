@@ -98,7 +98,7 @@ namespace parser {
         const ATS& type_astnodes() const { return type_astnodes_; }
         bool       IsOptional()    const { return is_optional_; }
     
-        // Make Optional SP 
+        // Make Optional SymbolPattern
 
         static SymbolPattern Opt(TT type) {
             auto sp = SymbolPattern(type);
@@ -134,7 +134,7 @@ namespace parser {
         PATS           patterns_;
         PATS           prefix_delay_;
         PATS           prefix_allow_;
-        TTS            suffix_delay_;      // delay reduction when hit symmbol
+        TTS            suffix_delay_;      // delay reduction when hit symbol
         TTS            suffix_allow_;      // delay reduction when miss symbol
         ReduceCallback reduce_callback_;
 
@@ -152,10 +152,10 @@ namespace parser {
             }
 
             if (!prefix_allow_.empty()) {
-                bool is_find = false;
+                bool is_found = false;
                 for (auto& sp : prefix_allow_)
-                    if (PatternMatchTry(sp, pred)) { is_find = true; break; }
-                if (!is_find) return true;
+                    if (PatternMatchTry(sp, pred)) { is_found = true; break; }
+                if (!is_found) return true;
             }
             return false;
         }
@@ -251,7 +251,7 @@ namespace parser {
                     // Fill Move Positions for Move()
                     move_positions.resize(np);
 
-                    size_t cnt_skip = 0;
+                    size_t skip_cnt = 0;
                     size_t i = len, j = np;
                     while (j > 0) {
 
@@ -260,13 +260,13 @@ namespace parser {
                         if (patterns_[j - 1].IsOptional() && dp[i][j - 1]) {
                             // Mark zero: not used
                             move_positions[j - 1] = 0;
-                            cnt_skip++;
+                            skip_cnt++;
                         }
 
                         // Not Skiped
                         // Exist path: (i - 1, j - 1) -> (i, j) dir: ↘
                         else {
-                            move_positions[j - 1] = (int)(np - j) - (int)cnt_skip + 1;
+                            move_positions[j - 1] = (int)(np - j) - (int)skip_cnt + 1;
                             i--;
                         }
 

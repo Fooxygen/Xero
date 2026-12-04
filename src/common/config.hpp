@@ -196,7 +196,7 @@ struct Config {
                 else if (opt == "oz") profile.opt_level_ = llvm::OptimizationLevel::Oz;
                 else {
                     throw LogErr(LogStage::Config, std::format(
-                        "project.profile: '{}' is not a legal optimization level", opt
+                        "project.profile: invalid optimization level '{}'", opt
                     ));
                 }
             }

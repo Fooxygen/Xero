@@ -172,7 +172,7 @@ namespace sema {
 
         // Add
 
-        const FnSign* SignAdd(const std::string& name, const FnSign& sign);
+        const FnSign* SignAdd(const std::string& name, const FnSign& sign_reference);
     };
 
     // Scope

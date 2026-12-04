@@ -128,11 +128,11 @@ namespace parser {
         {
             // Struct Pattern
             if (expr->type_ == AT::StructLitExpr) {
-                auto& structlitexpr = (StructLitExpr&)*expr;
+                auto& litexpr = (StructLitExpr&)*expr;
 
                 // Fields
                 std::vector<StructPattern::Field> fields = {};
-                for (auto& child : structlitexpr.body_->children_) {
+                for (auto& child : litexpr.body_->children_) {
                     if (child->type_ == AT::FieldInitExpr) {
                         auto& field = (FieldInitExpr&)*child;
 
@@ -155,10 +155,10 @@ namespace parser {
                 }
 
                 auto pattern = std::make_unique<StructPattern>(
-                    std::move(structlitexpr.lit_type_),
+                    std::move(litexpr.lit_type_),
                     std::move(fields)
                 );
-                pattern->loc_ = structlitexpr.loc_;
+                pattern->loc_ = litexpr.loc_;
                 return pattern;
             }
 
@@ -713,15 +713,15 @@ namespace parser {
                     AT::BlockExpr
                 },
                 [this](auto) {
-                    std::unique_ptr<TypeExpr> type_expr = nullptr;
+                    std::unique_ptr<TypeExpr> typeexpr = nullptr;
 
                     if (IsPattern(1, AT::IdExpr)) {
-                        type_expr = std::make_unique<TypeExpr>(
+                        typeexpr = std::make_unique<TypeExpr>(
                             Move<IdExpr>(1)->name_, nullptr, false
                         );
                     }
                     else {
-                        type_expr = std::make_unique<TypeExpr>(
+                        typeexpr = std::make_unique<TypeExpr>(
                             PathGet(Move<PathExpr>(1)), nullptr, false
                         );
                     }
@@ -782,7 +782,7 @@ namespace parser {
                     blockexpr->children_ = std::move(fields);
 
                     return std::make_unique<StructLitExpr>(
-                        std::move(type_expr),
+                        std::move(typeexpr),
                         std::move(blockexpr)
                     );
                 },

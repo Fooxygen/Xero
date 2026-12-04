@@ -164,7 +164,7 @@ namespace xcompiler {
             return it->second;
         }
 
-        // Ciclic Definition
+        // Cyclic Definition
         if (!module_constant_visiting_.insert(node).second) {
             throw LogErr(LogStage::Xcompiler, std::format(
                 "cyclic definition of module constant '{}'", node->id_

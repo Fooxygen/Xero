@@ -132,7 +132,7 @@ namespace sema {
         auto basic_type = (BasicType*)type;
         if (basic_type->params_cnt() != params.size()) {
             throw LogErr(LogStage::Sema, std::format(
-                "type '{}' expects {} type parameter(s), got {}",
+                "type '{}' expects {} type parameters, got {}",
                 basic_type->name(), basic_type->params_cnt(), params.size()
             ), loc);
         }
@@ -332,17 +332,17 @@ namespace sema {
 
         // Find Minimal
         for (auto* i : common) {
-            bool is_find = true;
+            bool is_found = true;
 
             for (auto* j : common) {
                 if (i == j) continue;
                 if (j->casts().contains(i)) {
-                    is_find = false;
+                    is_found = false;
                     break;
                 }
             }
 
-            if (is_find) {
+            if (is_found) {
                 commons_cache_[ts] = i;
                 return i;
             }
