@@ -47,12 +47,12 @@ namespace xcompiler {
 
                 for (auto& module : modules) {
                     for (auto& child : ((BlockExpr&)*module.root()).children_) {
-                        if (child->type_ == AstType::StructDeclExpr) {
+                        if (child->type_ == AstNode::Type::StructDeclExpr) {
                             TypeImplTable::Init_struct(
                                 (sema::StructType*)((StructDeclExpr&)*child).resolved_type_
                             );
                         }
-                        if (child->type_ == AstType::EnumDeclExpr) {
+                        if (child->type_ == AstNode::Type::EnumDeclExpr) {
                             TypeImplTable::Init_enum(
                                 (sema::EnumType*)((EnumDeclExpr&)*child).resolved_type_
                             );

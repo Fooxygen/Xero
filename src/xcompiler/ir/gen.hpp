@@ -174,11 +174,11 @@ namespace xcompiler {
 
         void Declare(AstNode& node) {
             switch (node.type_) {
-                case AstType::FnExpr:         Declare((FnExpr&)node);         return;
-                case AstType::StructDeclExpr: Declare((StructDeclExpr&)node); return;
-                case AstType::EnumDeclExpr:   Declare((EnumDeclExpr&)node);   return;
+                case AstNode::Type::FnExpr:         Declare((FnExpr&)node);         return;
+                case AstNode::Type::StructDeclExpr: Declare((StructDeclExpr&)node); return;
+                case AstNode::Type::EnumDeclExpr:   Declare((EnumDeclExpr&)node);   return;
 
-                case AstType::Program:        Declare((Program&)node);        return;
+                case AstNode::Type::Program:        Declare((Program&)node);        return;
 
                 default: return;
             }
@@ -188,37 +188,37 @@ namespace xcompiler {
 
         llvm::Value* Process(AstNode& node) {
             switch (node.type_) {
-                case AstType::BlockExpr:        return Process((BlockExpr&)node);
-                case AstType::DeclExpr:         return Process((DeclExpr&)node);
-                case AstType::IdExpr:           return Process((IdExpr&)node);
-                case AstType::RefExpr:          return Process((RefExpr&)node);
-                case AstType::OperExpr:         return Process((OperExpr&)node);
-                case AstType::RangeExpr:        return Process((RangeExpr&)node);
-                case AstType::ArrayLitExpr:     return Process((ArrayLitExpr&)node);
-                case AstType::FnExpr:           return Process((FnExpr&)node);
-                case AstType::FnCallExpr:       return Process((FnCallExpr&)node);
-                case AstType::MethodCallExpr:   return Process((MethodCallExpr&)node);
-                case AstType::StructDeclExpr:   return Process((StructDeclExpr&)node);
-                case AstType::StructLitExpr:    return Process((StructLitExpr&)node);
-                case AstType::FieldAccessExpr:  return Process((FieldAccessExpr&)node);
-                case AstType::EnumDeclExpr:     return Process((EnumDeclExpr&)node);
-                case AstType::PathExpr:         return Process((PathExpr&)node);
+                case AstNode::Type::BlockExpr:          return Process((BlockExpr&)node);
+                case AstNode::Type::DeclExpr:           return Process((DeclExpr&)node);
+                case AstNode::Type::IdExpr:             return Process((IdExpr&)node);
+                case AstNode::Type::RefExpr:            return Process((RefExpr&)node);
+                case AstNode::Type::OperExpr:           return Process((OperExpr&)node);
+                case AstNode::Type::RangeExpr:          return Process((RangeExpr&)node);
+                case AstNode::Type::ArrayLitExpr:       return Process((ArrayLitExpr&)node);
+                case AstNode::Type::FnExpr:             return Process((FnExpr&)node);
+                case AstNode::Type::FnCallExpr:         return Process((FnCallExpr&)node);
+                case AstNode::Type::MethodCallExpr:     return Process((MethodCallExpr&)node);
+                case AstNode::Type::StructDeclExpr:     return Process((StructDeclExpr&)node);
+                case AstNode::Type::StructLitExpr:      return Process((StructLitExpr&)node);
+                case AstNode::Type::FieldAccessExpr:    return Process((FieldAccessExpr&)node);
+                case AstNode::Type::EnumDeclExpr:       return Process((EnumDeclExpr&)node);
+                case AstNode::Type::PathExpr:           return Process((PathExpr&)node);
                 
-                case AstType::NumConst:         return Process((NumConst&)node);
-                case AstType::BoolConst:        return Process((BoolConst&)node);
-                case AstType::CharConst:        return Process((CharConst&)node);
-                case AstType::StringConst:      return Process((StringConst&)node);
+                case AstNode::Type::NumConst:           return Process((NumConst&)node);
+                case AstNode::Type::BoolConst:          return Process((BoolConst&)node);
+                case AstNode::Type::CharConst:          return Process((CharConst&)node);
+                case AstNode::Type::StringConst:        return Process((StringConst&)node);
                 
-                case AstType::ExprStmt:         return Process((ExprStmt&)node);
-                case AstType::AssignStmt:       return Process((AssignStmt&)node);
-                case AstType::CondStmt:         return Process((CondStmt&)node);
-                case AstType::MatchStmt:        return Process((MatchStmt&)node);
-                case AstType::LoopSignalStmt:   return Process((LoopSignalStmt&)node);
-                case AstType::ReturnSignalStmt: return Process((ReturnSignalStmt&)node);
-                case AstType::ForStmt:          return Process((ForStmt&)node);
-                case AstType::WhileStmt:        return Process((WhileStmt&)node);
+                case AstNode::Type::ExprStmt:           return Process((ExprStmt&)node);
+                case AstNode::Type::AssignStmt:         return Process((AssignStmt&)node);
+                case AstNode::Type::CondStmt:           return Process((CondStmt&)node);
+                case AstNode::Type::MatchStmt:          return Process((MatchStmt&)node);
+                case AstNode::Type::LoopSignalStmt:     return Process((LoopSignalStmt&)node);
+                case AstNode::Type::ReturnSignalStmt:   return Process((ReturnSignalStmt&)node);
+                case AstNode::Type::ForStmt:            return Process((ForStmt&)node);
+                case AstNode::Type::WhileStmt:          return Process((WhileStmt&)node);
 
-                case AstType::Program:          return Process((Program&)node);
+                case AstNode::Type::Program:            return Process((Program&)node);
 
                 default: return nullptr;
             }

@@ -19,6 +19,8 @@ namespace lexer {
     private:
         context::Module& module_;
 
+    private:
+
         Loc    loc_;        // current location
         Loc    loc_prev_;   // previous location
         Loc    loc_scan_;   // beginning of current location
@@ -26,6 +28,7 @@ namespace lexer {
 
         std::vector<Token> tokens_;
 
+    private:
         static constexpr bool IsAlpha(char c) {
             return
                 (c >= 'a' && c <= 'z') ||

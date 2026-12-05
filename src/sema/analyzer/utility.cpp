@@ -76,12 +76,12 @@ namespace sema {
     Analyzer::PatternResult Analyzer::PatternCheck(Pattern& node, Type* target_type) {
         switch (node.type_) {
             // Any Pattern
-            case AstType::AnyPattern: {
+            case AstNode::Type::AnyPattern: {
                 return PatternResult{ .always_match_ = true };
             }
 
             // Const Pattern
-            case AstType::ConstPattern: {
+            case AstNode::Type::ConstPattern: {
                 auto& pattern = (ConstPattern&)node;
                 Process(*pattern.value_);
 
@@ -156,7 +156,7 @@ namespace sema {
             }
 
             // Struct Pattern
-            case AstType::StructPattern: {
+            case AstNode::Type::StructPattern: {
                 auto& pattern = (StructPattern&)node;
 
                 if (auto* target_struct_type = dynamic_cast<StructType*>(target_type)) {

@@ -90,6 +90,9 @@ namespace parser {
                 if      (token.lexeme_ == "use") {
                     token = Token(Use, token.lexeme_, token.loc_);
                 }
+                else if (token.lexeme_ == "as") {
+                    token = Token(As, token.lexeme_, token.loc_);
+                }
 
                 else if (token.lexeme_ == "true") {
                     token = Token(True, token.lexeme_, token.loc_);

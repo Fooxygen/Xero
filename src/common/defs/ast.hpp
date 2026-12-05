@@ -26,124 +26,6 @@ namespace sema {
     class EnumVariant;
 }
 
-// Type of Abstract Syntax Tree's Node
-enum class AstType {
-    Undefined,
-
-    // Entry
-    Program,            //  entrance
-
-    // Const
-    Const,              //  base ------
-    NumConst,           //  number
-    BoolConst,          //  boolean
-    CharConst,          //  char
-    StringConst,        //  string
-
-    // Pattern
-    Pattern,            //  base ------
-    AnyPattern,         //  any
-    ConstPattern,       //  constant
-    StructPattern,      //  struct
-
-    // Expr
-    Expr,               //  base ------
-    BlockExpr,          //  astnode list
-    TypeExpr,           //  type
-    DeclExpr,           //  variable declaration
-    IdExpr,             //  identity
-    RefExpr,            //  variable reference
-    OperExpr,           //  operation
-    RangeExpr,          //  range
-    ArrayLitExpr,       //  array literal
-    FnExpr,             //  function
-    FnCallExpr,         //  function calling
-    MethodCallExpr,     //  method calling
-    StructDeclExpr,     //  struct declaration
-    StructLitExpr,      //  struct literal
-    FieldInitExpr,      //  field initializer
-    FieldAccessExpr,    //  accessing field
-    EnumDeclExpr,       //  enum declaration
-    MatchBranchExpr,    //  match branch
-    PathExpr,           //  a::b::c
-    UseExpr,            //  use a::b::c
-
-    // Stmt
-    Stmt,               //  base ------
-    ExprStmt,           //  expr used as stmt
-    AssignStmt,         //  assignment
-    CondStmt,           //  condition
-    MatchStmt,          //  match
-    LoopSignalStmt,     //  loop signal
-    ReturnSignalStmt,   //  return signal
-    ForStmt,            //  for
-    WhileStmt,          //  while
-
-    // Common
-    Exprs,              //  expr list
-};
-
-inline AstType BaseOfAstType(AstType type) {
-    using enum AstType;
-    switch (type) {
-        case NumConst:
-        case BoolConst:
-        case CharConst:
-        case StringConst:
-            return Const;
-        case Const:
-            return Expr;
-
-        case AnyPattern:
-        case ConstPattern:
-        case StructPattern:
-            return Pattern;
-        case Pattern:
-            return Expr;
-
-        case BlockExpr:
-        case TypeExpr:
-        case DeclExpr:
-        case IdExpr:
-        case RefExpr:
-        case OperExpr:
-        case RangeExpr:
-        case ArrayLitExpr:
-        case FnExpr:
-        case FnCallExpr:
-        case MethodCallExpr:
-        case StructDeclExpr:
-        case StructLitExpr:
-        case FieldInitExpr:
-        case FieldAccessExpr:
-        case EnumDeclExpr:
-        case MatchBranchExpr:
-        case PathExpr:
-        case UseExpr:
-            return Expr;
-
-        case ExprStmt:
-        case AssignStmt:
-        case CondStmt:
-        case MatchStmt:
-        case LoopSignalStmt:
-        case ReturnSignalStmt:
-        case ForStmt:
-        case WhileStmt:
-            return Stmt;
-
-        default:
-            return Undefined;
-    }
-}
-
-inline bool    IsAstTypeCompatible(AstType expected, AstType actual) {
-    if (expected == AstType::Undefined ||
-        actual   == AstType::Undefined) return false;
-    if (expected == actual) return true;
-    return IsAstTypeCompatible(expected, BaseOfAstType(actual));
-}
-
 // Node of Abstract Syntax Tree
 class AstNode {
 protected:
@@ -155,8 +37,67 @@ protected:
     }
 
 public:
-    AstType     type_          = AstType::Undefined;
-    Loc         loc_;
+    enum class Type {
+        Undefined,
+
+        // Entry
+        Program,            //  entrance
+
+        // Const
+        Const,              //  base ------
+        NumConst,           //  number
+        BoolConst,          //  boolean
+        CharConst,          //  char
+        StringConst,        //  string
+
+        // Pattern
+        Pattern,            //  base ------
+        AnyPattern,         //  any
+        ConstPattern,       //  constant
+        StructPattern,      //  struct
+
+        // Expr
+        Expr,               //  base ------
+        BlockExpr,          //  astnode list
+        TypeExpr,           //  type
+        DeclExpr,           //  variable declaration
+        IdExpr,             //  identity
+        RefExpr,            //  variable reference
+        OperExpr,           //  operation
+        RangeExpr,          //  range
+        ArrayLitExpr,       //  array literal
+        FnExpr,             //  function
+        FnCallExpr,         //  function calling
+        MethodCallExpr,     //  method calling
+        StructDeclExpr,     //  struct declaration
+        StructLitExpr,      //  struct literal
+        FieldInitExpr,      //  field initializer
+        FieldAccessExpr,    //  accessing field
+        EnumDeclExpr,       //  enum declaration
+        MatchBranchExpr,    //  match branch
+        PathExpr,           //  a::b::c
+        UseExpr,            //  use a::b::c
+
+        // Stmt
+        Stmt,               //  base ------
+        ExprStmt,           //  expr used as stmt
+        AssignStmt,         //  assignment
+        CondStmt,           //  condition
+        MatchStmt,          //  match
+        LoopSignalStmt,     //  loop signal
+        ReturnSignalStmt,   //  return signal
+        ForStmt,            //  for
+        WhileStmt,          //  while
+
+        // Common
+        Exprs,              //  expr list
+    };
+
+public:
+    Type type_ = Type::Undefined;
+    Loc  loc_;
+    
+public:
     sema::Type* resolved_type_ = nullptr;
 
 public:
@@ -166,7 +107,7 @@ public:
     // Metadata
 
     std::string_view TypeName() const {
-        using enum::AstType;
+        using enum Type;
         switch (type_) {
             case Exprs:             return "Exprs";
 
@@ -219,6 +160,70 @@ public:
         std::unreachable();
     }
 
+    static Type      BaseOfTypeGet(Type type) {
+        using enum Type;
+        switch (type) {
+            case NumConst:
+            case BoolConst:
+            case CharConst:
+            case StringConst:
+                return Const;
+            case Const:
+                return Expr;
+
+            case AnyPattern:
+            case ConstPattern:
+            case StructPattern:
+                return Pattern;
+            case Pattern:
+                return Expr;
+
+            case BlockExpr:
+            case TypeExpr:
+            case DeclExpr:
+            case IdExpr:
+            case RefExpr:
+            case OperExpr:
+            case RangeExpr:
+            case ArrayLitExpr:
+            case FnExpr:
+            case FnCallExpr:
+            case MethodCallExpr:
+            case StructDeclExpr:
+            case StructLitExpr:
+            case FieldInitExpr:
+            case FieldAccessExpr:
+            case EnumDeclExpr:
+            case MatchBranchExpr:
+            case PathExpr:
+            case UseExpr:
+                return Expr;
+
+            case ExprStmt:
+            case AssignStmt:
+            case CondStmt:
+            case MatchStmt:
+            case LoopSignalStmt:
+            case ReturnSignalStmt:
+            case ForStmt:
+            case WhileStmt:
+                return Stmt;
+
+            default:
+                return Undefined;
+        }
+    }
+
+    static bool      IsTypeCompatible(Type expected, Type actual) {
+        if (expected == Type::Undefined || actual   == Type::Undefined)
+            return false;
+        if (expected == actual)
+            return true;
+        return IsTypeCompatible(expected, BaseOfTypeGet(actual));
+    }
+
+    // Print
+
     virtual void     PrintImpl(const std::string&) = 0;
     void             Print(std::string prefix = "", std::string alias = "", bool is_begin_node = false) {
         std::cerr << prefix;
@@ -264,7 +269,7 @@ public:
 
 public:
     Exprs(std::vector<std::unique_ptr<Expr>>& exprs) : exprs_(std::move(exprs)) {
-        type_ = AstType::Exprs;
+        type_ = Type::Exprs;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -294,7 +299,7 @@ public:
     BlockExpr(std::vector<std::unique_ptr<AstNode>>& children)
     :   children_(std::move(children))
     {
-        type_ = AstType::BlockExpr;
+        type_ = Type::BlockExpr;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -329,7 +334,7 @@ public:
         is_referred_(is_referred)
     {
         basic_type_.Add(basic_type);
-        type_ = AstType::TypeExpr;
+        type_ = Type::TypeExpr;
     }
 
     TypeExpr(
@@ -341,7 +346,7 @@ public:
         params_(std::move(params)),
         is_referred_(is_referred)
     {
-        type_ = AstType::TypeExpr;
+        type_ = Type::TypeExpr;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -388,7 +393,7 @@ public:
         bind_type_(std::move(bind_type)),
         value_(std::move(value))
     {
-        type_ = AstType::DeclExpr;
+        type_ = Type::DeclExpr;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -421,7 +426,7 @@ public:
     
 public:
     IdExpr(const std::string& name) : name_(name) {
-        type_ = AstType::IdExpr;
+        type_ = Type::IdExpr;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -443,7 +448,7 @@ public:
 
 public:
     RefExpr(std::unique_ptr<Expr> target) : target_(std::move(target)) {
-        type_ = AstType::RefExpr;
+        type_ = Type::RefExpr;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -473,7 +478,7 @@ public:
         lexpr_(std::move(lexpr)),  
         rexpr_(std::move(rexpr))
     {
-        type_ = AstType::OperExpr;
+        type_ = Type::OperExpr;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -518,7 +523,7 @@ public:
         step_(std::move(step)),
         is_closed_(is_closed)
     {
-        type_ = AstType::RangeExpr;
+        type_ = Type::RangeExpr;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -560,7 +565,7 @@ public:
     ArrayLitExpr(std::unique_ptr<Exprs> elems)
     :   elems_(std::move(elems))
     {
-        type_ = AstType::ArrayLitExpr;
+        type_ = Type::ArrayLitExpr;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -598,7 +603,7 @@ public:
         params_(std::move(params)),
         body_(std::move(body))
     {
-        type_ = AstType::FnExpr;
+        type_ = Type::FnExpr;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -647,7 +652,7 @@ public:
     :   callee_(std::move(callee)),
         args_(std::move(args))
     {
-        type_ = AstType::FnCallExpr;
+        type_ = Type::FnCallExpr;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -686,7 +691,7 @@ public:
         callee_(std::move(callee)),
         args_(std::move(args))
     {
-        type_ = AstType::MethodCallExpr;
+        type_ = Type::MethodCallExpr;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -717,7 +722,7 @@ public:
     :   name_(name),
         body_(std::move(body))
     {
-        type_ = AstType::StructDeclExpr;
+        type_ = Type::StructDeclExpr;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -745,7 +750,7 @@ public:
     :   lit_type_(std::move(lit_type)),
         body_(std::move(body))
     {
-        type_ = AstType::StructLitExpr;
+        type_ = Type::StructLitExpr;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -773,7 +778,7 @@ public:
     :   id_(std::move(id)),
         value_(std::move(value))
     {
-        type_ = AstType::FieldInitExpr;
+        type_ = Type::FieldInitExpr;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -807,7 +812,7 @@ public:
     :   base_(std::move(base)),
         field_(std::move(field))
     {
-        type_ = AstType::FieldAccessExpr;
+        type_ = Type::FieldAccessExpr;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -836,7 +841,7 @@ public:
     :   name_(name),
         body_(std::move(body))
     {
-        type_ = AstType::EnumDeclExpr;
+        type_ = Type::EnumDeclExpr;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -867,7 +872,7 @@ public:
     :   pattern_(std::move(pattern)),
         body_(std::move(body))
     {
-        type_ = AstType::MatchBranchExpr;
+        type_ = Type::MatchBranchExpr;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -893,6 +898,7 @@ public:
         const sema::EnumVariant*
     >;
 
+public:
     std::vector<std::unique_ptr<IdExpr>> segments_ = {};
 
 public:
@@ -902,7 +908,7 @@ public:
     PathExpr(std::vector<std::unique_ptr<IdExpr>>& segments)
     :   segments_(std::move(segments))
     {
-        type_ = AstType::PathExpr;
+        type_ = Type::PathExpr;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -946,7 +952,7 @@ public:
     :   path_(std::move(path)),
         alias_(std::move(alias))
     {
-        type_ = AstType::UseExpr;
+        type_ = Type::UseExpr;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -981,7 +987,7 @@ public:
     NumConst(const std::string& value)
     :   value_(value)
     {
-        type_ = AstType::NumConst;
+        type_ = Type::NumConst;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1005,7 +1011,7 @@ public:
     BoolConst(bool value)
     :   value_(value)
     {
-        type_ = AstType::BoolConst;
+        type_ = Type::BoolConst;
     }
     
     void PrintImpl(const std::string& prefix) override {
@@ -1034,7 +1040,7 @@ public:
     CharConst(uint32_t codepoint, const std::string& format)
     :   codepoint_(codepoint), format_(format)
     {
-        type_ = AstType::CharConst;
+        type_ = Type::CharConst;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1060,7 +1066,7 @@ public:
     StringConst(const std::string& value)
     :   value_(value)
     {
-        type_ = AstType::StringConst;
+        type_ = Type::StringConst;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1084,7 +1090,7 @@ public:
 class AnyPattern        : public Pattern {
 public:
     AnyPattern() {
-        type_ = AstType::AnyPattern;
+        type_ = Type::AnyPattern;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1107,7 +1113,7 @@ public:
     ConstPattern(std::unique_ptr<Expr> value)
     :   value_(std::move(value))
     {
-        type_ = AstType::ConstPattern;
+        type_ = Type::ConstPattern;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1142,7 +1148,7 @@ public:
     :   lit_type_(std::move(lit_type)),
         fields_(std::move(fields))
     {
-        type_ = AstType::StructPattern;
+        type_ = Type::StructPattern;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1180,7 +1186,7 @@ public:
     ExprStmt(std::unique_ptr<Expr> expr)
     :   expr_(std::move(expr))
     {
-        type_ = AstType::ExprStmt;
+        type_ = Type::ExprStmt;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1207,7 +1213,7 @@ public:
     :   target_(std::move(target)),
         value_(std::move(value))
     {
-        type_ = AstType::AssignStmt;
+        type_ = Type::AssignStmt;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1241,7 +1247,7 @@ public:
         then_(std::move(then)),
         next_(std::move(next))
     {
-        type_ = AstType::CondStmt;
+        type_ = Type::CondStmt;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1274,7 +1280,7 @@ public:
     :   target_(std::move(target)),
         body_(std::move(body))
     {
-        type_ = AstType::MatchStmt;
+        type_ = Type::MatchStmt;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1300,7 +1306,7 @@ public:
     LoopSignalStmt(LoopSignal signal)
     :   signal_(signal)
     {
-        type_ = AstType::LoopSignalStmt;
+        type_ = Type::LoopSignalStmt;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1323,7 +1329,7 @@ public:
     ReturnSignalStmt(std::unique_ptr<Expr> value)
     :   value_(std::move(value))
     {
-        type_ = AstType::ReturnSignalStmt;
+        type_ = Type::ReturnSignalStmt;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1353,7 +1359,7 @@ public:
         data_(std::move(data)),
         body_(std::move(body))
     {
-        type_ = AstType::ForStmt;
+        type_ = Type::ForStmt;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1386,7 +1392,7 @@ public:
     :   cond_(std::move(cond)),
         body_(std::move(body))
     {
-        type_ = AstType::WhileStmt;
+        type_ = Type::WhileStmt;
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1412,7 +1418,7 @@ public:
     Program(std::vector<std::unique_ptr<AstNode>>& children)
     :   BlockExpr(children)
     {
-        type_ = AstType::Program;
+        type_ = Type::Program;
     }
 
     std::unique_ptr<AstNode> Clone() const override {

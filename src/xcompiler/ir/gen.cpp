@@ -81,13 +81,13 @@ namespace xcompiler {
 
     void IRGen::Declare(StructDeclExpr& node) {
         for (auto& child : node.body_->children_) {
-            if (child->type_ == AstType::FnExpr) Declare((FnExpr&)*child);
+            if (child->type_ == AstNode::Type::FnExpr) Declare((FnExpr&)*child);
         }
     }
 
     void IRGen::Declare(EnumDeclExpr& node) {
         for (auto& child : node.body_->children_) {
-            if (child->type_ == AstType::FnExpr) Declare((FnExpr&)*child);
+            if (child->type_ == AstNode::Type::FnExpr) Declare((FnExpr&)*child);
         }
     }
 
@@ -737,7 +737,7 @@ namespace xcompiler {
 
     llvm::Value* IRGen::Process(StructDeclExpr& node) {
         for (auto& child : node.body_->children_) {
-            if (child->type_ == AstType::FnExpr) Process((FnExpr&)*child);
+            if (child->type_ == AstNode::Type::FnExpr) Process((FnExpr&)*child);
         }
         return nullptr;
     }
@@ -784,7 +784,7 @@ namespace xcompiler {
         };
 
         for (auto& child : node.body_->children_) {
-            if (child->type_ == AstType::Exprs) {
+            if (child->type_ == AstNode::Type::Exprs) {
                 for (auto& expr : ((Exprs&)*child).exprs_) {
                     FieldInitProcess((FieldInitExpr&)*expr);
                 }
@@ -834,7 +834,7 @@ namespace xcompiler {
 
     llvm::Value* IRGen::Process(EnumDeclExpr& node) {
         for (auto& child : node.body_->children_) {
-            if (child->type_ == AstType::FnExpr) Process((FnExpr&)*child);
+            if (child->type_ == AstNode::Type::FnExpr) Process((FnExpr&)*child);
         }
         return nullptr;
     }
@@ -1044,12 +1044,12 @@ namespace xcompiler {
                 switch (pattern.type_) {
 
                     // Any Pattern
-                    case AstType::AnyPattern: {
+                    case AstNode::Type::AnyPattern: {
                         return llvm_builder().getTrue();
                     }
 
                     // Const Pattern
-                    case AstType::ConstPattern: {
+                    case AstNode::Type::ConstPattern: {
                         auto& const_pattern = (ConstPattern&)pattern;
                         auto* value         = llvm_builder().CreateLoad(
                             LlvmType(type), addr
@@ -1062,7 +1062,7 @@ namespace xcompiler {
                     }
 
                     // Struct Pattern
-                    case AstType::StructPattern: {
+                    case AstNode::Type::StructPattern: {
                         auto& struct_pattern         = (StructPattern&)pattern;
                         auto* field_struct_type      = (sema::StructType*)type;
                         auto* field_struct_llvm_type = StructTypeGet(field_struct_type);
@@ -1098,7 +1098,7 @@ namespace xcompiler {
                 auto& branch = (MatchBranchExpr&)*branches[i];
 
                 // Any Pattern
-                if (branch.pattern_->type_ == AstType::AnyPattern) {
+                if (branch.pattern_->type_ == AstNode::Type::AnyPattern) {
                     Process(*branch.body_);
                     BlockTermCreate(block_end);
                     break;
@@ -1137,7 +1137,7 @@ namespace xcompiler {
                 auto* block  = BlockCreate(".match.branch", fn);
 
                 // Const Pattern
-                if (branch.pattern_->type_ == AstType::ConstPattern) {
+                if (branch.pattern_->type_ == AstNode::Type::ConstPattern) {
                     auto& pattern  = (ConstPattern&)*branch.pattern_;
                     auto* constant = llvm::cast<llvm::ConstantInt>(
                         ModuleConstantEval(*pattern.value_, target_type)
@@ -1146,7 +1146,7 @@ namespace xcompiler {
                 }
 
                 // Any Pattern
-                if (branch.pattern_->type_ == AstType::AnyPattern) {
+                if (branch.pattern_->type_ == AstNode::Type::AnyPattern) {
                     switch_inst->setDefaultDest(block);
                 }
 

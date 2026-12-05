@@ -36,8 +36,6 @@ public:
         DotDot,             //  ..
         DotDotEq,           //  ..=
         Comma,              //  ,
-        Quote,              //  "
-        QuoteSingle,        //  '
         Arrow,              //  ->
         FatArrow,           //  =>
         Amper,              //  &
@@ -134,8 +132,6 @@ public:
             case DotDot:
             case DotDotEq:
             case Comma:
-            case Quote:
-            case QuoteSingle:
             case Arrow:
             case FatArrow:
             case Amper:
@@ -227,8 +223,6 @@ public:
             case DotDot:        return "DotDot";
             case DotDotEq:      return "DotDotEq";
             case Comma:         return "Comma";
-            case Quote:         return "Quote";
-            case QuoteSingle:   return "QuoteSingle";
             case Arrow:         return "Arrow";
             case FatArrow:      return "FatArrow";
             case Amper:         return "Amper";
@@ -288,9 +282,6 @@ public:
                 LogWarn(LogStage::Lexer, "undefined print name for TokenType").Print();
                 return "Undefined";
         }
-    }
-    static void        TypePrint(Type type) {
-        std::cerr << TypeName(type);
     }
     
     void               MetaPrint() {

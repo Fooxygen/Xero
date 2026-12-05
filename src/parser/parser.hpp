@@ -16,7 +16,7 @@
 
 namespace parser {
     using TT        = Token::Type;
-    using AT        = AstType;
+    using AT        = AstNode::Type;
     using OT        = OperType;
     using TS        = std::vector<Token>;
     using TTS       = std::vector<TT>;
@@ -201,7 +201,7 @@ namespace parser {
 
             // AstNode
             for (auto a : pat.type_astnodes()) {
-                if (IsAstTypeCompatible(a, sym.type_astnode())) return true;
+                if (AstNode::IsTypeCompatible(a, sym.type_astnode())) return true;
             }
  
             return false;

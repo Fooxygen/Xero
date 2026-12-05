@@ -127,21 +127,21 @@ namespace sema {
 
         // Decl for Struct and Enum
         for (auto& child : node_children) {
-            if (child->type_ == AstType::StructDeclExpr) Declare((StructDeclExpr&)*child);
-            if (child->type_ == AstType::EnumDeclExpr)   Declare((EnumDeclExpr&)*child);
+            if (child->type_ == AstNode::Type::StructDeclExpr) Declare((StructDeclExpr&)*child);
+            if (child->type_ == AstNode::Type::EnumDeclExpr)   Declare((EnumDeclExpr&)*child);
         }
 
         // Member Decl for Struct and Enum
         bool has_enum_decl = false;
         for (auto& child : node_children) {
-            if      (child->type_ == AstType::StructDeclExpr) {
+            if      (child->type_ == AstNode::Type::StructDeclExpr) {
                 auto& struct_decl = (StructDeclExpr&)*child;
                 auto* struct_type = (StructType*)struct_decl.resolved_type_;
 
                 // Members
                 for (auto& member : struct_decl.body_->children_) {
                     // Method
-                    if (member->type_ == AstType::FnExpr) {
+                    if (member->type_ == AstNode::Type::FnExpr) {
                         Declare((FnExpr&)*member, struct_type->method_table());
                     }
 
@@ -164,7 +164,7 @@ namespace sema {
                     }
                 }
             }
-            else if (child->type_ == AstType::EnumDeclExpr) {
+            else if (child->type_ == AstNode::Type::EnumDeclExpr) {
                 has_enum_decl = true;
 
                 auto& enum_decl = (EnumDeclExpr&)*child;
@@ -178,7 +178,7 @@ namespace sema {
                 // Members
                 for (auto& member : enum_decl.body_->children_) {
                     // Method
-                    if (member->type_ == AstType::FnExpr) {
+                    if (member->type_ == AstNode::Type::FnExpr) {
                         auto& fnexpr = (FnExpr&)*member;
                         if (fnexpr.name_ == "@copy" || fnexpr.name_ == "@release" ||
                             fnexpr.name_ == "@eq"   || fnexpr.name_ == "@neq"     ||
@@ -228,8 +228,8 @@ namespace sema {
 
         // Other Global Decl
         for (auto& child : node_children) {
-            if (child->type_ != AstType::StructDeclExpr &&
-                child->type_ != AstType::EnumDeclExpr)
+            if (child->type_ != AstNode::Type::StructDeclExpr &&
+                child->type_ != AstNode::Type::EnumDeclExpr)
             {
                 Declare(*child);
             }
@@ -836,7 +836,7 @@ namespace sema {
         // Methods
         {
             for (auto& child : node.body_->children_) {
-                if (child->type_ == AstType::FnExpr) Process((FnExpr&)*child);
+                if (child->type_ == AstNode::Type::FnExpr) Process((FnExpr&)*child);
             }
         }
     }
@@ -951,7 +951,7 @@ namespace sema {
         // Methods
         {
             for (auto& child : node.body_->children_) {
-                if (child->type_ == AstType::FnExpr) Process((FnExpr&)*child);
+                if (child->type_ == AstNode::Type::FnExpr) Process((FnExpr&)*child);
             }
         }
     }
@@ -1347,14 +1347,14 @@ namespace sema {
         try {
             // Struct and Enum
             for (auto& child : node.children_) {
-                if (child->type_ == AstType::StructDeclExpr) Process((StructDeclExpr&)*child);
-                if (child->type_ == AstType::EnumDeclExpr)   Process((EnumDeclExpr&)*child);
+                if (child->type_ == AstNode::Type::StructDeclExpr) Process((StructDeclExpr&)*child);
+                if (child->type_ == AstNode::Type::EnumDeclExpr)   Process((EnumDeclExpr&)*child);
             }
 
             // Other
             for (auto& child : node.children_) {
-                if (child->type_ == AstType::StructDeclExpr ||
-                    child->type_ == AstType::EnumDeclExpr
+                if (child->type_ == AstNode::Type::StructDeclExpr ||
+                    child->type_ == AstNode::Type::EnumDeclExpr
                 ) {
                     continue;
                 }
