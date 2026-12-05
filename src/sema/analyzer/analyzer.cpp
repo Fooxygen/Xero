@@ -24,10 +24,10 @@ namespace sema {
         // Return Type
         if (node.return_type_) {
             Process(*node.return_type_);
-            node.ret_resolved_type_ = node.return_type_->resolved_type_;
+            node.return_resolved_type_ = node.return_type_->resolved_type_;
         }
         else {
-            node.ret_resolved_type_ = TypeTable::Lookup("none");
+            node.return_resolved_type_ = TypeTable::Lookup("none");
         }
 
         // Params Type
@@ -40,9 +40,9 @@ namespace sema {
             params_type.emplace_back(declexpr->resolved_type_);
         }
 
-        // Signature
-        node.fnsign_ = fn_scope.Add(
-            node.name_, FnSign(node.ret_resolved_type_, params_type)
+        // Overload
+        node.overload_ = fn_scope.Add(
+            node.name_, FnOverload(node.return_resolved_type_, params_type)
         );
     }
 
@@ -63,8 +63,8 @@ namespace sema {
         auto  type_raw = type.get();
         auto* none_    = TypeTable::Lookup("none");
         {
-            type_raw->method_table().Add("@copy",    FnSign(type_raw));
-            type_raw->method_table().Add("@release", FnSign(none_));
+            type_raw->method_table().Add("@copy",    FnOverload(type_raw));
+            type_raw->method_table().Add("@release", FnOverload(none_));
 
             TypeTable::Set(std::move(type));
             type_scope_.Declare(node.name_, type_raw);
@@ -90,8 +90,8 @@ namespace sema {
         auto  type_raw = type.get();
         auto* none_    = TypeTable::Lookup("none");
         {
-            type_raw->method_table().Add("@copy",    FnSign(type_raw));
-            type_raw->method_table().Add("@release", FnSign(none_));
+            type_raw->method_table().Add("@copy",    FnOverload(type_raw));
+            type_raw->method_table().Add("@release", FnOverload(none_));
 
             TypeTable::Set(std::move(type));
             type_scope_.Declare(node.name_, type_raw);
@@ -217,11 +217,11 @@ namespace sema {
                 }
 
                 // Built-in Methods
-                enum_type->method_table().Add("@eq",   FnSign(bool_, { enum_type }));
-                enum_type->method_table().Add("@neq",  FnSign(bool_, { enum_type }));
-                enum_type->method_table().Add("@cast", FnSign(i32_,  {}, std::nullopt, FnModifier::CastLossy));
-                enum_type->method_table().Add("@cast", FnSign(i64_,  {}, std::nullopt, FnModifier::CastLossy));
-                enum_type->method_table().Add("@print", FnSign(none_));
+                enum_type->method_table().Add("@eq",   FnOverload(bool_, { enum_type }));
+                enum_type->method_table().Add("@neq",  FnOverload(bool_, { enum_type }));
+                enum_type->method_table().Add("@cast", FnOverload(i32_,  {}, std::nullopt, FnModifier::CastLossy));
+                enum_type->method_table().Add("@cast", FnOverload(i64_,  {}, std::nullopt, FnModifier::CastLossy));
+                enum_type->method_table().Add("@print", FnOverload(none_));
             }
         }
         if (has_enum_decl) TypeTable::CastRecompute();
@@ -489,10 +489,10 @@ namespace sema {
         Process(*node.lexpr_);
         {
             if (node.oper_type_ == Neg) {
-                auto ltype  = node.lexpr_->resolved_type_->ReferenceUnwrap();
-                auto method = TypeTable::MethodLookup(ltype, "@neg", node.loc_);
-                auto sign   = method->SignLookup(ltype, {}, node.loc_);
-                node.resolved_type_ = sign->return_type();
+                auto ltype           = node.lexpr_->resolved_type_->ReferenceUnwrap();
+                auto method          = TypeTable::MethodLookup(ltype, "@neg", node.loc_);
+                auto method_overload = method->OverloadLookup(ltype, {}, node.loc_);
+                node.resolved_type_  = method_overload->return_type();
                 return;
             }
             if (node.oper_type_ == Not) {
@@ -509,9 +509,9 @@ namespace sema {
                 auto caller_type = node.lexpr_->resolved_type_;
                 auto idx_type    = node.rexpr_->resolved_type_->ReferenceUnwrap();
 
-                auto method = TypeTable::MethodLookup(caller_type, "@pick", node.loc_);
-                auto sign   = method->SignLookup(caller_type, { idx_type }, node.loc_);
-                node.resolved_type_ = sign->return_type();
+                auto method          = TypeTable::MethodLookup(caller_type, "@pick", node.loc_);
+                auto method_overload = method->OverloadLookup(caller_type, { idx_type }, node.loc_);
+                node.resolved_type_  = method_overload->return_type();
                 
                 return;
             }
@@ -571,8 +571,8 @@ namespace sema {
                 ), node.loc_);
             }
 
-            auto sign = method->SignLookup(ltype, { rtype }, node.loc_);
-            node.resolved_type_ = sign->return_type();
+            auto method_overload = method->OverloadLookup(ltype, { rtype }, node.loc_);
+            node.resolved_type_ = method_overload->return_type();
         }
     }
 
@@ -669,12 +669,12 @@ namespace sema {
     }
 
     void Analyzer::Process(FnExpr& node) {
-        if (!node.ret_resolved_type_) Declare(node, fn_scope_);
+        if (!node.return_resolved_type_) Declare(node, fn_scope_);
         
         // Parameter Binding
         if (node.body_) {
             auto& params_expr = node.params_->exprs_;
-            auto* owner       = node.fnsign_->caller_type();
+            auto* owner       = node.overload_->caller_type();
 
             fn_depth_++;
             try {
@@ -734,9 +734,9 @@ namespace sema {
 
         // Function Call: callee.fn()
         if (auto* fn = fn_scope_.LookupTry(callee_path)) {
-            auto sign = fn->SignLookup(args_type, node.callee_->loc_);
-            node.resolved_type_ = sign->return_type();
-            node.callee_fnsign_ = sign;
+            auto overload = fn->OverloadLookup(args_type, node.callee_->loc_);
+            node.resolved_type_   = overload->return_type();
+            node.callee_overload_ = overload;
             return;
         }
 
@@ -793,11 +793,11 @@ namespace sema {
             }
         }
 
-        auto method = TypeTable::MethodLookup(caller_type, callee, node.callee_->loc_);
-        auto sign   = method->SignLookup(caller_type, args_type, node.callee_->loc_);
+        auto method          = TypeTable::MethodLookup(caller_type, callee, node.callee_->loc_);
+        auto method_overload = method->OverloadLookup(caller_type, args_type, node.callee_->loc_);
         
-        node.resolved_type_ = sign->return_type();
-        node.callee_fnsign_ = sign;
+        node.resolved_type_   = method_overload->return_type();
+        node.callee_overload_ = method_overload;
     }
 
     void Analyzer::Process(StructDeclExpr& node) {

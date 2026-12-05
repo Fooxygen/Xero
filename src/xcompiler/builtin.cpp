@@ -80,19 +80,19 @@ namespace xcompiler {
     void BuiltinFnRegister(sema::FnScope& fn_scope) {
         auto none_ = sema::TypeTable::Lookup("none");
 
-        auto Register = [&](sema::FnSign sign_reference, NativeFnImpl::Impl impl) {
-            auto sign = fn_scope.Lookup(sign_reference.name())->SignLookup(sign_reference);
-            FnImplTable::Add(sign_reference.name(), sign, std::make_unique<NativeFnImpl>(impl));
+        auto Register = [&](sema::FnOverload overload, NativeFnImpl::Impl impl) {
+            auto lookup = fn_scope.Lookup(overload.name())->OverloadLookup(overload);
+            FnImplTable::Add(overload.name(), lookup, std::make_unique<NativeFnImpl>(impl));
         };
 
         // print and println
         {
             auto Impl_print_one = [](IRGen& gen, const Arg& arg) {
-                auto caller      = gen.ArgRefMake(arg.val(), arg.type());  // x -> &x, &x -> &x
-                auto type        = arg.type();
-                auto method      = ((sema::BasicType*)type->BasicTypeGet())->method_table().Lookup("@print");
-                auto method_sign = method->SignLookup(caller.type(), {});
-                auto method_impl = TypeImplTable::Lookup(type)->MethodLookup(method_sign);
+                auto caller          = gen.ArgRefMake(arg.val(), arg.type());  // x -> &x, &x -> &x
+                auto type            = arg.type();
+                auto method          = ((sema::BasicType*)type->BasicTypeGet())->method_table().Lookup("@print");
+                auto method_overload = method->OverloadLookup(caller.type(), {});
+                auto method_impl     = TypeImplTable::Lookup(type)->MethodLookup(method_overload);
 
                 if (auto native = dynamic_cast<NativeFnImpl*>(method_impl)) {
                     native->impl()(gen, { caller });
@@ -130,8 +130,8 @@ namespace xcompiler {
                 return nullptr;
             };
 
-            Register(sema::FnSign(none_, {}, nullptr, {}, "print"),   Impl_print);
-            Register(sema::FnSign(none_, {}, nullptr, {}, "println"), Impl_println);
+            Register(sema::FnOverload(none_, {}, nullptr, {}, "print"),   Impl_print);
+            Register(sema::FnOverload(none_, {}, nullptr, {}, "println"), Impl_println);
         }
 
         // Math
@@ -174,53 +174,53 @@ namespace xcompiler {
                 };
             };
 
-            Register(sema::FnSign(f32_, { f32_ },       std::nullopt, {}, "__abs"),     Impl_intrinsic_unary(llvm::Intrinsic::fabs));
-            Register(sema::FnSign(f64_, { f64_ },       std::nullopt, {}, "__abs"),     Impl_intrinsic_unary(llvm::Intrinsic::fabs));
+            Register(sema::FnOverload(f32_, { f32_ },       std::nullopt, {}, "__abs"),     Impl_intrinsic_unary(llvm::Intrinsic::fabs));
+            Register(sema::FnOverload(f64_, { f64_ },       std::nullopt, {}, "__abs"),     Impl_intrinsic_unary(llvm::Intrinsic::fabs));
 
-            Register(sema::FnSign(f32_, { f32_, f32_ }, std::nullopt, {}, "__min"),     Impl_libm_binary("fminf"));
-            Register(sema::FnSign(f64_, { f64_, f64_ }, std::nullopt, {}, "__min"),     Impl_libm_binary("fmin"));
+            Register(sema::FnOverload(f32_, { f32_, f32_ }, std::nullopt, {}, "__min"),     Impl_libm_binary("fminf"));
+            Register(sema::FnOverload(f64_, { f64_, f64_ }, std::nullopt, {}, "__min"),     Impl_libm_binary("fmin"));
 
-            Register(sema::FnSign(f32_, { f32_, f32_ }, std::nullopt, {}, "__max"),     Impl_libm_binary("fmaxf"));
-            Register(sema::FnSign(f64_, { f64_, f64_ }, std::nullopt, {}, "__max"),     Impl_libm_binary("fmax"));
+            Register(sema::FnOverload(f32_, { f32_, f32_ }, std::nullopt, {}, "__max"),     Impl_libm_binary("fmaxf"));
+            Register(sema::FnOverload(f64_, { f64_, f64_ }, std::nullopt, {}, "__max"),     Impl_libm_binary("fmax"));
 
-            Register(sema::FnSign(f32_, { f32_ },       std::nullopt, {}, "__trunc"),   Impl_intrinsic_unary(llvm::Intrinsic::trunc));
-            Register(sema::FnSign(f64_, { f64_ },       std::nullopt, {}, "__trunc"),   Impl_intrinsic_unary(llvm::Intrinsic::trunc));
+            Register(sema::FnOverload(f32_, { f32_ },       std::nullopt, {}, "__trunc"),   Impl_intrinsic_unary(llvm::Intrinsic::trunc));
+            Register(sema::FnOverload(f64_, { f64_ },       std::nullopt, {}, "__trunc"),   Impl_intrinsic_unary(llvm::Intrinsic::trunc));
 
-            Register(sema::FnSign(f32_, { f32_ },       std::nullopt, {}, "__floor"),   Impl_intrinsic_unary(llvm::Intrinsic::floor));
-            Register(sema::FnSign(f64_, { f64_ },       std::nullopt, {}, "__floor"),   Impl_intrinsic_unary(llvm::Intrinsic::floor));
+            Register(sema::FnOverload(f32_, { f32_ },       std::nullopt, {}, "__floor"),   Impl_intrinsic_unary(llvm::Intrinsic::floor));
+            Register(sema::FnOverload(f64_, { f64_ },       std::nullopt, {}, "__floor"),   Impl_intrinsic_unary(llvm::Intrinsic::floor));
 
-            Register(sema::FnSign(f32_, { f32_ },       std::nullopt, {}, "__ceil"),    Impl_intrinsic_unary(llvm::Intrinsic::ceil));
-            Register(sema::FnSign(f64_, { f64_ },       std::nullopt, {}, "__ceil"),    Impl_intrinsic_unary(llvm::Intrinsic::ceil));
+            Register(sema::FnOverload(f32_, { f32_ },       std::nullopt, {}, "__ceil"),    Impl_intrinsic_unary(llvm::Intrinsic::ceil));
+            Register(sema::FnOverload(f64_, { f64_ },       std::nullopt, {}, "__ceil"),    Impl_intrinsic_unary(llvm::Intrinsic::ceil));
 
-            Register(sema::FnSign(f32_, { f32_ },       std::nullopt, {}, "__round"),   Impl_intrinsic_unary(llvm::Intrinsic::round));
-            Register(sema::FnSign(f64_, { f64_ },       std::nullopt, {}, "__round"),   Impl_intrinsic_unary(llvm::Intrinsic::round));
+            Register(sema::FnOverload(f32_, { f32_ },       std::nullopt, {}, "__round"),   Impl_intrinsic_unary(llvm::Intrinsic::round));
+            Register(sema::FnOverload(f64_, { f64_ },       std::nullopt, {}, "__round"),   Impl_intrinsic_unary(llvm::Intrinsic::round));
 
-            Register(sema::FnSign(f32_, { f32_ },       std::nullopt, {}, "__sqrt"),    Impl_intrinsic_unary(llvm::Intrinsic::sqrt));
-            Register(sema::FnSign(f64_, { f64_ },       std::nullopt, {}, "__sqrt"),    Impl_intrinsic_unary(llvm::Intrinsic::sqrt));
+            Register(sema::FnOverload(f32_, { f32_ },       std::nullopt, {}, "__sqrt"),    Impl_intrinsic_unary(llvm::Intrinsic::sqrt));
+            Register(sema::FnOverload(f64_, { f64_ },       std::nullopt, {}, "__sqrt"),    Impl_intrinsic_unary(llvm::Intrinsic::sqrt));
 
-            Register(sema::FnSign(f32_, { f32_, f32_ }, std::nullopt, {}, "__pow"),     Impl_libm_binary("powf"));
-            Register(sema::FnSign(f64_, { f64_, f64_ }, std::nullopt, {}, "__pow"),     Impl_libm_binary("pow"));
+            Register(sema::FnOverload(f32_, { f32_, f32_ }, std::nullopt, {}, "__pow"),     Impl_libm_binary("powf"));
+            Register(sema::FnOverload(f64_, { f64_, f64_ }, std::nullopt, {}, "__pow"),     Impl_libm_binary("pow"));
 
-            Register(sema::FnSign(f32_, { f32_ },       std::nullopt, {}, "__exp"),     Impl_libm_unary("expf"));
-            Register(sema::FnSign(f64_, { f64_ },       std::nullopt, {}, "__exp"),     Impl_libm_unary("exp"));
+            Register(sema::FnOverload(f32_, { f32_ },       std::nullopt, {}, "__exp"),     Impl_libm_unary("expf"));
+            Register(sema::FnOverload(f64_, { f64_ },       std::nullopt, {}, "__exp"),     Impl_libm_unary("exp"));
 
-            Register(sema::FnSign(f32_, { f32_ },       std::nullopt, {}, "__ln"),      Impl_libm_unary("logf"));
-            Register(sema::FnSign(f64_, { f64_ },       std::nullopt, {}, "__ln"),      Impl_libm_unary("log"));
+            Register(sema::FnOverload(f32_, { f32_ },       std::nullopt, {}, "__ln"),      Impl_libm_unary("logf"));
+            Register(sema::FnOverload(f64_, { f64_ },       std::nullopt, {}, "__ln"),      Impl_libm_unary("log"));
 
-            Register(sema::FnSign(f32_, { f32_ },       std::nullopt, {}, "__log2"),    Impl_libm_unary("log2f"));
-            Register(sema::FnSign(f64_, { f64_ },       std::nullopt, {}, "__log2"),    Impl_libm_unary("log2"));
+            Register(sema::FnOverload(f32_, { f32_ },       std::nullopt, {}, "__log2"),    Impl_libm_unary("log2f"));
+            Register(sema::FnOverload(f64_, { f64_ },       std::nullopt, {}, "__log2"),    Impl_libm_unary("log2"));
 
-            Register(sema::FnSign(f32_, { f32_ },       std::nullopt, {}, "__log10"),   Impl_libm_unary("log10f"));
-            Register(sema::FnSign(f64_, { f64_ },       std::nullopt, {}, "__log10"),   Impl_libm_unary("log10"));
+            Register(sema::FnOverload(f32_, { f32_ },       std::nullopt, {}, "__log10"),   Impl_libm_unary("log10f"));
+            Register(sema::FnOverload(f64_, { f64_ },       std::nullopt, {}, "__log10"),   Impl_libm_unary("log10"));
 
-            Register(sema::FnSign(f32_, { f32_ },       std::nullopt, {}, "__sin"),     Impl_libm_unary("sinf"));
-            Register(sema::FnSign(f64_, { f64_ },       std::nullopt, {}, "__sin"),     Impl_libm_unary("sin"));
+            Register(sema::FnOverload(f32_, { f32_ },       std::nullopt, {}, "__sin"),     Impl_libm_unary("sinf"));
+            Register(sema::FnOverload(f64_, { f64_ },       std::nullopt, {}, "__sin"),     Impl_libm_unary("sin"));
 
-            Register(sema::FnSign(f32_, { f32_ },       std::nullopt, {}, "__cos"),     Impl_libm_unary("cosf"));
-            Register(sema::FnSign(f64_, { f64_ },       std::nullopt, {}, "__cos"),     Impl_libm_unary("cos"));
+            Register(sema::FnOverload(f32_, { f32_ },       std::nullopt, {}, "__cos"),     Impl_libm_unary("cosf"));
+            Register(sema::FnOverload(f64_, { f64_ },       std::nullopt, {}, "__cos"),     Impl_libm_unary("cos"));
 
-            Register(sema::FnSign(f32_, { f32_ },       std::nullopt, {}, "__tan"),     Impl_libm_unary("tanf"));
-            Register(sema::FnSign(f64_, { f64_ },       std::nullopt, {}, "__tan"),     Impl_libm_unary("tan"));
+            Register(sema::FnOverload(f32_, { f32_ },       std::nullopt, {}, "__tan"),     Impl_libm_unary("tanf"));
+            Register(sema::FnOverload(f64_, { f64_ },       std::nullopt, {}, "__tan"),     Impl_libm_unary("tan"));
         }
     }
 }

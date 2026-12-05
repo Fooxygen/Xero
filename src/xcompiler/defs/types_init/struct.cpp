@@ -50,7 +50,7 @@ namespace xcompiler {
             }
 
             return value;
-        }, sema::FnSign(type));
+        }, sema::FnOverload(type));
         impl->MethodAdd("@release", [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder   = gen.llvm_builder();
             auto* type      = (sema::StructType*)args[0].type()->ReferenceUnwrap();
@@ -67,6 +67,6 @@ namespace xcompiler {
             }
 
             return nullptr;
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
     }
 }

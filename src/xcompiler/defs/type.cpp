@@ -15,65 +15,61 @@ namespace xcompiler {
 
     // TypeImpl
 
-    void         TypeImpl::MethodAdd(const std::string& name, NativeFnImpl::Impl impl, const sema::FnSign& sign) {
-        auto def_basic   = (sema::BasicType*)def_;
-        auto method      = def_basic->method_table().Lookup(name);
-        auto method_sign = method->SignLookup(sign);
+    void         TypeImpl::MethodAdd(const std::string& name, NativeFnImpl::Impl impl, const sema::FnOverload& overload) {
+        auto def_basic       = (sema::BasicType*)def_;
+        auto method          = def_basic->method_table().Lookup(name);
+        auto method_overload = method->OverloadLookup(overload);
 
-        auto it = methods_.find(method_sign);
-        if (it != methods_.end()) {
+        if (!methods_.try_emplace(method_overload, std::make_unique<NativeFnImpl>(impl)).second) {
             throw LogErr(LogStage::Xcompiler, std::format(
-                "redefinition implementation of method {} for type '{}', signature is {}",
-                name, def_basic->name(), sign.ParamsPrint()
+                "redefinition implementation of method {} for type '{}', overload is {}",
+                name, def_basic->name(), overload.ParamsPrint()
             ));
         }
-        methods_[method_sign] = std::make_unique<NativeFnImpl>(impl);
     }
     
-    void         TypeImpl::MethodAdd(const std::string& name, LangFnImpl::Impl impl, const sema::FnSign& sign) {
-        auto def_basic   = (sema::BasicType*)def_;
-        auto method      = def_basic->method_table().Lookup(name);
-        auto method_sign = method->SignLookup(sign);
+    void         TypeImpl::MethodAdd(const std::string& name, LangFnImpl::Impl impl, const sema::FnOverload& overload) {
+        auto def_basic       = (sema::BasicType*)def_;
+        auto method          = def_basic->method_table().Lookup(name);
+        auto method_overload = method->OverloadLookup(overload);
 
-        auto it = methods_.find(method_sign);
-        if (it != methods_.end()) {
+        if (!methods_.try_emplace(method_overload, std::make_unique<LangFnImpl>(impl)).second) {
             throw LogErr(LogStage::Xcompiler, std::format(
-                "redefinition implementation of method {} for type '{}', signature is {}",
-                name, def_basic->name(), sign.ParamsPrint()
+                "redefinition implementation of method {} for type '{}', overload is {}",
+                name, def_basic->name(), overload.ParamsPrint()
             ));
         }
-        methods_[method_sign] = std::make_unique<LangFnImpl>(impl);
     }
 
-    FnImpl*      TypeImpl::MethodLookup(const sema::FnSign* sign, std::optional<Loc> loc) {
-        auto fnimpl = MethodLookupTry(sign);
-        if (!fnimpl) {
+    FnImpl*      TypeImpl::MethodLookup(const sema::FnOverload* overload, std::optional<Loc> loc) {
+        auto method_impl = MethodLookupTry(overload);
+        if (!method_impl) {
             throw LogErr(LogStage::Xcompiler, std::format(
-                "undefined implementation of method {} for type '{}', signature it attempts to obtain is {}",
-                sign->name(), def_->name(), sign->ParamsPrint()
+                "undefined implementation of method {} for type '{}', overload it attempts to obtain is {}",
+                overload->name(), def_->name(), overload->ParamsPrint()
             ), loc);
         }
-        return fnimpl;
+        return method_impl;
     }
 
-    FnImpl*      TypeImpl::MethodLookupTry(const sema::FnSign* sign) {
-        auto it = methods_.find(sign->template_sign());
-        return it == methods_.end() ? nullptr : it->second.get();
+    FnImpl*      TypeImpl::MethodLookupTry(const sema::FnOverload* overload) {
+        auto method_impl = methods_.find(overload->template_overload());
+        return method_impl == methods_.end() ? nullptr : method_impl->second.get();
     }
 
     llvm::Value* TypeImpl::MethodCall(
         IRGen& gen, const std::string& name, const std::vector<Arg>& args,
         std::optional<Loc> loc
     ) {
-        auto  method = sema::TypeTable::MethodLookup(args[0].type(), name, loc);
+        auto method = sema::TypeTable::MethodLookup(args[0].type(), name, loc);
 
         std::vector<sema::Type*> args_type = {};
         for (size_t i = 1; i < args.size(); i++) {      // elem[0] is caller
             args_type.emplace_back(args[i].type());
         }
         
-        auto  method_sign = method->SignLookup(args[0].type(), args_type, loc);
-        auto  method_impl = MethodLookup(method_sign, loc);
+        auto method_overload = method->OverloadLookup(args[0].type(), args_type, loc);
+        auto method_impl     = MethodLookup(method_overload, loc);
 
         if (auto native = dynamic_cast<NativeFnImpl*>(method_impl)) {
             return native->impl()(gen, args);
@@ -126,19 +122,19 @@ namespace xcompiler {
         }
 
         auto from_basic = (sema::BasicType*)from->BasicTypeGet();
-        const sema::FnSign* method_sign = nullptr;
+        const sema::FnOverload* method_overload = nullptr;
 
         if (from->type_using() == sema::Type::Using::Parametric) {
             auto* from_parametric = static_cast<sema::ParametricType*>(from);
             for (auto* casts : { &from_basic->casts(), &from_basic->casts_lossy() }) {
-                for (auto& [cast_type, sign] : *casts) {
+                for (auto& [cast_type, overload] : *casts) {
                     auto resolved = sema::TypeTable::BindingTypeReplace(cast_type, from_basic, from_parametric->params());
                     if (resolved == to) {
-                        method_sign = sign;
+                        method_overload = overload;
                         break;
                     }
                 }
-                if (method_sign) break;
+                if (method_overload) break;
             }
         }
         else {
@@ -150,17 +146,17 @@ namespace xcompiler {
                 it    = casts->find(to);
             }
 
-            if (it != casts->end()) method_sign = it->second;
+            if (it != casts->end()) method_overload = it->second;
         }
 
-        if (!method_sign) {
+        if (!method_overload) {
             throw LogErr(LogStage::Xcompiler, std::format(
                 "cannot cast type from '{}' to '{}'", from->name(), to->name()
             ), loc);
         }
 
         auto from_impl   = TypeImplTable::Lookup(from_basic, loc);
-        auto method_impl = from_impl->MethodLookup(method_sign, loc);
+        auto method_impl = from_impl->MethodLookup(method_overload, loc);
         auto caller      = gen.ArgRefMake(val, from);
 
         if (auto native = dynamic_cast<NativeFnImpl*>(method_impl)) {

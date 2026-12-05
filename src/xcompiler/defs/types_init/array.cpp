@@ -567,7 +567,7 @@ namespace xcompiler {
             return gen.StructTypeValCreate(
                 arr.llvm_type, { result_data, arr.memory.len }
             );
-        }, sema::FnSign(sema::TypeTable::ParametricTypeGet(array_, { T })));
+        }, sema::FnOverload(sema::TypeTable::ParametricTypeGet(array_, { T })));
         impl->MethodAdd("@release",     [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder     = gen.llvm_builder();
             auto  arr         = ArrayLoad(gen, args[0]);
@@ -609,23 +609,23 @@ namespace xcompiler {
             builder.CreateCall(LibC_free(gen), { arr.memory.data });
 
             return nullptr;
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
 
         // Other
 
         impl->MethodAdd("@print",       [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return Print(gen, ArrayLoad(gen, args[0]));
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
         impl->MethodAdd("@pick",        [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return PickIndex(gen, ArrayLoad(gen, args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(sema::TypeTable::ReferenceTypeGet(T), { i64_ }));
+        }, sema::FnOverload(sema::TypeTable::ReferenceTypeGet(T), { i64_ }));
         impl->MethodAdd("@pick",        [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return PickRange(gen, ArrayLoad(gen, args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(sema::TypeTable::ParametricTypeGet(arrayview_, { T }), { range_ }));
+        }, sema::FnOverload(sema::TypeTable::ParametricTypeGet(arrayview_, { T }), { range_ }));
 
         impl->MethodAdd("@neg",         [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return Reverse(gen, ArrayLoad(gen, args[0]));
-        }, sema::FnSign(sema::TypeTable::ParametricTypeGet(array_, { T })));
+        }, sema::FnOverload(sema::TypeTable::ParametricTypeGet(array_, { T })));
         impl->MethodAdd("@plus",        [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder      = gen.llvm_builder();
             auto  lval         = ArrayLoad(gen, args[0]);
@@ -709,11 +709,11 @@ namespace xcompiler {
             return gen.StructTypeValCreate(
                 lval.llvm_type, { result_data, result_len }
             );
-        }, sema::FnSign(sema::TypeTable::ParametricTypeGet(array_, { T }), { sema::TypeTable::ParametricTypeGet(array_, { T }) }));
+        }, sema::FnOverload(sema::TypeTable::ParametricTypeGet(array_, { T }), { sema::TypeTable::ParametricTypeGet(array_, { T }) }));
 
         impl->MethodAdd("len",          [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return ArrayLoad(gen, args[0]).memory.len;
-        }, sema::FnSign(i64_));
+        }, sema::FnOverload(i64_));
         impl->MethodAdd("clear",        [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder = gen.llvm_builder();
             auto  arr     = ArrayLoad(gen, args[0]);
@@ -729,7 +729,7 @@ namespace xcompiler {
             );
             Store(gen, arr.addr, { null_data, builder.getInt64(0) }, arr.llvm_type);
             return nullptr;
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
         impl->MethodAdd("insert",       [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder     = gen.llvm_builder();
             auto  arr         = ArrayLoad(gen, args[0]);
@@ -754,7 +754,7 @@ namespace xcompiler {
 
             Store(gen, arr.addr, { result_data, result_len }, arr.llvm_type);
             return nullptr;
-        }, sema::FnSign(none_, { i64_, T }));
+        }, sema::FnOverload(none_, { i64_, T }));
         impl->MethodAdd("remove",       [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder = gen.llvm_builder();
             auto  arr     = ArrayLoad(gen, args[0]);
@@ -770,7 +770,7 @@ namespace xcompiler {
             );
             Store(gen, arr.addr, { arr.memory.data, builder.CreateSub(arr.memory.len, one) }, arr.llvm_type);
             return nullptr;
-        }, sema::FnSign(none_, { i64_ }));
+        }, sema::FnOverload(none_, { i64_ }));
         impl->MethodAdd("push_back",    [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder     = gen.llvm_builder();
             auto  arr         = ArrayLoad(gen, args[0]);
@@ -785,7 +785,7 @@ namespace xcompiler {
             );
             Store(gen, arr.addr, { result_data, result_len }, arr.llvm_type);
             return nullptr;
-        }, sema::FnSign(none_, { T }));
+        }, sema::FnOverload(none_, { T }));
         impl->MethodAdd("push_front",   [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder     = gen.llvm_builder();
             auto  arr         = ArrayLoad(gen, args[0]);
@@ -806,7 +806,7 @@ namespace xcompiler {
             );
             Store(gen, arr.addr, { result_data, result_len }, arr.llvm_type);
             return nullptr;
-        }, sema::FnSign(none_, { T }));
+        }, sema::FnOverload(none_, { T }));
         impl->MethodAdd("pop_back",     [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder = gen.llvm_builder();
             auto  arr     = ArrayLoad(gen, args[0]);
@@ -817,7 +817,7 @@ namespace xcompiler {
                 arr.llvm_type
             );
             return nullptr;
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
         impl->MethodAdd("pop_front",    [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder = gen.llvm_builder();
             auto  arr     = ArrayLoad(gen, args[0]);
@@ -830,7 +830,7 @@ namespace xcompiler {
             );
             Store(gen, arr.addr, { arr.memory.data, builder.CreateSub(arr.memory.len, one) }, arr.llvm_type);
             return nullptr;
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
     }
 
     // arrayview
@@ -894,16 +894,16 @@ namespace xcompiler {
             return gen.StructTypeValCreate(
                 gen.LlvmType(array_), { new_data, view.memory.len }
             );
-        }, sema::FnSign(sema::TypeTable::ParametricTypeGet(array_, { T }), {}, std::nullopt, sema::FnModifier::Cast));
+        }, sema::FnOverload(sema::TypeTable::ParametricTypeGet(array_, { T }), {}, std::nullopt, sema::FnModifier::Cast));
 
         // @copy and @release
 
         impl->MethodAdd("@copy",    [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return gen.ArgValGet(args[0]);
-        }, sema::FnSign(arrayview_));
+        }, sema::FnOverload(arrayview_));
         impl->MethodAdd("@release", [](IRGen&, ARGS&) -> llvm::Value* {
             return nullptr;
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
 
         // @assign
 
@@ -917,14 +917,14 @@ namespace xcompiler {
 
             Write(gen, lval, { rval_data, rval_len });
             return nullptr;
-        }, sema::FnSign(none_, { sema::TypeTable::ParametricTypeGet(array_, { T }) }));
+        }, sema::FnOverload(none_, { sema::TypeTable::ParametricTypeGet(array_, { T }) }));
         impl->MethodAdd("@assign",  [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto lval = ArrayViewLoad(gen, args[0]);
             auto rval = ArrayViewLoad(gen, args[1]);
 
             Write(gen, lval, rval.memory);
             return nullptr;
-        }, sema::FnSign(none_, { sema::TypeTable::ParametricTypeGet(arrayview_, { T }) }));
+        }, sema::FnOverload(none_, { sema::TypeTable::ParametricTypeGet(arrayview_, { T }) }));
         impl->MethodAdd("@assign",  [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder  = gen.llvm_builder();
             auto  lval     = ArrayViewLoad(gen, args[0]);
@@ -969,25 +969,25 @@ namespace xcompiler {
             // End Block
             builder.SetInsertPoint(block_end);
             return nullptr;
-        }, sema::FnSign(none_, { T }));
+        }, sema::FnOverload(none_, { T }));
 
         // Other
 
         impl->MethodAdd("@print",   [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return Print(gen, ArrayViewLoad(gen, args[0]));
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
         impl->MethodAdd("@pick",    [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return PickIndex(gen, ArrayViewLoad(gen, args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(sema::TypeTable::ReferenceTypeGet(T), { i64_ }));
+        }, sema::FnOverload(sema::TypeTable::ReferenceTypeGet(T), { i64_ }));
         impl->MethodAdd("@pick",    [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return PickRange(gen, ArrayViewLoad(gen, args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(sema::TypeTable::ParametricTypeGet(arrayview_, { T }), { range_ }));
+        }, sema::FnOverload(sema::TypeTable::ParametricTypeGet(arrayview_, { T }), { range_ }));
 
         impl->MethodAdd("@neg",     [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return Reverse(gen, ArrayViewLoad(gen, args[0]));
-        }, sema::FnSign(sema::TypeTable::ParametricTypeGet(array_, { T })));
+        }, sema::FnOverload(sema::TypeTable::ParametricTypeGet(array_, { T })));
         impl->MethodAdd("len",      [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return ArrayViewLoad(gen, args[0]).memory.len;
-        }, sema::FnSign(i64_));
+        }, sema::FnOverload(i64_));
     }
 }

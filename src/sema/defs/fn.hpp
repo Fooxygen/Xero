@@ -42,8 +42,8 @@ namespace sema {
         return a;
     }
 
-    // Signature
-    class  FnSign {
+    // Overload
+    class  FnOverload {
     public:
         class MatchParams {
         public:
@@ -82,29 +82,29 @@ namespace sema {
 
         class Match {
         private:
-            const FnSign* sign_ = nullptr;
-            MatchParams   match_params_;
+            const FnOverload* overload_ = nullptr;
+            MatchParams       match_params_;
 
         public:
-            Match(const FnSign* sign) : sign_(sign) {}
+            Match(const FnOverload* overload) : overload_(overload) {}
 
         public:
-            const FnSign*      sign()         const { return sign_; }
+            const FnOverload*  overload()     const { return overload_; }
             MatchParams&       match_params()       { return match_params_; }
             const MatchParams& match_params() const { return match_params_; }
         };
 
     private:
-        Type*                return_type_     = nullptr;
-        Type*                caller_type_     = nullptr;
-        std::vector<Type*>   params_type_fix_ = {};
-        std::optional<Type*> params_type_var_ = std::nullopt;
-        FnModifier           modifier_        = FnModifier::None;
-        std::string          name_            = "";
-        const FnSign*        template_sign_   = nullptr;
+        Type*                return_type_       = nullptr;
+        Type*                caller_type_       = nullptr;
+        std::vector<Type*>   params_type_fix_   = {};
+        std::optional<Type*> params_type_var_   = std::nullopt;
+        FnModifier           modifier_          = FnModifier::None;
+        std::string          name_              = "";
+        const FnOverload*    template_overload_ = nullptr;
 
     public:
-        FnSign(
+        FnOverload(
             Type*                     return_type,
             const std::vector<Type*>& params_type_fix = {},
             std::optional<Type*>      params_type_var = std::nullopt,
@@ -118,13 +118,13 @@ namespace sema {
             name_(name)
         {}
 
-        Type*                       return_type()     const { return return_type_; }
-        Type*                       caller_type()     const { return caller_type_; }
-        const std::vector<Type*>&   params_type_fix() const { return params_type_fix_; }
-        const std::optional<Type*>& params_type_var() const { return params_type_var_; }
-        const FnModifier&           modifier()        const { return modifier_; }
-        const std::string&          name()            const { return name_; }
-        const FnSign*               template_sign()   const { return template_sign_ ? template_sign_ : this; }
+        Type*                       return_type()       const { return return_type_; }
+        Type*                       caller_type()       const { return caller_type_; }
+        const std::vector<Type*>&   params_type_fix()   const { return params_type_fix_; }
+        const std::optional<Type*>& params_type_var()   const { return params_type_var_; }
+        const FnModifier&           modifier()          const { return modifier_; }
+        const std::string&          name()              const { return name_; }
+        const FnOverload*           template_overload() const { return template_overload_ ? template_overload_ : this; }
 
     public:
         void NameSet(const std::string& name) { name_ = name; }
@@ -135,15 +135,15 @@ namespace sema {
         );
         std::string        ParamsPrint() const;
 
-        bool IsSignEqual(const FnSign& sign);
-        std::optional<FnSign::Match> SignMatch(const std::vector<Type*>& args_type);
+        bool IsOverloadEqual(const FnOverload& overload);
+        std::optional<FnOverload::Match> OverloadMatch(const std::vector<Type*>& args_type);
 
         // As Method
 
         bool IsCallerMatch(Type* type) const;
         void CallerSet(Type* type) { caller_type_ = type; }
 
-        void TemplateSignSet(const FnSign* sign) { template_sign_ = sign; }
+        void TemplateOverloadSet(const FnOverload* overload) { template_overload_ = overload; }
     };
 
     // Obj
@@ -151,12 +151,12 @@ namespace sema {
     class  Fn {
     private:
         std::string name_ = "";
-        std::vector<std::unique_ptr<FnSign>> signs_;
+        std::vector<std::unique_ptr<FnOverload>> overloads_;
 
     public:
         Fn(const std::string& name) : name_(name) {}
 
-        std::vector<std::unique_ptr<FnSign>>& signs() { return signs_; }
+        std::vector<std::unique_ptr<FnOverload>>& overloads() { return overloads_; }
 
     public:
 
@@ -164,15 +164,15 @@ namespace sema {
         // nullopt: empty
         // nullptr: ambiguity
 
-        const FnSign*                SignLookup(const FnSign& sign_reference, std::optional<Loc> loc = std::nullopt) const;
-        const FnSign*                SignLookup(const std::vector<Type*>& args_type, std::optional<Loc> loc = std::nullopt);
-        const FnSign*                SignLookup(Type* caller_type, const std::vector<Type*>& args_type, std::optional<Loc> loc = std::nullopt);
-        const FnSign*                SignLookupTry(const FnSign& sign_reference) const;
-        std::optional<const FnSign*> SignLookupTry(const std::vector<Type*>& args_type, Type* caller_type = nullptr);
+        const FnOverload*                OverloadLookup(const FnOverload& overload, std::optional<Loc> loc = std::nullopt) const;
+        const FnOverload*                OverloadLookup(const std::vector<Type*>& args_type, std::optional<Loc> loc = std::nullopt);
+        const FnOverload*                OverloadLookup(Type* caller_type, const std::vector<Type*>& args_type, std::optional<Loc> loc = std::nullopt);
+        const FnOverload*                OverloadLookupTry(const FnOverload& overload) const;
+        std::optional<const FnOverload*> OverloadLookupTry(const std::vector<Type*>& args_type, Type* caller_type = nullptr);
 
         // Add
 
-        const FnSign* SignAdd(const std::string& name, const FnSign& sign_reference);
+        const FnOverload* OverloadAdd(const std::string& name, const FnOverload& overload);
     };
 
     // Scope
@@ -219,11 +219,11 @@ namespace sema {
             return scope_.LookupTry(path);
         }
 
-        const FnSign* Add(const std::string& name, const FnSign& sign) {
+        const FnOverload* Add(const std::string& name, const FnOverload& overload) {
             auto& fn = *scope_.GetOrCreate(name, Fn(name));
-            auto  sign_add = sign;
-            if (owner_) sign_add.CallerSet(owner_);
-            return fn.SignAdd(name, sign_add);
+            auto  overload_add = overload;
+            if (owner_) overload_add.CallerSet(owner_);
+            return fn.OverloadAdd(name, overload_add);
         }
 
         void OwnerSet(Type* type) { owner_ = type; }

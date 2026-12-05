@@ -34,8 +34,8 @@ namespace sema {
         std::string name_       = "";
         Using       type_using_ = Using::Basic;
 
-        std::unordered_map<Type*, const FnSign*> casts_;            // lossless cast
-        std::unordered_map<Type*, const FnSign*> casts_lossy_;      // lossy cast
+        std::unordered_map<Type*, const FnOverload*> casts_;            // lossless cast
+        std::unordered_map<Type*, const FnOverload*> casts_lossy_;      // lossy cast
 
     public:
         Type(std::string name, Using type_using)
@@ -46,8 +46,8 @@ namespace sema {
         const std::string& name()       const { return name_; }
         Using              type_using() const { return type_using_; }
 
-        std::unordered_map<Type*, const FnSign*>& casts()       { return casts_; }
-        std::unordered_map<Type*, const FnSign*>& casts_lossy() { return casts_lossy_; }
+        std::unordered_map<Type*, const FnOverload*>& casts()       { return casts_; }
+        std::unordered_map<Type*, const FnOverload*>& casts_lossy() { return casts_lossy_; }
 
     public:
         bool IsNone();
@@ -206,28 +206,28 @@ namespace sema {
         static inline std::map<std::set<Type*>, Type*>                          commons_cache_;
 
     public:
-        static void   Init();
+        static void             Init();
 
-        static BasicType*      Set(const BasicType& type);
-        static ParametricType* Set(const ParametricType& type);
-        static ReferenceType*  Set(const ReferenceType& type);
-        static Type*           Set(std::unique_ptr<Type> type);
+        static BasicType*       Set(const BasicType& type);
+        static ParametricType*  Set(const ParametricType& type);
+        static ReferenceType*   Set(const ReferenceType& type);
+        static Type*            Set(std::unique_ptr<Type> type);
 
-        static Type*  Lookup(std::string_view name, std::optional<Loc> loc = std::nullopt);
-        static Type*  LookupTry(std::string_view name);
+        static Type*            Lookup(std::string_view name, std::optional<Loc> loc = std::nullopt);
+        static Type*            LookupTry(std::string_view name);
         
-        static Type*  ParametricTypeGet(Type* type, const std::vector<Type*>& params, std::optional<Loc> loc = std::nullopt);
-        static Type*  ReferenceTypeGet(Type* type);
+        static Type*            ParametricTypeGet(Type* type, const std::vector<Type*>& params, std::optional<Loc> loc = std::nullopt);
+        static Type*            ReferenceTypeGet(Type* type);
 
-        static bool   IsContainBindingType(Type* type);
-        static bool   IsContainBindingType(const FnSign& sign);
-        static Type*  BindingTypeReplace(Type* type, BasicType* owner, const std::vector<Type*>& params_replace);
-        static FnSign SignInstantiate(const FnSign& sign, BasicType* owner, const std::vector<Type*>& params_replace);
+        static bool             IsContainBindingType(Type* type);
+        static bool             IsContainBindingType(const FnOverload& overload);
+        static Type*            BindingTypeReplace(Type* type, BasicType* owner, const std::vector<Type*>& params_replace);
         
-        static Fn*    MethodLookup(Type* type, const std::string& name, std::optional<Loc> loc = std::nullopt);
-        static Fn*    MethodLookupTry(Type* type, const std::string& name);
+        static Fn*              MethodLookup(Type* type, const std::string& name, std::optional<Loc> loc = std::nullopt);
+        static Fn*              MethodLookupTry(Type* type, const std::string& name);
+        static FnOverload       MethodOverloadInstantiate(const FnOverload& overload, BasicType* owner, const std::vector<Type*>& params_replace);
 
-        static void   CastRecompute();
-        static Type*  CommonTypeGet(std::set<Type*> ts);
+        static void             CastRecompute();
+        static Type*            CommonTypeGet(std::set<Type*> ts);
     };
 }

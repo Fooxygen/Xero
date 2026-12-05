@@ -17,59 +17,59 @@ namespace sema {
 
         // IO
         {
-            fn_scope_.Add("print",   FnSign(none_, {}, nullptr));
-            fn_scope_.Add("println", FnSign(none_, {}, nullptr));
+            fn_scope_.Add("print",   FnOverload(none_, {}, nullptr));
+            fn_scope_.Add("println", FnOverload(none_, {}, nullptr));
         }
 
         // Math
         {
-            fn_scope_.Add("__abs",   FnSign(f32_, { f32_ }));
-            fn_scope_.Add("__abs",   FnSign(f64_, { f64_ }));
+            fn_scope_.Add("__abs",   FnOverload(f32_, { f32_ }));
+            fn_scope_.Add("__abs",   FnOverload(f64_, { f64_ }));
 
-            fn_scope_.Add("__min",   FnSign(f32_, { f32_, f32_ }));
-            fn_scope_.Add("__min",   FnSign(f64_, { f64_, f64_ }));
+            fn_scope_.Add("__min",   FnOverload(f32_, { f32_, f32_ }));
+            fn_scope_.Add("__min",   FnOverload(f64_, { f64_, f64_ }));
 
-            fn_scope_.Add("__max",   FnSign(f32_, { f32_, f32_ }));
-            fn_scope_.Add("__max",   FnSign(f64_, { f64_, f64_ }));
+            fn_scope_.Add("__max",   FnOverload(f32_, { f32_, f32_ }));
+            fn_scope_.Add("__max",   FnOverload(f64_, { f64_, f64_ }));
 
-            fn_scope_.Add("__trunc", FnSign(f32_, { f32_ }));
-            fn_scope_.Add("__trunc", FnSign(f64_, { f64_ }));
+            fn_scope_.Add("__trunc", FnOverload(f32_, { f32_ }));
+            fn_scope_.Add("__trunc", FnOverload(f64_, { f64_ }));
 
-            fn_scope_.Add("__floor", FnSign(f32_, { f32_ }));
-            fn_scope_.Add("__floor", FnSign(f64_, { f64_ }));
+            fn_scope_.Add("__floor", FnOverload(f32_, { f32_ }));
+            fn_scope_.Add("__floor", FnOverload(f64_, { f64_ }));
 
-            fn_scope_.Add("__ceil",  FnSign(f32_, { f32_ }));
-            fn_scope_.Add("__ceil",  FnSign(f64_, { f64_ }));
+            fn_scope_.Add("__ceil",  FnOverload(f32_, { f32_ }));
+            fn_scope_.Add("__ceil",  FnOverload(f64_, { f64_ }));
 
-            fn_scope_.Add("__round", FnSign(f32_, { f32_ }));
-            fn_scope_.Add("__round", FnSign(f64_, { f64_ }));
+            fn_scope_.Add("__round", FnOverload(f32_, { f32_ }));
+            fn_scope_.Add("__round", FnOverload(f64_, { f64_ }));
 
-            fn_scope_.Add("__sqrt",  FnSign(f32_, { f32_ }));
-            fn_scope_.Add("__sqrt",  FnSign(f64_, { f64_ }));
+            fn_scope_.Add("__sqrt",  FnOverload(f32_, { f32_ }));
+            fn_scope_.Add("__sqrt",  FnOverload(f64_, { f64_ }));
 
-            fn_scope_.Add("__pow",   FnSign(f32_, { f32_, f32_ }));
-            fn_scope_.Add("__pow",   FnSign(f64_, { f64_, f64_ }));
+            fn_scope_.Add("__pow",   FnOverload(f32_, { f32_, f32_ }));
+            fn_scope_.Add("__pow",   FnOverload(f64_, { f64_, f64_ }));
 
-            fn_scope_.Add("__exp",   FnSign(f32_, { f32_ }));
-            fn_scope_.Add("__exp",   FnSign(f64_, { f64_ }));
+            fn_scope_.Add("__exp",   FnOverload(f32_, { f32_ }));
+            fn_scope_.Add("__exp",   FnOverload(f64_, { f64_ }));
 
-            fn_scope_.Add("__ln",    FnSign(f32_, { f32_ }));
-            fn_scope_.Add("__ln",    FnSign(f64_, { f64_ }));
+            fn_scope_.Add("__ln",    FnOverload(f32_, { f32_ }));
+            fn_scope_.Add("__ln",    FnOverload(f64_, { f64_ }));
 
-            fn_scope_.Add("__log2",  FnSign(f32_, { f32_ }));
-            fn_scope_.Add("__log2",  FnSign(f64_, { f64_ }));
+            fn_scope_.Add("__log2",  FnOverload(f32_, { f32_ }));
+            fn_scope_.Add("__log2",  FnOverload(f64_, { f64_ }));
 
-            fn_scope_.Add("__log10", FnSign(f32_, { f32_ }));
-            fn_scope_.Add("__log10", FnSign(f64_, { f64_ }));
+            fn_scope_.Add("__log10", FnOverload(f32_, { f32_ }));
+            fn_scope_.Add("__log10", FnOverload(f64_, { f64_ }));
 
-            fn_scope_.Add("__sin",   FnSign(f32_, { f32_ }));
-            fn_scope_.Add("__sin",   FnSign(f64_, { f64_ }));
+            fn_scope_.Add("__sin",   FnOverload(f32_, { f32_ }));
+            fn_scope_.Add("__sin",   FnOverload(f64_, { f64_ }));
 
-            fn_scope_.Add("__cos",   FnSign(f32_, { f32_ }));
-            fn_scope_.Add("__cos",   FnSign(f64_, { f64_ }));
+            fn_scope_.Add("__cos",   FnOverload(f32_, { f32_ }));
+            fn_scope_.Add("__cos",   FnOverload(f64_, { f64_ }));
 
-            fn_scope_.Add("__tan",   FnSign(f32_, { f32_ }));
-            fn_scope_.Add("__tan",   FnSign(f64_, { f64_ }));
+            fn_scope_.Add("__tan",   FnOverload(f32_, { f32_ }));
+            fn_scope_.Add("__tan",   FnOverload(f64_, { f64_ }));
         }
     }
 }

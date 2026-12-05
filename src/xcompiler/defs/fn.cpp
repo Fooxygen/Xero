@@ -12,29 +12,27 @@ namespace xcompiler {
     
     // FnImplTable
 
-    void    FnImplTable::Add(const std::string& name, const sema::FnSign* sign, std::unique_ptr<FnImpl>&& impl) {
-        auto it = table_.find(sign);
-        if (it != table_.end()) {
+    void    FnImplTable::Add(const std::string& name, const sema::FnOverload* overload, std::unique_ptr<FnImpl>&& impl) {
+        if (!table_.try_emplace(overload, std::move(impl)).second) {
             throw LogErr(LogStage::Xcompiler, std::format(
-                "redefinition implementation of function '{}', signature is {}",
-                name, sign->ParamsPrint()
+                "redefinition implementation of function '{}', overload is {}",
+                name, overload->ParamsPrint()
             ));
         }
-        table_[sign] = std::move(impl);
     }
 
-    FnImpl* FnImplTable::LookupTry(const sema::FnSign* sign) {
-        auto it = table_.find(sign);
+    FnImpl* FnImplTable::LookupTry(const sema::FnOverload* overload) {
+        auto it = table_.find(overload);
         return it == table_.end() ? nullptr : it->second.get();
     }
 
-    FnImpl* FnImplTable::Lookup(const sema::FnSign* sign) {
-        auto impl = LookupTry(sign);
-        if (!impl) throw LogErr(LogStage::Xcompiler, std::format(
-            "undefined implementation of function '{}', signature it attempts to obtain is {}",
-            sign->name(), sign->ParamsPrint()
+    FnImpl* FnImplTable::Lookup(const sema::FnOverload* overload) {
+        auto impl_lookup = LookupTry(overload);
+        if (!impl_lookup) throw LogErr(LogStage::Xcompiler, std::format(
+            "undefined implementation of function '{}', overload it attempts to obtain is {}",
+            overload->name(), overload->ParamsPrint()
         ));
-        return impl;
+        return impl_lookup;
     }
 
     // LlvmFnTable

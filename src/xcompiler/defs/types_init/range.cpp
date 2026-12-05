@@ -22,10 +22,10 @@ namespace xcompiler {
 
         impl->MethodAdd("@copy",    [](IRGen& gen, ARGS& args) {
             return gen.ArgValGet(args[0]);
-        }, sema::FnSign(range_));
+        }, sema::FnOverload(range_));
         impl->MethodAdd("@release", [](IRGen&, ARGS&) -> llvm::Value* {
             return nullptr;
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
 
         // Other
 
@@ -57,6 +57,6 @@ namespace xcompiler {
             });
 
             return nullptr;
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
     }
 }

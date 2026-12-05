@@ -23,8 +23,8 @@ namespace xcompiler {
         sema::Type* def_  = nullptr;
         std::string name_ = "";
 
-        // FnSign: Registered in Sema Stage, Linked to the unique implementation
-        std::unordered_map<const sema::FnSign*, std::unique_ptr<FnImpl>> methods_;
+        // FnOverload: Registered in Sema Stage, Linked to the unique implementation
+        std::unordered_map<const sema::FnOverload*, std::unique_ptr<FnImpl>> methods_;
 
     public:
         TypeImpl(sema::Type* def)
@@ -34,11 +34,11 @@ namespace xcompiler {
         const std::string& name() const { return name_; }
 
     public:
-        void    MethodAdd(const std::string& name, NativeFnImpl::Impl impl, const sema::FnSign& sign);
-        void    MethodAdd(const std::string& name, LangFnImpl::Impl   impl, const sema::FnSign& sign);
+        void    MethodAdd(const std::string& name, NativeFnImpl::Impl impl, const sema::FnOverload& overload);
+        void    MethodAdd(const std::string& name, LangFnImpl::Impl   impl, const sema::FnOverload& overload);
         
-        FnImpl* MethodLookup(const sema::FnSign* sign, std::optional<Loc> loc = std::nullopt);
-        FnImpl* MethodLookupTry(const sema::FnSign* sign);
+        FnImpl* MethodLookup(const sema::FnOverload* overload, std::optional<Loc> loc = std::nullopt);
+        FnImpl* MethodLookupTry(const sema::FnOverload* overload);
     
         llvm::Value* MethodCall(
             IRGen& gen, const std::string& name, const std::vector<Arg>& args,

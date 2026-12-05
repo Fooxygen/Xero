@@ -30,21 +30,21 @@ namespace xcompiler {
 
         impl->MethodAdd("@copy",    [](IRGen& gen, ARGS& args) {
             return gen.ArgValGet(args[0]);
-        }, sema::FnSign(type));
+        }, sema::FnOverload(type));
         impl->MethodAdd("@release", [](IRGen&, ARGS&) -> llvm::Value* {
             return nullptr;
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
 
         // @cast
 
         impl->MethodAdd("@cast",    [](IRGen& gen, ARGS& args) {
             return gen.ArgValGet(args[0]);
-        }, sema::FnSign(i32_, {}, std::nullopt, sema::FnModifier::CastLossy));
+        }, sema::FnOverload(i32_, {}, std::nullopt, sema::FnModifier::CastLossy));
         impl->MethodAdd("@cast",    [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateZExt(
                 gen.ArgValGet(args[0]), gen.llvm_builder().getInt64Ty()
             );
-        }, sema::FnSign(i64_, {}, std::nullopt, sema::FnModifier::CastLossy));
+        }, sema::FnOverload(i64_, {}, std::nullopt, sema::FnModifier::CastLossy));
 
         // Other
 
@@ -85,13 +85,13 @@ namespace xcompiler {
             auto* str_fmt  = builder.CreateGlobalString("%s", ".fmt.str");
             builder.CreateCall(LibC_printf(gen), { str_fmt, str_ptr });
             return nullptr;
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
 
         impl->MethodAdd("@eq",      [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpEQ(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(bool_, { type }));
+        }, sema::FnOverload(bool_, { type }));
         impl->MethodAdd("@neq",     [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpNE(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(bool_, { type }));
+        }, sema::FnOverload(bool_, { type }));
     }
 }

@@ -48,10 +48,10 @@ namespace sema {
     private:
         // Declare
 
-        void Declare(DeclExpr& node);                                           // signature of global constant
-        void Declare(FnExpr& node, FnScope& fn_scope, bool is_named = true);    // signature of function
-        void Declare(StructDeclExpr& node);                                     // signature of global struct
-        void Declare(EnumDeclExpr& node);                                       // signature of global enum
+        void Declare(DeclExpr& node);                                           // declaration of global constant
+        void Declare(FnExpr& node, FnScope& fn_scope, bool is_named = true);    // declaration of function
+        void Declare(StructDeclExpr& node);                                     // declaration of global struct
+        void Declare(EnumDeclExpr& node);                                       // declaration of global enum
 
         void Declare(Program& node);                                            // module scope
 

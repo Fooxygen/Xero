@@ -393,25 +393,25 @@ namespace xcompiler {
             return gen.StructTypeValCreate(
                 str.llvm_type, { result_data, str.memory.len }
             );
-        }, sema::FnSign(string_));
+        }, sema::FnOverload(string_));
         impl->MethodAdd("@release", [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto str = StringLoad(gen, args[0]);
             gen.llvm_builder().CreateCall(LibC_free(gen), { str.memory.data });
             return nullptr;
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
 
         // Other
 
         impl->MethodAdd("@print",   [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return Print(gen, StringLoad(gen, args[0]));
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
         
         impl->MethodAdd("@pick",    [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return PickIndex(gen, StringLoad(gen, args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(sema::TypeTable::ReferenceTypeGet(char_), { i64_ }));
+        }, sema::FnOverload(sema::TypeTable::ReferenceTypeGet(char_), { i64_ }));
         impl->MethodAdd("@pick",    [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return PickRange(gen, StringLoad(gen, args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(stringview_, { range_ }));
+        }, sema::FnOverload(stringview_, { range_ }));
         impl->MethodAdd("@plus",    [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder = gen.llvm_builder();
             auto  lval    = StringLoad(gen, args[0]);
@@ -431,10 +431,10 @@ namespace xcompiler {
             return gen.StructTypeValCreate(
                 lval.llvm_type, { result_data, result_len }
             );
-        }, sema::FnSign(string_, { string_ }));
+        }, sema::FnOverload(string_, { string_ }));
         impl->MethodAdd("@neg",     [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return Reverse(gen, StringLoad(gen, args[0]));
-        }, sema::FnSign(string_));
+        }, sema::FnOverload(string_));
         impl->MethodAdd("@gt",      [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto lval = StringLoad(gen, args[0]);
             auto rval = StringLoad(gen, args[1]);
@@ -442,7 +442,7 @@ namespace xcompiler {
                 Compare(gen, lval, rval),
                 gen.llvm_builder().getInt32(0)
             );
-        }, sema::FnSign(bool_, { string_ }));
+        }, sema::FnOverload(bool_, { string_ }));
         impl->MethodAdd("@lt",      [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto lval = StringLoad(gen, args[0]);
             auto rval = StringLoad(gen, args[1]);
@@ -450,7 +450,7 @@ namespace xcompiler {
                 Compare(gen, lval, rval),
                 gen.llvm_builder().getInt32(0)
             );
-        }, sema::FnSign(bool_, { string_ }));
+        }, sema::FnOverload(bool_, { string_ }));
         impl->MethodAdd("@ge",      [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto lval = StringLoad(gen, args[0]);
             auto rval = StringLoad(gen, args[1]);
@@ -458,7 +458,7 @@ namespace xcompiler {
                 Compare(gen, lval, rval),
                 gen.llvm_builder().getInt32(0)
             );
-        }, sema::FnSign(bool_, { string_ }));
+        }, sema::FnOverload(bool_, { string_ }));
         impl->MethodAdd("@le",      [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto lval = StringLoad(gen, args[0]);
             auto rval = StringLoad(gen, args[1]);
@@ -466,7 +466,7 @@ namespace xcompiler {
                 Compare(gen, lval, rval),
                 gen.llvm_builder().getInt32(0)
             );
-        }, sema::FnSign(bool_, { string_ }));
+        }, sema::FnOverload(bool_, { string_ }));
         impl->MethodAdd("@eq",      [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto lval = StringLoad(gen, args[0]);
             auto rval = StringLoad(gen, args[1]);
@@ -474,7 +474,7 @@ namespace xcompiler {
                 Compare(gen, lval, rval),
                 gen.llvm_builder().getInt32(0)
             );
-        }, sema::FnSign(bool_, { string_ }));
+        }, sema::FnOverload(bool_, { string_ }));
         impl->MethodAdd("@neq",     [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto lval = StringLoad(gen, args[0]);
             auto rval = StringLoad(gen, args[1]);
@@ -482,11 +482,11 @@ namespace xcompiler {
                 Compare(gen, lval, rval),
                 gen.llvm_builder().getInt32(0)
             );
-        }, sema::FnSign(bool_, { string_ }));
+        }, sema::FnOverload(bool_, { string_ }));
 
         impl->MethodAdd("len",      [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return StringLoad(gen, args[0]).memory.len;
-        }, sema::FnSign(i64_));
+        }, sema::FnOverload(i64_));
         impl->MethodAdd("clear",    [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder = gen.llvm_builder();
             auto  str     = StringLoad(gen, args[0]);
@@ -498,7 +498,7 @@ namespace xcompiler {
             );
             Store(gen, str.addr, { null_data, builder.getInt64(0) }, str.llvm_type);
             return nullptr;
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
     }
 
     // stringview
@@ -520,10 +520,10 @@ namespace xcompiler {
 
         impl->MethodAdd("@copy",    [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return gen.ArgValGet(args[0]);
-        }, sema::FnSign(stringview_));
+        }, sema::FnOverload(stringview_));
         impl->MethodAdd("@release", [](IRGen&, ARGS&) -> llvm::Value* {
             return nullptr;
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
 
         // @cast
 
@@ -540,7 +540,7 @@ namespace xcompiler {
             return gen.StructTypeValCreate(
                 gen.LlvmType(string_), { new_data, view.memory.len }
             );
-        }, sema::FnSign(string_, {}, std::nullopt, sema::FnModifier::Cast));
+        }, sema::FnOverload(string_, {}, std::nullopt, sema::FnModifier::Cast));
 
         // @assign
 
@@ -554,14 +554,14 @@ namespace xcompiler {
 
             Write(gen, lval, { rval_data, rval_len });
             return nullptr;
-        }, sema::FnSign(none_, { string_ }));
+        }, sema::FnOverload(none_, { string_ }));
         impl->MethodAdd("@assign",  [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto lval = StringViewLoad(gen, args[0]);
             auto rval = StringViewLoad(gen, args[1]);
 
             Write(gen, lval, rval.memory);
             return nullptr;
-        }, sema::FnSign(none_, { stringview_ }));
+        }, sema::FnOverload(none_, { stringview_ }));
         impl->MethodAdd("@assign",  [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder = gen.llvm_builder();
             auto  lval    = StringViewLoad(gen, args[0]);
@@ -595,23 +595,23 @@ namespace xcompiler {
 
             builder.SetInsertPoint(block_end);
             return nullptr;
-        }, sema::FnSign(none_, { char_ }));
+        }, sema::FnOverload(none_, { char_ }));
 
         // Other
 
         impl->MethodAdd("@print",   [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return Print(gen, StringViewLoad(gen, args[0]));
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
         
         impl->MethodAdd("@pick",    [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return PickIndex(gen, StringViewLoad(gen, args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(sema::TypeTable::ReferenceTypeGet(char_), { i64_ }));
+        }, sema::FnOverload(sema::TypeTable::ReferenceTypeGet(char_), { i64_ }));
         impl->MethodAdd("@pick",    [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return PickRange(gen, StringViewLoad(gen, args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(stringview_, { range_ }));
+        }, sema::FnOverload(stringview_, { range_ }));
         impl->MethodAdd("@neg",     [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return Reverse(gen, StringViewLoad(gen, args[0]));
-        }, sema::FnSign(string_));
+        }, sema::FnOverload(string_));
         impl->MethodAdd("@gt",      [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto lval = StringViewLoad(gen, args[0]);
             auto rval = StringViewLoad(gen, args[1]);
@@ -619,7 +619,7 @@ namespace xcompiler {
                 Compare(gen, lval, rval),
                 gen.llvm_builder().getInt32(0)
             );
-        }, sema::FnSign(bool_, { stringview_ }));
+        }, sema::FnOverload(bool_, { stringview_ }));
         impl->MethodAdd("@lt",      [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto lval = StringViewLoad(gen, args[0]);
             auto rval = StringViewLoad(gen, args[1]);
@@ -627,7 +627,7 @@ namespace xcompiler {
                 Compare(gen, lval, rval),
                 gen.llvm_builder().getInt32(0)
             );
-        }, sema::FnSign(bool_, { stringview_ }));
+        }, sema::FnOverload(bool_, { stringview_ }));
         impl->MethodAdd("@ge",      [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto lval = StringViewLoad(gen, args[0]);
             auto rval = StringViewLoad(gen, args[1]);
@@ -635,7 +635,7 @@ namespace xcompiler {
                 Compare(gen, lval, rval),
                 gen.llvm_builder().getInt32(0)
             );
-        }, sema::FnSign(bool_, { stringview_ }));
+        }, sema::FnOverload(bool_, { stringview_ }));
         impl->MethodAdd("@le",      [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto lval = StringViewLoad(gen, args[0]);
             auto rval = StringViewLoad(gen, args[1]);
@@ -643,7 +643,7 @@ namespace xcompiler {
                 Compare(gen, lval, rval),
                 gen.llvm_builder().getInt32(0)
             );
-        }, sema::FnSign(bool_, { stringview_ }));
+        }, sema::FnOverload(bool_, { stringview_ }));
         impl->MethodAdd("@eq",      [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto lval = StringViewLoad(gen, args[0]);
             auto rval = StringViewLoad(gen, args[1]);
@@ -651,7 +651,7 @@ namespace xcompiler {
                 Compare(gen, lval, rval),
                 gen.llvm_builder().getInt32(0)
             );
-        }, sema::FnSign(bool_, { stringview_ }));
+        }, sema::FnOverload(bool_, { stringview_ }));
         impl->MethodAdd("@neq",     [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto lval = StringViewLoad(gen, args[0]);
             auto rval = StringViewLoad(gen, args[1]);
@@ -659,10 +659,10 @@ namespace xcompiler {
                 Compare(gen, lval, rval),
                 gen.llvm_builder().getInt32(0)
             );
-        }, sema::FnSign(bool_, { stringview_ }));
+        }, sema::FnOverload(bool_, { stringview_ }));
 
         impl->MethodAdd("len",      [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return StringViewLoad(gen, args[0]).memory.len;
-        }, sema::FnSign(i64_));
+        }, sema::FnOverload(i64_));
     }
 }

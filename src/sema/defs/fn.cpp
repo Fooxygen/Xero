@@ -7,9 +7,9 @@
 
 namespace sema {
 
-    // FnSign
+    // FnOverload
 
-    std::string FnSign::ParamsPrint(const std::vector<Type*>& params_type_fix, std::optional<Type*> params_type_var) {
+    std::string FnOverload::ParamsPrint(const std::vector<Type*>& params_type_fix, std::optional<Type*> params_type_var) {
         std::string res = "";
 
         // Fixed Params
@@ -28,37 +28,36 @@ namespace sema {
         return res.empty() ? "()" : '(' + res + ')';
     }
 
-    std::string FnSign::ParamsPrint() const {
+    std::string FnOverload::ParamsPrint() const {
         return ParamsPrint(params_type_fix_, params_type_var_);
     }
 
-    bool        FnSign::IsSignEqual(const FnSign& sign) {
+    bool        FnOverload::IsOverloadEqual(const FnOverload& method_overload) {
 
         // Return Type
-        if (sign.return_type_ != return_type_) return false;
+        if (method_overload.return_type_ != return_type_) return false;
 
         // Params Fixed Type
-        if (sign.params_type_fix_.size() != params_type_fix_.size()) return false;
+        if (method_overload.params_type_fix_.size() != params_type_fix_.size()) return false;
         for (size_t i = 0; i < params_type_fix_.size(); i++) {
-            if (sign.params_type_fix_[i] != params_type_fix_[i]) return false;
+            if (method_overload.params_type_fix_[i] != params_type_fix_[i]) return false;
         }
 
         // Params Variable Type
-        if (sign.params_type_var_ != params_type_var_) return false;
+        if (method_overload.params_type_var_ != params_type_var_) return false;
 
         // Modifier
-        if (sign.modifier_ != modifier_) return false;
+        if (method_overload.modifier_ != modifier_) return false;
 
         return true;
     }
 
-    std::optional<FnSign::Match>
-                FnSign::SignMatch(const std::vector<Type*>& args_type)
+    std::optional<FnOverload::Match>
+                FnOverload::OverloadMatch(const std::vector<Type*>& args_type)
     {
         Match match(this);
 
         auto ParamLevelGet = [](sema::Type* param, sema::Type* arg, Match& match) -> bool {
-
             // Unconstrained: any type
             if (!param) {
                 match.match_params().Add(MatchParams::Level::Unconstrained);
@@ -130,79 +129,77 @@ namespace sema {
         return match;
     }
 
-    bool        FnSign::IsCallerMatch(Type* type) const {
+    bool        FnOverload::IsCallerMatch(Type* type) const {
         if (!caller_type_ || !type) return false;
         return caller_type_->BasicTypeGet() == type->BasicTypeGet();
     }
 
     // Fn
 
-    const FnSign* Fn::SignLookup(const FnSign& sign_reference, std::optional<Loc> loc) const {
-        auto sign = SignLookupTry(sign_reference);
-        if (!sign) {
+    const FnOverload* Fn::OverloadLookup(const FnOverload& overload, std::optional<Loc> loc) const {
+        auto lookup = OverloadLookupTry(overload);
+        if (!lookup) {
             throw LogErr(LogStage::Sema, std::format(
-                "undefined signature {} of function '{}'",
-                sign_reference.ParamsPrint(), name_
+                "undefined overload {} of function '{}'",
+                overload.ParamsPrint(), name_
             ), loc);
         }
-        return sign;
+        return lookup;
     }
     
-    const FnSign* Fn::SignLookup(const std::vector<Type*>& args_type, std::optional<Loc> loc) {
-        
-        if (auto sign = SignLookupTry(args_type)) {
-            if (*sign) return *sign;
+    const FnOverload* Fn::OverloadLookup(const std::vector<Type*>& args_type, std::optional<Loc> loc) {
+        if (auto lookup = OverloadLookupTry(args_type)) {
+            if (*lookup) return *lookup;
             else {
                 throw LogErr(LogStage::Sema, std::format(
-                    "ambiguous signature {} of function '{}'",
-                    FnSign(nullptr, args_type).ParamsPrint(), name_
+                    "ambiguous overload {} of function '{}'",
+                    FnOverload(nullptr, args_type).ParamsPrint(), name_
                 ), loc);
             }
         }
 
         throw LogErr(LogStage::Sema, std::format(
-            "undefined signature {} of function '{}'",
-            FnSign(nullptr, args_type).ParamsPrint(), name_
+            "undefined overload {} of function '{}'",
+            FnOverload(nullptr, args_type).ParamsPrint(), name_
         ), loc);
     }
     
-    const FnSign* Fn::SignLookup(Type* caller_type, const std::vector<Type*>& args_type, std::optional<Loc> loc) {
-
-        if (auto sign = SignLookupTry(args_type, caller_type)) {
-            if (*sign) return *sign;
+    const FnOverload* Fn::OverloadLookup(Type* caller_type, const std::vector<Type*>& args_type, std::optional<Loc> loc) {
+        if (auto lookup = OverloadLookupTry(args_type, caller_type)) {
+            if (*lookup) return *lookup;
             else {
                 throw LogErr(LogStage::Sema, std::format(
-                    "ambiguous signature {} of method '{}'",
-                    FnSign(nullptr, args_type).ParamsPrint(), name_
+                    "ambiguous overload {} of method '{}'",
+                    FnOverload(nullptr, args_type).ParamsPrint(), name_
                 ), loc);
             }
         }
 
         throw LogErr(LogStage::Sema, std::format(
-            "undefined signature {} of method '{}'",
-            FnSign(nullptr, args_type).ParamsPrint(), name_
+            "undefined overload {} of method '{}'",
+            FnOverload(nullptr, args_type).ParamsPrint(), name_
         ), loc);
     }
 
-    const FnSign* Fn::SignLookupTry(const FnSign& sign_reference) const {
-        for (auto& s : signs_) {
-            if (s->IsSignEqual(sign_reference)) return s.get();
+    const FnOverload* Fn::OverloadLookupTry(const FnOverload& overload) const {
+        for (auto& o : overloads_) {
+            if (o->IsOverloadEqual(overload)) return o.get();
         }
         return nullptr;
     }
 
-    std::optional<const FnSign*>
-                  Fn::SignLookupTry(const std::vector<Type*>& args_type, Type* caller_type) {
-
-        std::vector<FnSign::Match> matches = {};
-        for (auto& s : signs_) {
-            if (caller_type && !s->IsCallerMatch(caller_type)) continue;
-            if (auto match = s->SignMatch(args_type)) {
+    std::optional<const FnOverload*>
+                      Fn::OverloadLookupTry(const std::vector<Type*>& args_type, Type* caller_type)
+    {
+        std::vector<FnOverload::Match> matches = {};
+        for (auto& o : overloads_) {
+            if (caller_type && !o->IsCallerMatch(caller_type)) continue;
+            if (auto match = o->OverloadMatch(args_type)) {
                 matches.emplace_back(std::move(*match));
             }
         }
         if (matches.empty())     return std::nullopt;
-        if (matches.size() == 1) return matches[0].sign();
+        if (matches.size() == 1) return matches[0].overload();
 
         // Best
         for (size_t i = 0; i < matches.size(); i++) {
@@ -214,17 +211,17 @@ namespace sema {
                     break;
                 }
             }
-            if (is_best) return matches[i].sign();
+            if (is_best) return matches[i].overload();
         }
 
         return nullptr;
     }
 
-    const FnSign* Fn::SignAdd(const std::string& name, const FnSign& sign_reference) {
-        if (auto sign = SignLookupTry(sign_reference)) return sign;
+    const FnOverload* Fn::OverloadAdd(const std::string& name, const FnOverload& overload) {
+        if (auto lookup = OverloadLookupTry(overload)) return lookup;
 
-        auto sign = signs_.emplace_back(std::make_unique<FnSign>(sign_reference)).get();
-        sign->NameSet(name);
-        return sign;
+        auto add = overloads_.emplace_back(std::make_unique<FnOverload>(overload)).get();
+        add->NameSet(name);
+        return add;
     }
 }

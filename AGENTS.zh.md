@@ -108,7 +108,7 @@ Wiki 是语言的门面：语法、类型参考、标准库页面、发布说明
 - 每个文件以许可证头开始，并使用 `#pragma once`；
 - 命名空间小写（`lexer`、`parser`、`sema`、`xcompiler`、`context`），内容缩进一层；
 - 类型名是 PascalCase 的名词：`Lexer`、`AstNode`、`BasicType`；
-- 函数名是 PascalCase，遵循“主语在前、动作在后”：`FileRead`、`WhitespaceSkip`、`SignLookup`、`CastRecompute`，而不是 `readFile` 这类动词在前的写法；
+- 函数名是 PascalCase，遵循“主语在前、动作在后”：`FileRead`、`WhitespaceSkip`、`OverloadLookup`、`CastRecompute`，而不是 `readFile` 这类动词在前的写法；
 - 局部变量与参数是 snake_case；成员变量是 snake_case 加尾随下划线（`code_`、`tokens_`、`pos_`）；
 - 编译期辅助函数优先用 `constexpr`；
 

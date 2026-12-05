@@ -108,7 +108,7 @@ The Wiki is the public face of the language: syntax, type references, standard l
 - every file starts with the license header and uses `#pragma once`;
 - namespaces are lowercase (`lexer`, `parser`, `sema`, `xcompiler`, `context`) and their contents are indented one level;
 - type names are PascalCase nouns: `Lexer`, `AstNode`, `BasicType`;
-- function names are PascalCase and read "subject first, action second": `FileRead`, `WhitespaceSkip`, `SignLookup`, `CastRecompute`, not the verb-first `readFile` style;
+- function names are PascalCase and read "subject first, action second": `FileRead`, `WhitespaceSkip`, `OverloadLookup`, `CastRecompute`, not the verb-first `readFile` style;
 - local variables and parameters are snake_case; members are snake_case with a trailing underscore (`code_`, `tokens_`, `pos_`);
 - prefer `constexpr` for compile-time helpers;
 

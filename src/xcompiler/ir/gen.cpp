@@ -26,12 +26,12 @@ namespace xcompiler {
     // └─ Expr
 
     void IRGen::Declare(FnExpr& node) {
-        auto* caller      = node.fnsign_->caller_type();
+        auto* caller      = node.overload_->caller_type();
         bool  is_function = caller == nullptr;
         bool  is_main     = is_function && node.name_ == "main";
 
         // Return Type
-        auto return_llvm_type = LlvmType(node.ret_resolved_type_);
+        auto return_llvm_type = LlvmType(node.return_resolved_type_);
         if (is_main) {
             return_llvm_type = llvm::Type::getInt32Ty(llvm_context());
         }
@@ -53,7 +53,7 @@ namespace xcompiler {
         if (!is_main) {
             if (is_function) fn_name = module_name_full_ + "::";
             else             fn_name = caller->name() + "::";
-            fn_name += node.name_ + node.fnsign_->ParamsPrint();
+            fn_name += node.name_ + node.overload_->ParamsPrint();
         }
 
         auto fn_llvm_type = llvm::FunctionType::get(
@@ -71,11 +71,11 @@ namespace xcompiler {
         // Implement
         if (caller) {
             TypeImplTable::Lookup(caller)->MethodAdd(
-                node.name_, fn, *node.fnsign_
+                node.name_, fn, *node.overload_
             );
         }
         else if (node.name_ != "main") {
-            FnImplTable::Add(node.name_, node.fnsign_, std::make_unique<LangFnImpl>(fn));
+            FnImplTable::Add(node.name_, node.overload_, std::make_unique<LangFnImpl>(fn));
         }
     }
 
@@ -349,9 +349,9 @@ namespace xcompiler {
                     ), node.loc_);
                 }
 
-                auto method        = sema::TypeTable::MethodLookup(ltype, method_name, node.loc_);
-                auto method_sign   = method->SignLookup(ltype, { rtype }, node.loc_);
-                auto method_params = method_sign->params_type_fix()[0];
+                auto method          = sema::TypeTable::MethodLookup(ltype, method_name, node.loc_);
+                auto method_overload = method->OverloadLookup(ltype, { rtype }, node.loc_);
+                auto method_params   = method_overload->params_type_fix()[0];
 
                 if (rtype != method_params) {
                     rval = TypeImplTable::Cast(*this, rval, rtype, method_params, node.loc_);
@@ -484,10 +484,10 @@ namespace xcompiler {
 
         // State
         state_.fn_ = fn;
-        state_.fn_return_type_ = node.ret_resolved_type_;
+        state_.fn_return_type_ = node.return_resolved_type_;
 
         // Args Name
-        auto*  caller = node.fnsign_->caller_type();
+        auto*  caller = node.overload_->caller_type();
         size_t offset = caller ? 1 : 0;
         {
             size_t i = 0;
@@ -572,9 +572,9 @@ namespace xcompiler {
         
         // FnCall: fn(expr)
         else {
-            // Sign
-            auto  sign       = node.callee_fnsign_;
-            auto& params_fix = sign->params_type_fix();
+            // Overload
+            auto  overload   = node.callee_overload_;
+            auto& params_fix = overload->params_type_fix();
 
             // Args
             std::vector<Arg> args = {};
@@ -619,7 +619,7 @@ namespace xcompiler {
             }
 
             // Call
-            if (auto impl = FnImplTable::LookupTry(sign)) {
+            if (auto impl = FnImplTable::LookupTry(overload)) {
                 if (auto native = dynamic_cast<NativeFnImpl*>(impl)) {
                     return ValOwn(native->impl()(*this, args), node.resolved_type_);
                 }
@@ -635,16 +635,16 @@ namespace xcompiler {
             }
 
             throw LogErr(LogStage::Xcompiler, std::format(
-                "undefined function '{}'", sign->name()
+                "undefined function '{}'", overload->name()
             ), node.loc_);
         }
     }
 
     llvm::Value* IRGen::Process(MethodCallExpr& node) {
         
-        // Sign
-        auto  sign       = node.callee_fnsign_;
-        auto& params_fix = sign->params_type_fix();
+        // Overload
+        auto  overload   = node.callee_overload_;
+        auto& params_fix = overload->params_type_fix();
 
         // Caller
         auto caller_type      = node.caller_->resolved_type_;
@@ -715,7 +715,7 @@ namespace xcompiler {
         }
 
         // Call
-        if (auto impl = caller_type_impl->MethodLookupTry(sign)) {
+        if (auto impl = caller_type_impl->MethodLookupTry(overload)) {
             if (auto native = dynamic_cast<NativeFnImpl*>(impl)) {
                 return ValOwn(native->impl()(*this, args), node.resolved_type_);
             }
@@ -731,7 +731,7 @@ namespace xcompiler {
         }
 
         throw LogErr(LogStage::Xcompiler, std::format(
-            "undefined method '{}'", sign->name()
+            "undefined method '{}'", overload->name()
         ), node.loc_);
     }
 

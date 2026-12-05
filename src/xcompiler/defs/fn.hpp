@@ -65,12 +65,12 @@ namespace xcompiler {
 
     class FnImplTable {
     private:
-        static inline std::unordered_map<const sema::FnSign*, std::unique_ptr<FnImpl>> table_;
+        static inline std::unordered_map<const sema::FnOverload*, std::unique_ptr<FnImpl>> table_;
 
     public:
-        static void    Add(const std::string& name, const sema::FnSign* sign, std::unique_ptr<FnImpl>&& impl);
-        static FnImpl* Lookup(const sema::FnSign* sign);
-        static FnImpl* LookupTry(const sema::FnSign* sign);
+        static void    Add(const std::string& name, const sema::FnOverload* overload, std::unique_ptr<FnImpl>&& impl);
+        static FnImpl* Lookup(const sema::FnOverload* overload);
+        static FnImpl* LookupTry(const sema::FnOverload* overload);
     };
 
     class LlvmFnTable {

@@ -22,7 +22,7 @@
 
 namespace sema {
     class Type;
-    class FnSign;
+    class FnOverload;
     class EnumVariant;
 }
 
@@ -436,7 +436,9 @@ public:
 
     std::unique_ptr<AstNode> Clone() const override {
         auto node = std::make_unique<IdExpr>(name_);
+
         node->module_const_decl_ = module_const_decl_;
+
         node->resolved_type_     = resolved_type_;
         node->loc_ = loc_;
         return node;
@@ -548,7 +550,9 @@ public:
             ChildClone(step_),
             is_closed_
         );
+
         node->iter_type_ = iter_type_;
+
         node->resolved_type_ = resolved_type_;
         node->loc_ = loc_;
         return node;
@@ -574,7 +578,9 @@ public:
 
     std::unique_ptr<AstNode> Clone() const override {
         auto node = std::make_unique<ArrayLitExpr>(ChildClone(elems_));
+
         node->elem_type_ = elem_type_;
+
         node->resolved_type_ = resolved_type_;
         node->loc_ = loc_;
         return node;
@@ -588,8 +594,8 @@ public:
     std::unique_ptr<BlockExpr> body_        = nullptr;
 
 public:
-    sema::Type*         ret_resolved_type_ = nullptr;
-    const sema::FnSign* fnsign_            = nullptr;
+    sema::Type*             return_resolved_type_ = nullptr;
+    const sema::FnOverload* overload_             = nullptr;
 
 public:
     FnExpr(
@@ -627,10 +633,10 @@ public:
             ChildClone(body_)
         );
 
-        node->ret_resolved_type_ = ret_resolved_type_;
-        node->fnsign_            = fnsign_;
+        node->return_resolved_type_ = return_resolved_type_;
+        node->overload_             = overload_;
 
-        node->resolved_type_     = resolved_type_;
+        node->resolved_type_ = resolved_type_;
         node->loc_ = loc_;
         return node;
     }
@@ -641,8 +647,8 @@ public:
     std::unique_ptr<Exprs> args_   = nullptr;
 
 public:
-    const sema::FnSign* callee_fnsign_ = nullptr;
-    sema::Type*         cast_type_     = nullptr;
+    const sema::FnOverload* callee_overload_ = nullptr;
+    sema::Type*             cast_type_       = nullptr;
 
 public:
     FnCallExpr(
@@ -665,9 +671,11 @@ public:
             ChildClone(callee_),
             ChildClone(args_)
         );
-        node->callee_fnsign_ = callee_fnsign_;
-        node->cast_type_     = cast_type_;
-        node->resolved_type_ = resolved_type_;
+
+        node->callee_overload_ = callee_overload_;
+        node->cast_type_       = cast_type_;
+
+        node->resolved_type_   = resolved_type_;
         node->loc_ = loc_;
         return node;
     }
@@ -679,7 +687,7 @@ public:
     std::unique_ptr<Exprs>  args_   = nullptr;
 
 public:
-    const sema::FnSign* callee_fnsign_ = nullptr;
+    const sema::FnOverload* callee_overload_ = nullptr;
 
 public:
     MethodCallExpr(
@@ -706,7 +714,9 @@ public:
             ChildClone(callee_),
             ChildClone(args_)
         );
-        node->callee_fnsign_ = callee_fnsign_;
+
+        node->callee_overload_ = callee_overload_;
+
         node->resolved_type_ = resolved_type_;
         node->loc_ = loc_;
         return node;
@@ -825,7 +835,9 @@ public:
             ChildClone(base_),
             ChildClone(field_)
         );
-        node->field_index_   = field_index_;
+
+        node->field_index_ = field_index_;
+
         node->resolved_type_ = resolved_type_;
         node->loc_ = loc_;
         return node;
@@ -920,9 +932,10 @@ public:
         for (auto& seg : segments_) {
             segments.emplace_back(ChildClone(seg));
         }
-        
         auto node = std::make_unique<PathExpr>(segments);
+
         node->resolved_target_ = resolved_target_;
+
         node->resolved_type_   = resolved_type_;
         node->loc_ = loc_;
         return node;
@@ -997,7 +1010,9 @@ public:
 
     std::unique_ptr<AstNode> Clone() const override {
         auto node = std::make_unique<NumConst>(value_);
+
         node->resolved_value_ = resolved_value_;
+
         node->resolved_type_  = resolved_type_;
         node->loc_ = loc_;
         return node;
@@ -1165,11 +1180,11 @@ public:
                 field.id_, ChildClone(field.pattern_), field.loc_
             });
         }
-
         auto node = std::make_unique<StructPattern>(
             ChildClone(lit_type_),
             std::move(fields)
         );
+        
         node->resolved_type_ = resolved_type_;
         node->loc_ = loc_;
         return node;

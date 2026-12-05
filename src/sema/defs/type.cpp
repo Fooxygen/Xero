@@ -103,7 +103,7 @@ namespace sema {
         return (ReferenceType*)it->second.get();
     }
 
-    Type*   TypeTable::Set(std::unique_ptr<Type> type) {
+    Type*           TypeTable::Set(std::unique_ptr<Type> type) {
         auto name = type->name();
         auto [it, is_inserted] = table_.try_emplace(name, std::move(type));
         if (!is_inserted) {
@@ -112,7 +112,7 @@ namespace sema {
         return it->second.get();
     }
     
-    Type*   TypeTable::Lookup(std::string_view name, std::optional<Loc> loc) {
+    Type*           TypeTable::Lookup(std::string_view name, std::optional<Loc> loc) {
         auto type = LookupTry(name);
         if (!type) {
             throw LogErr(LogStage::Sema, std::format("undefined type '{}'", name), loc);
@@ -120,12 +120,12 @@ namespace sema {
         return type;
     }
 
-    Type*   TypeTable::LookupTry(std::string_view name) {
+    Type*           TypeTable::LookupTry(std::string_view name) {
         auto it = table_.find(name);
         return it == table_.end() ? nullptr : it->second.get();
     }
 
-    Type*   TypeTable::ParametricTypeGet(Type* type, const std::vector<Type*>& params, std::optional<Loc> loc) {
+    Type*           TypeTable::ParametricTypeGet(Type* type, const std::vector<Type*>& params, std::optional<Loc> loc) {
         type->BasicTypeCheck(loc);
         if (params.empty()) return Lookup(type->name(), loc);
 
@@ -138,19 +138,20 @@ namespace sema {
         }
         
         auto name = ParametricType::ParamsPrint(basic_type, params);
-        auto it   = table_.find(name);
-        if (it != table_.end()) return it->second.get();
+        auto [it, is_inserted] = table_.try_emplace(
+            name,
+            std::make_unique<ParametricType>(name, basic_type, params)
+        );
+        if (!is_inserted) return it->second.get();
 
-        auto parametric_type = Set(ParametricType(
-            name, basic_type, params
-        ));
+        auto* parametric_type = (ParametricType*)it->second.get();
 
         for (auto& [method_name, method] : basic_type->method_table().table()) {
-            for (auto& sign : method.signs()) {
-                if (!IsContainBindingType(*sign)) continue;
+            for (auto& overload : method.overloads()) {
+                if (!IsContainBindingType(*overload)) continue;
                 parametric_type->method_table().Add(
                     method_name,
-                    SignInstantiate(*sign, basic_type, params)
+                    MethodOverloadInstantiate(*overload, basic_type, params)
                 );
             }
         }
@@ -159,7 +160,7 @@ namespace sema {
         return parametric_type;
     }
 
-    bool    TypeTable::IsContainBindingType(Type* type) {
+    bool            TypeTable::IsContainBindingType(Type* type) {
 
         // T
         if (type->type_using() == Type::Using::Binding) return true;
@@ -180,18 +181,18 @@ namespace sema {
         return false;
     }
 
-    bool    TypeTable::IsContainBindingType(const FnSign& sign) {
-        if (sign.return_type() && IsContainBindingType(sign.return_type())) return true;
-        for (auto param : sign.params_type_fix()) {
+    bool            TypeTable::IsContainBindingType(const FnOverload& overload) {
+        if (overload.return_type() && IsContainBindingType(overload.return_type())) return true;
+        for (auto param : overload.params_type_fix()) {
             if (param && IsContainBindingType(param)) return true;
         }
-        if (sign.params_type_var() && *sign.params_type_var()) {
-            if (IsContainBindingType(*sign.params_type_var())) return true;
+        if (overload.params_type_var() && *overload.params_type_var()) {
+            if (IsContainBindingType(*overload.params_type_var())) return true;
         }
         return false;
     }
 
-    Type*   TypeTable::BindingTypeReplace(Type* type, BasicType* owner, const std::vector<Type*>& params_replace) {
+    Type*           TypeTable::BindingTypeReplace(Type* type, BasicType* owner, const std::vector<Type*>& params_replace) {
         
         // T
         if (type->type_using() == Type::Using::Binding) {
@@ -224,24 +225,7 @@ namespace sema {
         return type;
     }
 
-    FnSign  TypeTable::SignInstantiate(const FnSign& sign, BasicType* owner, const std::vector<Type*>& params_replace) {
-        std::vector<Type*> params_type_fix = {};
-        for (auto param : sign.params_type_fix())
-            params_type_fix.emplace_back(param ? BindingTypeReplace(param, owner, params_replace) : nullptr);
-
-        std::optional<Type*> params_type_var = std::nullopt;
-        if (sign.params_type_var())
-            params_type_var = *sign.params_type_var() ? BindingTypeReplace(*sign.params_type_var(), owner, params_replace) : nullptr;
-
-        FnSign res(
-            BindingTypeReplace(sign.return_type(), owner, params_replace),
-            params_type_fix, params_type_var, sign.modifier(), sign.name()
-        );
-        res.TemplateSignSet(&sign);
-        return res;
-    }
-
-    Fn*     TypeTable::MethodLookup(Type* type, const std::string& name, std::optional<Loc> loc) {
+    Fn*             TypeTable::MethodLookup(Type* type, const std::string& name, std::optional<Loc> loc) {
         auto method = MethodLookupTry(type, name);
         if (!method) {
             throw LogErr(LogStage::Sema, std::format(
@@ -251,7 +235,7 @@ namespace sema {
         return method;
     }
 
-    Fn*     TypeTable::MethodLookupTry(Type* type, const std::string& name) {
+    Fn*             TypeTable::MethodLookupTry(Type* type, const std::string& name) {
         auto type_unwrap = type->ReferenceUnwrap();
         if (type_unwrap->type_using() == Type::Using::Parametric) {
             auto* parametric_type = static_cast<ParametricType*>(type_unwrap);
@@ -260,16 +244,35 @@ namespace sema {
         return ((BasicType*)type_unwrap->BasicTypeGet())->method_table().LookupTry(name);
     }
 
-    Type*   TypeTable::ReferenceTypeGet(Type* type) {
+    FnOverload      TypeTable::MethodOverloadInstantiate(const FnOverload& overload, BasicType* owner, const std::vector<Type*>& params_replace) {
+        std::vector<Type*> params_type_fix = {};
+        for (auto param : overload.params_type_fix())
+            params_type_fix.emplace_back(param ? BindingTypeReplace(param, owner, params_replace) : nullptr);
+
+        std::optional<Type*> params_type_var = std::nullopt;
+        if (overload.params_type_var())
+            params_type_var = *overload.params_type_var() ? BindingTypeReplace(*overload.params_type_var(), owner, params_replace) : nullptr;
+
+        FnOverload res(
+            BindingTypeReplace(overload.return_type(), owner, params_replace),
+            params_type_fix, params_type_var, overload.modifier(), overload.name()
+        );
+        res.TemplateOverloadSet(&overload);
+        return res;
+    }
+
+    Type*           TypeTable::ReferenceTypeGet(Type* type) {
         if (type->type_using() == Type::Using::Reference) return type;
 
         auto name = type->name() + '&';
-        auto it   = table_.find(name);
-        if (it != table_.end()) return it->second.get();
-        return Set(ReferenceType(name, type));
+        auto [it, is_inserted] = table_.try_emplace(
+            name,
+            std::make_unique<ReferenceType>(name, type)
+        );
+        return it->second.get();
     }
 
-    void    TypeTable::CastRecompute() {
+    void            TypeTable::CastRecompute() {
 
         // Clear
         for (auto& [type_name, type] : table_) {
@@ -290,14 +293,14 @@ namespace sema {
             if (!method_table) continue;
 
             for (auto& [method_name, method] : method_table->table()) {
-                for (auto& sign : method.signs()) {
-                    if (!sign->return_type()) continue;
+                for (auto& overload : method.overloads()) {
+                    if (!overload->return_type()) continue;
 
-                    if (sign->modifier() & FnModifier::Cast) {
-                        type->casts()[sign->return_type()] = sign.get();
+                    if (overload->modifier() & FnModifier::Cast) {
+                        type->casts()[overload->return_type()] = overload.get();
                     }
-                    if (sign->modifier() & FnModifier::CastLossy) {
-                        type->casts_lossy()[sign->return_type()] = sign.get();
+                    if (overload->modifier() & FnModifier::CastLossy) {
+                        type->casts_lossy()[overload->return_type()] = overload.get();
                     }
                 }
             }
@@ -306,7 +309,7 @@ namespace sema {
         commons_cache_.clear();
     }
 
-    Type*   TypeTable::CommonTypeGet(std::set<Type*> ts) {
+    Type*           TypeTable::CommonTypeGet(std::set<Type*> ts) {
         if (ts.size() == 1) return *ts.begin();
         
         // Search Cache
@@ -320,7 +323,7 @@ namespace sema {
         common.reserve(first->casts().size() + 1);
         common.emplace_back(first);
 
-        for (auto& [to, sign] : first->casts()) {
+        for (auto& [to, overload] : first->casts()) {
             common.emplace_back(to);
         }
 

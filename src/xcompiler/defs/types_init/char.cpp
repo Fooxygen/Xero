@@ -24,10 +24,10 @@ namespace xcompiler {
 
         impl->MethodAdd("@copy",    [](IRGen& gen, ARGS& args) {
             return gen.ArgValGet(args[0]);
-        }, sema::FnSign(char_));
+        }, sema::FnOverload(char_));
         impl->MethodAdd("@release", [](IRGen&, ARGS&) -> llvm::Value* {
             return nullptr;
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
 
         // @cast
 
@@ -41,7 +41,7 @@ namespace xcompiler {
             return gen.StructTypeValCreate(
                 gen.LlvmType(string_), { data, builder.getInt64(1) }
             );
-        }, sema::FnSign(string_, {}, std::nullopt, sema::FnModifier::Cast));
+        }, sema::FnOverload(string_, {}, std::nullopt, sema::FnModifier::Cast));
 
         // Other
 
@@ -131,25 +131,25 @@ namespace xcompiler {
             }
 
             return nullptr;                    
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
 
         impl->MethodAdd("@gt",      [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpSGT(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(bool_, { char_ }));
+        }, sema::FnOverload(bool_, { char_ }));
         impl->MethodAdd("@lt",      [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpSLT(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(bool_, { char_ }));
+        }, sema::FnOverload(bool_, { char_ }));
         impl->MethodAdd("@ge",      [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpSGE(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(bool_, { char_ }));
+        }, sema::FnOverload(bool_, { char_ }));
         impl->MethodAdd("@le",      [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpSLE(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(bool_, { char_ }));
+        }, sema::FnOverload(bool_, { char_ }));
         impl->MethodAdd("@eq",      [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpEQ(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(bool_, { char_ }));
+        }, sema::FnOverload(bool_, { char_ }));
         impl->MethodAdd("@neq",     [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpNE(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(bool_, { char_ }));
+        }, sema::FnOverload(bool_, { char_ }));
     }
 }

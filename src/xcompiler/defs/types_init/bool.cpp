@@ -22,10 +22,10 @@ namespace xcompiler {
 
         impl->MethodAdd("@copy",    [](IRGen& gen, ARGS& args) {
             return gen.ArgValGet(args[0]);
-        }, sema::FnSign(bool_));
+        }, sema::FnOverload(bool_));
         impl->MethodAdd("@release", [](IRGen&, ARGS&) -> llvm::Value* {
             return nullptr;
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
 
         // Other
 
@@ -37,22 +37,22 @@ namespace xcompiler {
             auto  str_output = builder.CreateSelect(gen.ArgValGet(args[0]), str_true, str_false);
             builder.CreateCall(LibC_printf(gen), { str_fmt, str_output });
             return nullptr;
-        }, sema::FnSign(none_));
+        }, sema::FnOverload(none_));
         
         impl->MethodAdd("@eq",      [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpEQ(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(bool_, { bool_ }));
+        }, sema::FnOverload(bool_, { bool_ }));
         impl->MethodAdd("@neq",     [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpNE(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(bool_, { bool_ }));
+        }, sema::FnOverload(bool_, { bool_ }));
         impl->MethodAdd("@and",     [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateAnd(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(bool_, { bool_ }));
+        }, sema::FnOverload(bool_, { bool_ }));
         impl->MethodAdd("@or",      [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateOr(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
-        }, sema::FnSign(bool_, { bool_ }));
+        }, sema::FnOverload(bool_, { bool_ }));
         impl->MethodAdd("@not",     [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateNot(gen.ArgValGet(args[0]));
-        }, sema::FnSign(bool_));
+        }, sema::FnOverload(bool_));
     }
 }
