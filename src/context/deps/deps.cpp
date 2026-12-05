@@ -133,7 +133,7 @@ namespace context {
             auto& alias   = namespaces.Back();
             auto  it      = aliases.find(alias);
             if (it != aliases.end() && it->second != namespaces) {
-                throw LogErr(LogStage::Sema, std::format(
+                throw LogErr(LogStage::Context, std::format(
                     "redefinition of alias '{}' in same module", alias
                 ), node.loc_);
             }

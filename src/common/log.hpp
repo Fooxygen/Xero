@@ -17,6 +17,7 @@ enum class LogStage {
     Undefined,
     File,
     Config,
+    Context,
     Lexer,
     Parser,
     Sema,
@@ -50,6 +51,7 @@ public:
         switch (stage_) {
             case File:      return "File";
             case Config:    return "Config";
+            case Context:   return "Context";
             case Lexer:     return "Lexer";
             case Parser:    return "Parser";
             case Sema:      return "Sema";
@@ -62,6 +64,7 @@ public:
         switch (stage_) {
             case File:      return "File     ";
             case Config:    return "Config   ";
+            case Context:   return "Context  ";
             case Lexer:     return "Lexer    ";
             case Parser:    return "Parser   ";
             case Sema:      return "Sema     ";
