@@ -20,7 +20,6 @@ namespace lexer {
         context::Module& module_;
 
     private:
-
         Loc    loc_;        // current location
         Loc    loc_prev_;   // previous location
         Loc    loc_scan_;   // beginning of current location

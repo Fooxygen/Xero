@@ -106,14 +106,89 @@ public:
         Const,              //  const
     };
 
+public:
     Type        type_   = Type::Undefined;
     std::string lexeme_ = "";
     Loc         loc_;
     
 public:
-    Token() {}
-    Token(Type type, const std::string& lexeme, Loc loc)
-    :   type_(type), lexeme_(lexeme), loc_(loc) {}
+    static std::string TypeName(Type type) {
+        using enum Type;
+        switch (type) {
+            case Colon:         return "Colon";
+            case Semicolon:     return "Semicolon";
+            case LParen:        return "LParen";
+            case RParen:        return "RParen";
+            case LBrace:        return "LBrace";
+            case RBrace:        return "RBrace";
+            case LBkt:          return "LBkt";
+            case RBkt:          return "RBkt";
+            case LEBkt:         return "LEBkt";
+            case REBkt:         return "REBkt";
+            case Dot:           return "Dot";
+            case DotDot:        return "DotDot";
+            case DotDotEq:      return "DotDotEq";
+            case Comma:         return "Comma";
+            case Arrow:         return "Arrow";
+            case FatArrow:      return "FatArrow";
+            case Amper:         return "Amper";
+            case ColonColon:    return "ColonColon";
+
+            case Id:            return "Id";
+            case Number:        return "Number";
+            case Char:          return "Char";
+            case String:        return "String";
+
+            case Plus:          return "Plus";
+            case Minus:         return "Minus";
+            case Star:          return "Star";
+            case Slash:         return "Slash";
+            case ModT:          return "ModT";
+            case ModF:          return "ModF";
+
+            case Gt:            return "Gt";
+            case Ge:            return "Ge";
+            case Lt:            return "Lt";
+            case Le:            return "Le";
+            case Eq:            return "Eq";
+            case Neq:           return "Neq";
+
+            case Not:           return "Not";
+            case And:           return "And";
+            case Or:            return "Or";
+
+            case Assign:        return "Assign";
+            case PlusAssign:    return "PlusAssign";
+            case MinusAssign:   return "MinusAssign";
+            case StarAssign:    return "StarAssign";
+            case SlashAssign:   return "SlashAssign";
+            case ModTAssign:    return "ModTAssign";
+            case ModFAssign:    return "ModFAssign";
+
+            case Use:           return "use";
+            case As:            return "as";
+            case True:          return "true";
+            case False:         return "false";
+            case If:            return "if";
+            case Elif:          return "elif";
+            case Else:          return "else";
+            case Match:         return "match";
+            case In:            return "in";
+            case For:           return "for";
+            case While:         return "while";
+            case Break:         return "break";
+            case Continue:      return "continue";
+            case Return:        return "return";
+            case Fn:            return "fn";
+            case Struct:        return "struct";
+            case Enum:          return "enum";
+            case Const:         return "const";
+
+            default: 
+                LogWarn(LogStage::Lexer, "undefined print name for TokenType").Print();
+                return "Undefined";
+        }
+    }
 
     static Type        BaseOfType(Type type) {
         using enum Type;
@@ -206,85 +281,13 @@ public:
         return IsTypeCompatible(expected, BaseOfType(actual));
     }
 
-    static std::string TypeName(Type type) {
-        using enum Type;
-        switch (type) {
-            case Colon:         return "Colon";
-            case Semicolon:     return "Semicolon";
-            case LParen:        return "LParen";
-            case RParen:        return "RParen";
-            case LBrace:        return "LBrace";
-            case RBrace:        return "RBrace";
-            case LBkt:          return "LBkt";
-            case RBkt:          return "RBkt";
-            case LEBkt:         return "LEBkt";
-            case REBkt:         return "REBkt";
-            case Dot:           return "Dot";
-            case DotDot:        return "DotDot";
-            case DotDotEq:      return "DotDotEq";
-            case Comma:         return "Comma";
-            case Arrow:         return "Arrow";
-            case FatArrow:      return "FatArrow";
-            case Amper:         return "Amper";
-            case ColonColon:    return "ColonColon";
+public:
+    Token() {}
+    Token(Type type, const std::string& lexeme, Loc loc)
+    :   type_(type), lexeme_(lexeme), loc_(loc) {}
 
-            case Id:            return "Id";
-            case Number:        return "Number";
-            case Char:          return "Char";
-            case String:        return "String";
-
-            case Plus:          return "Plus";
-            case Minus:         return "Minus";
-            case Star:          return "Star";
-            case Slash:         return "Slash";
-            case ModT:          return "ModT";
-            case ModF:          return "ModF";
-
-            case Gt:            return "Gt";
-            case Ge:            return "Ge";
-            case Lt:            return "Lt";
-            case Le:            return "Le";
-            case Eq:            return "Eq";
-            case Neq:           return "Neq";
-
-            case Not:           return "Not";
-            case And:           return "And";
-            case Or:            return "Or";
-
-            case Assign:        return "Assign";
-            case PlusAssign:    return "PlusAssign";
-            case MinusAssign:   return "MinusAssign";
-            case StarAssign:    return "StarAssign";
-            case SlashAssign:   return "SlashAssign";
-            case ModTAssign:    return "ModTAssign";
-            case ModFAssign:    return "ModFAssign";
-
-            case Use:           return "use";
-            case As:            return "as";
-            case True:          return "true";
-            case False:         return "false";
-            case If:            return "if";
-            case Elif:          return "elif";
-            case Else:          return "else";
-            case Match:         return "match";
-            case In:            return "in";
-            case For:           return "for";
-            case While:         return "while";
-            case Break:         return "break";
-            case Continue:      return "continue";
-            case Return:        return "return";
-            case Fn:            return "fn";
-            case Struct:        return "struct";
-            case Enum:          return "enum";
-            case Const:         return "const";
-
-            default: 
-                LogWarn(LogStage::Lexer, "undefined print name for TokenType").Print();
-                return "Undefined";
-        }
-    }
-    
-    void               MetaPrint() {
+public:
+    void MetaPrint() {
         HighlightPrint(
             std::format("[{}:{}]\t", loc_.line(), loc_.col()),
             Highlight::Cyan

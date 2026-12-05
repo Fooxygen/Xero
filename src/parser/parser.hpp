@@ -315,17 +315,16 @@ namespace parser {
     private:
         // Defined
 
-        void   RulesInit();
+        void        RulesInit();
 
         // Token
 
-        void   TokenRewrite(Token& token);
-        Symbol Token2Symbol(const Token& token);
+        Symbol      Token2Symbol(const Token& token);
 
         // Parsing
 
-        void   Shift(const Token& token);
-        bool   ReduceTry(const Rule& rule, TT token_next, size_t reduce_len);
+        void        Shift(const Token& token);
+        bool        ReduceTry(const Rule& rule, TT token_next, size_t reduce_len);
 
         void        PatternIndexCheck(size_t pos) {
             if (pos < 1) {
@@ -343,11 +342,11 @@ namespace parser {
             return symbols_[symbols_.size() - pos].loc();
         }
         
-        bool   IsOptPatternEmpty(size_t pos) {
+        bool        IsOptPatternEmpty(size_t pos) {
             PatternIndexCheck(pos);
             return move_positions_[pos - 1] == 0;
         }
-        bool   IsPattern(size_t pos, TT token_type) {
+        bool        IsPattern(size_t pos, TT token_type) {
             PatternIndexCheck(pos);
             pos = move_positions_[pos - 1];
             auto& target = symbols_[symbols_.size() - pos];
@@ -355,7 +354,7 @@ namespace parser {
             return  target.type() == ST::Token &&
                     target.type_token() == token_type;
         }
-        bool   IsPattern(size_t pos, AT ast_type) {
+        bool        IsPattern(size_t pos, AT ast_type) {
             PatternIndexCheck(pos);
             pos = move_positions_[pos - 1];
             auto& target = symbols_[symbols_.size() - pos];

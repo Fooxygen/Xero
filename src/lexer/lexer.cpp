@@ -189,6 +189,7 @@ namespace lexer {
     }
 
     Token Lexer::TokenScanWord() {
+        // Lexeme
         size_t pbeg = pos_;
         while (pos_ + 1 < module_.code().length() && IsIdContinue(module_.code()[pos_ + 1])) {
             CharNext();
@@ -196,7 +197,34 @@ namespace lexer {
         CharNext();
         std::string lexeme = std::string(module_.code().substr(pbeg, pos_ - pbeg));
 
-        return TokenGen(TT::Id, lexeme);
+        // Type
+        TT type = TT::Id;
+        {
+            if      (lexeme == "use")      type = TT::Use;
+            if      (lexeme == "as")       type = TT::As;
+
+            else if (lexeme == "true")     type = TT::True;
+            else if (lexeme == "false")    type = TT::False;
+
+            else if (lexeme == "if")       type = TT::If;
+            else if (lexeme == "elif")     type = TT::Elif;
+            else if (lexeme == "else")     type = TT::Else;
+            else if (lexeme == "match")    type = TT::Match;
+
+            else if (lexeme == "in")       type = TT::In;
+            else if (lexeme == "for")      type = TT::For;
+            else if (lexeme == "while")    type = TT::While;
+            else if (lexeme == "break")    type = TT::Break;
+            else if (lexeme == "continue") type = TT::Continue;
+            else if (lexeme == "return")   type = TT::Return;
+
+            else if (lexeme == "fn")       type = TT::Fn;
+            else if (lexeme == "struct")   type = TT::Struct;
+            else if (lexeme == "enum")     type = TT::Enum;
+            else if (lexeme == "const")    type = TT::Const;
+        }
+
+        return TokenGen(type, lexeme);
     }
 
     Token Lexer::TokenScanNumber() {

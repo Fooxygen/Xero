@@ -15,9 +15,6 @@ namespace parser {
 
         auto& tokens = module_.tokens();
 
-        // Token Rewrite
-        for (auto& t : tokens) TokenRewrite(t);
-
         // Symbols
         for (size_t i = 0; i < tokens.size(); i++) {
             const auto& token = tokens[i];
@@ -80,76 +77,6 @@ namespace parser {
         }
     
         LogBuild(LogStage::Parser, module_.name_full()).Print();
-    }
-
-    void   Parser::TokenRewrite(Token& token) {
-        using enum Token::Type;
-
-        switch (token.type_) {
-            case Id: {
-                if      (token.lexeme_ == "use") {
-                    token = Token(Use, token.lexeme_, token.loc_);
-                }
-                else if (token.lexeme_ == "as") {
-                    token = Token(As, token.lexeme_, token.loc_);
-                }
-
-                else if (token.lexeme_ == "true") {
-                    token = Token(True, token.lexeme_, token.loc_);
-                }
-                else if (token.lexeme_ == "false") {
-                    token = Token(False, token.lexeme_, token.loc_);
-                }
-
-                else if (token.lexeme_ == "if") {
-                    token = Token(If, token.lexeme_, token.loc_);
-                }
-                else if (token.lexeme_ == "elif") {
-                    token = Token(Elif, token.lexeme_, token.loc_);
-                }
-                else if (token.lexeme_ == "else") {
-                    token = Token(Else, token.lexeme_, token.loc_);
-                }
-                else if (token.lexeme_ == "match") {
-                    token = Token(Match, token.lexeme_, token.loc_);
-                }
-                
-                else if (token.lexeme_ == "in") {
-                    token = Token(In, token.lexeme_, token.loc_);
-                }
-                else if (token.lexeme_ == "for") {
-                    token = Token(For, token.lexeme_, token.loc_);
-                }
-                else if (token.lexeme_ == "while") {
-                    token = Token(While, token.lexeme_, token.loc_);
-                }
-                else if (token.lexeme_ == "break") {
-                    token = Token(Break, token.lexeme_, token.loc_);
-                }
-                else if (token.lexeme_ == "continue") {
-                    token = Token(Continue, token.lexeme_, token.loc_);
-                }
-                else if (token.lexeme_ == "return") {
-                    token = Token(Return, token.lexeme_, token.loc_);
-                }
-
-                else if (token.lexeme_ == "fn") {
-                    token = Token(Fn, token.lexeme_, token.loc_);
-                }
-                else if (token.lexeme_ == "struct") {
-                    token = Token(Struct, token.lexeme_, token.loc_);
-                }
-                else if (token.lexeme_ == "enum") {
-                    token = Token(Enum, token.lexeme_, token.loc_);
-                }
-                else if (token.lexeme_ == "const") {
-                    token = Token(Const, token.lexeme_, token.loc_);
-                }
-
-                break;
-            }
-            default: break;
-        }
     }
 
     Symbol Parser::Token2Symbol(const Token& token) {
