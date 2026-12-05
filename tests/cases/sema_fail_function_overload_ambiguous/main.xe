@@ -1,0 +1,7 @@
+
+fn pick(a: i32, b: f64) {}
+fn pick(a: f64, b: i32) {}
+
+fn main() {
+    pick(1, 2);
+}

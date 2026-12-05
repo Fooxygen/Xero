@@ -1,0 +1,9 @@
+
+struct box {
+    fn pick(a: i32) {}
+}
+
+fn main() {
+    b: box;
+    b.pick("text");
+}
