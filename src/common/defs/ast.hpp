@@ -163,17 +163,64 @@ public:
     virtual ~AstNode() = default;
 
 public:
-    // Type
+    // Metadata
 
-    virtual std::string TypeName()  const = 0;
-    void                TypePrint() const {
-        std::cerr << TypeName();
+    std::string_view TypeName() const {
+        using enum::AstType;
+        switch (type_) {
+            case Exprs:             return "Exprs";
+
+            case BlockExpr:         return "BlockExpr";
+            case TypeExpr:          return "TypeExpr";
+            case DeclExpr:          return "DeclExpr";
+            case IdExpr:            return "IdExpr";
+            case RefExpr:           return "RefExpr";
+            case OperExpr:          return "OperExpr";
+            case RangeExpr:         return "RangeExpr";
+            case ArrayLitExpr:      return "ArrayLitExpr";
+            case FnExpr:            return "FnExpr";
+            case FnCallExpr:        return "FnCallExpr";
+            case MethodCallExpr:    return "MethodCallExpr";
+            case StructDeclExpr:    return "StructDeclExpr";
+            case StructLitExpr:     return "StructLitExpr";
+            case FieldInitExpr:     return "FieldInitExpr";
+            case FieldAccessExpr:   return "FieldAccessExpr";
+            case EnumDeclExpr:      return "EnumDeclExpr";
+            case MatchBranchExpr:   return "MatchBranchExpr";
+            case PathExpr:          return "PathExpr";
+            case UseExpr:           return "UseExpr";
+            case Expr:              return "Expr";
+
+            case NumConst:          return "NumConst";
+            case BoolConst:         return "BoolConst";
+            case CharConst:         return "CharConst";
+            case StringConst:       return "StringConst";
+            case Const:             return "Const";
+
+            case AnyPattern:        return "AnyPattern";
+            case ConstPattern:      return "ConstPattern";
+            case StructPattern:     return "StructPattern";
+            case Pattern:           return "Pattern";
+
+            case ExprStmt:          return "ExprStmt";
+            case AssignStmt:        return "AssignStmt";
+            case CondStmt:          return "CondStmt";
+            case MatchStmt:         return "MatchStmt";
+            case LoopSignalStmt:    return "LoopSignalStmt";
+            case ReturnSignalStmt:  return "ReturnSignalStmt";
+            case ForStmt:           return "ForStmt";
+            case WhileStmt:         return "WhileStmt";
+            case Stmt:              return "Stmt";
+
+            case Program:           return "Program";
+
+            case Undefined:         return "Undefined";
+        }
+        std::unreachable();
     }
 
-    // Print
-
-    virtual void PrintImpl(const std::string&) = 0;
-    void         Print(std::string prefix = "", std::string alias = "", bool is_begin_node = false) {
+    virtual void     PrintImpl(const std::string&) = 0;
+    void             Print(std::string prefix = "", std::string alias = "", bool is_begin_node = false) {
         std::cerr << prefix;
         if (!is_begin_node) std::cerr << "└── ";
 
@@ -186,7 +233,7 @@ public:
 
         PrintImpl(prefix + "    " + std::string(indent_alias, ' '));
     }
-    void         PrintLabel(const std::string& name, std::string prefix = "") {
+    void             PrintLabel(const std::string& name, std::string prefix = "") {
         std::cerr << prefix << "└── ";
         HighlightPrint("[" + name + "] ", Highlight::Orange);
     }
@@ -195,6 +242,8 @@ public:
 
     virtual std::unique_ptr<AstNode> Clone() const = 0;
 };
+
+// Base
 
 class Expr              : public AstNode {
 public:
@@ -216,10 +265,6 @@ public:
 public:
     Exprs(std::vector<std::unique_ptr<Expr>>& exprs) : exprs_(std::move(exprs)) {
         type_ = AstType::Exprs;
-    }
-
-    std::string TypeName() const override {
-        return "Exprs";
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -250,10 +295,6 @@ public:
     :   children_(std::move(children))
     {
         type_ = AstType::BlockExpr;
-    }
-
-    std::string TypeName() const override {
-        return "BlockExpr";
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -303,10 +344,6 @@ public:
         type_ = AstType::TypeExpr;
     }
 
-    std::string TypeName() const override {
-        return "TypeExpr";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("basic_type", prefix); {
             HighlightLinePrint(basic_type_.Print(), Highlight::Blue);
@@ -354,10 +391,6 @@ public:
         type_ = AstType::DeclExpr;
     }
 
-    std::string TypeName() const override {
-        return "DeclExpr";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("id", prefix); {
             HighlightLinePrint(id_, Highlight::Blue);
@@ -391,10 +424,6 @@ public:
         type_ = AstType::IdExpr;
     }
 
-    std::string TypeName() const override {
-        return "IdExpr";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("name", prefix);
         HighlightLinePrint(name_, Highlight::Blue);
@@ -415,10 +444,6 @@ public:
 public:
     RefExpr(std::unique_ptr<Expr> target) : target_(std::move(target)) {
         type_ = AstType::RefExpr;
-    }
-
-    std::string TypeName() const override {
-        return "RefExpr";
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -451,10 +476,6 @@ public:
         type_ = AstType::OperExpr;
     }
 
-    std::string TypeName() const override {
-        return "OperExpr";
-    }
-    
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("type", prefix); {
             HighlightLinePrint(OperTypeName(oper_type_), Highlight::Magenta);
@@ -500,10 +521,6 @@ public:
         type_ = AstType::RangeExpr;
     }
 
-    std::string TypeName() const override {
-        return "RangeExpr";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("type", prefix); {
             HighlightLinePrint(
@@ -546,10 +563,6 @@ public:
         type_ = AstType::ArrayLitExpr;
     }
 
-    std::string TypeName() const override {
-        return "ArrayLitExpr";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         if (elems_) elems_->Print(prefix, "elems");
     }
@@ -586,10 +599,6 @@ public:
         body_(std::move(body))
     {
         type_ = AstType::FnExpr;
-    }
-
-    std::string TypeName() const override {
-        return "FnExpr";
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -641,10 +650,6 @@ public:
         type_ = AstType::FnCallExpr;
     }
 
-    std::string TypeName() const override {
-        return "FnCallExpr";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         if (callee_) callee_->Print(prefix, "callee");
         if (args_)   args_->Print(prefix, "args");
@@ -684,10 +689,6 @@ public:
         type_ = AstType::MethodCallExpr;
     }
 
-    std::string TypeName() const override {
-        return "MethodCallExpr";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         if (caller_) caller_->Print(prefix, "caller");
         if (callee_) callee_->Print(prefix, "callee");
@@ -719,10 +720,6 @@ public:
         type_ = AstType::StructDeclExpr;
     }
 
-    std::string TypeName() const override {
-        return "StructDeclExpr";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("name", prefix); {
             HighlightLinePrint(name_, Highlight::Blue);
@@ -751,10 +748,6 @@ public:
         type_ = AstType::StructLitExpr;
     }
 
-    std::string TypeName() const override {
-        return "StructLitExpr";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         if (lit_type_) lit_type_->Print(prefix, "type");
         if (body_)     body_->Print(prefix, "body");
@@ -781,10 +774,6 @@ public:
         value_(std::move(value))
     {
         type_ = AstType::FieldInitExpr;
-    }
-
-    std::string TypeName() const override {
-        return "FieldInitExpr";
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -821,10 +810,6 @@ public:
         type_ = AstType::FieldAccessExpr;
     }
 
-    std::string TypeName() const override {
-        return "FieldAccessExpr";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         if (base_)  base_->Print(prefix, "base");
         if (field_) field_->Print(prefix, "field");
@@ -852,10 +837,6 @@ public:
         body_(std::move(body))
     {
         type_ = AstType::EnumDeclExpr;
-    }
-
-    std::string TypeName() const override {
-        return "EnumDeclExpr";
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -889,10 +870,6 @@ public:
         type_ = AstType::MatchBranchExpr;
     }
 
-    std::string TypeName() const override {
-        return "MatchBranchExpr";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         if (pattern_) pattern_->Print(prefix, "pattern");
         if (body_)    body_->Print(prefix, "body");
@@ -916,7 +893,6 @@ public:
         const sema::EnumVariant*
     >;
 
-public:
     std::vector<std::unique_ptr<IdExpr>> segments_ = {};
 
 public:
@@ -927,10 +903,6 @@ public:
     :   segments_(std::move(segments))
     {
         type_ = AstType::PathExpr;
-    }
-
-    std::string TypeName() const override {
-        return "PathExpr";
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -950,6 +922,7 @@ public:
         return node;
     }
 
+public:
     const DeclExpr*          ModuleConstDeclGet() const {
         if (auto* decl = std::get_if<const DeclExpr*>(&resolved_target_)) return *decl;
         return nullptr;
@@ -974,10 +947,6 @@ public:
         alias_(std::move(alias))
     {
         type_ = AstType::UseExpr;
-    }
-
-    std::string TypeName() const override {
-        return "UseExpr";
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1015,10 +984,6 @@ public:
         type_ = AstType::NumConst;
     }
 
-    std::string TypeName() const override {
-        return "NumConst";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("value", prefix);
         HighlightLinePrint(value_, Highlight::Orange);
@@ -1043,10 +1008,6 @@ public:
         type_ = AstType::BoolConst;
     }
     
-    std::string TypeName() const override {
-        return "BoolConst";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("value", prefix);
         if (value_) {
@@ -1076,10 +1037,6 @@ public:
         type_ = AstType::CharConst;
     }
 
-    std::string TypeName() const override {
-        return "CharConst";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("format", prefix);
         HighlightLinePrint(
@@ -1106,10 +1063,6 @@ public:
         type_ = AstType::StringConst;
     }
 
-    std::string TypeName() const override {
-        return "StringConst";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("value", prefix);
         HighlightLinePrint(
@@ -1134,10 +1087,6 @@ public:
         type_ = AstType::AnyPattern;
     }
 
-    std::string TypeName() const override {
-        return "AnyPattern";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("pattern", prefix);
         HighlightLinePrint("else", Highlight::Magenta);
@@ -1159,10 +1108,6 @@ public:
     :   value_(std::move(value))
     {
         type_ = AstType::ConstPattern;
-    }
-
-    std::string TypeName() const override {
-        return "ConstPattern";
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1198,10 +1143,6 @@ public:
         fields_(std::move(fields))
     {
         type_ = AstType::StructPattern;
-    }
-
-    std::string TypeName() const override {
-        return "StructPattern";
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1242,10 +1183,6 @@ public:
         type_ = AstType::ExprStmt;
     }
 
-    std::string TypeName() const override {
-        return "ExprStmt";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         if (expr_) expr_->Print(prefix, "expr");
     }
@@ -1271,10 +1208,6 @@ public:
         value_(std::move(value))
     {
         type_ = AstType::AssignStmt;
-    }
-
-    std::string TypeName() const override {
-        return "AssignStmt";
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1311,10 +1244,6 @@ public:
         type_ = AstType::CondStmt;
     }
 
-    std::string TypeName() const override {
-        return "CondStmt";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         if (cond_) cond_->Print(prefix, "cond");
         if (then_) then_->Print(prefix, "then");
@@ -1348,10 +1277,6 @@ public:
         type_ = AstType::MatchStmt;
     }
 
-    std::string TypeName() const override {
-        return "MatchStmt";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         if (target_) target_->Print(prefix, "target");
         if (body_)   body_->Print(prefix, "body");
@@ -1378,10 +1303,6 @@ public:
         type_ = AstType::LoopSignalStmt;
     }
 
-    std::string TypeName() const override {
-        return "LoopSignalStmt";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("signal", prefix);
         HighlightLinePrint(LoopSignalName(signal_), Highlight::Magenta);
@@ -1403,10 +1324,6 @@ public:
     :   value_(std::move(value))
     {
         type_ = AstType::ReturnSignalStmt;
-    }
-
-    std::string TypeName() const override {
-        return "ReturnSignalStmt";
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1437,10 +1354,6 @@ public:
         body_(std::move(body))
     {
         type_ = AstType::ForStmt;
-    }
-
-    std::string TypeName() const override {
-        return "ForStmt";
     }
 
     void PrintImpl(const std::string& prefix) override {
@@ -1476,10 +1389,6 @@ public:
         type_ = AstType::WhileStmt;
     }
 
-    std::string TypeName() const override {
-        return "WhileStmt";
-    }
-
     void PrintImpl(const std::string& prefix) override {
         if (cond_) cond_->Print(prefix, "cond");
         if (body_) body_->Print(prefix, "body");
@@ -1504,11 +1413,6 @@ public:
     :   BlockExpr(children)
     {
         type_ = AstType::Program;
-    }
-
-public:
-    std::string TypeName() const override {
-        return "Program";
     }
 
     std::unique_ptr<AstNode> Clone() const override {
