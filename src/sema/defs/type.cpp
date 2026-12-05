@@ -162,15 +162,17 @@ namespace sema {
     bool    TypeTable::IsContainBindingType(Type* type) {
 
         // T
-        if (dynamic_cast<BindingType*>(type)) return true;
+        if (type->type_using() == Type::Using::Binding) return true;
 
         // T&
-        if (auto ref = dynamic_cast<ReferenceType*>(type)) {
+        if (type->type_using() == Type::Using::Reference) {
+            auto* ref = static_cast<ReferenceType*>(type);
             return IsContainBindingType(ref->referred());
         }
 
         // array[=T, T=]
-        if (auto par = dynamic_cast<ParametricType*>(type)) {
+        if (type->type_using() == Type::Using::Parametric) {
+            auto* par = static_cast<ParametricType*>(type);
             for (auto param : par->params()) {
                 if (IsContainBindingType(param)) return true;
             }
@@ -192,7 +194,8 @@ namespace sema {
     Type*   TypeTable::BindingTypeReplace(Type* type, BasicType* owner, const std::vector<Type*>& params_replace) {
         
         // T
-        if (auto binding_type = dynamic_cast<BindingType*>(type)) {
+        if (type->type_using() == Type::Using::Binding) {
+            auto* binding_type   = static_cast<BindingType*>(type);
             auto& params_binding = owner->params_binding();
             for (size_t i = 0; i < params_binding.size(); i++) {
                 if (params_binding[i] == binding_type) return params_replace[i];
@@ -201,14 +204,16 @@ namespace sema {
         }
 
         // T&
-        if (auto reference_type = dynamic_cast<ReferenceType*>(type)) {
+        if (type->type_using() == Type::Using::Reference) {
+            auto* reference_type = static_cast<ReferenceType*>(type);
             return ReferenceTypeGet(BindingTypeReplace(
                 reference_type->referred(), owner, params_replace
             ));
         }
 
         // array[=T, T=]
-        if (auto parametric_type = dynamic_cast<ParametricType*>(type)) {
+        if (type->type_using() == Type::Using::Parametric) {
+            auto* parametric_type = static_cast<ParametricType*>(type);
             std::vector<Type*> params = {};
             for (auto param : parametric_type->params()) {
                 params.emplace_back(BindingTypeReplace(param, owner, params_replace));
@@ -248,7 +253,8 @@ namespace sema {
 
     Fn*     TypeTable::MethodLookupTry(Type* type, const std::string& name) {
         auto type_unwrap = type->ReferenceUnwrap();
-        if (auto parametric_type = dynamic_cast<ParametricType*>(type_unwrap)) {
+        if (type_unwrap->type_using() == Type::Using::Parametric) {
+            auto* parametric_type = static_cast<ParametricType*>(type_unwrap);
             if (auto fn = parametric_type->method_table().LookupTry(name)) return fn;
         }
         return ((BasicType*)type_unwrap->BasicTypeGet())->method_table().LookupTry(name);
@@ -277,7 +283,8 @@ namespace sema {
             if      (auto* basic      = dynamic_cast<BasicType*>(type.get())) {
                 method_table = &basic->method_table();
             }
-            else if (auto* parametric = dynamic_cast<ParametricType*>(type.get())) {
+            else if (type->type_using() == Type::Using::Parametric) {
+                auto* parametric = static_cast<ParametricType*>(type.get());
                 method_table = &parametric->method_table();
             }
             if (!method_table) continue;

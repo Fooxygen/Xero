@@ -18,7 +18,6 @@ namespace parser {
     using TT        = Token::Type;
     using AT        = AstNode::Type;
     using OT        = OperType;
-    using TS        = std::vector<Token>;
     using TTS       = std::vector<TT>;
     using ATS       = std::vector<AT>;
     using TTS_INIT  = std::initializer_list<TT>;
@@ -374,7 +373,6 @@ namespace parser {
 
     public:
         Parser(context::Module& module) : module_(module) { RulesInit(); }
-        ~Parser() { rules_.clear(); }
 
         ASTNODE& root() { return root_; }
 

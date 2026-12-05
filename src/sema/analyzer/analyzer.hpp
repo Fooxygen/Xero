@@ -117,7 +117,7 @@ namespace sema {
 
         bool AssignableCheck(Type* from, Type* to) {
             if (from == to) return true;
-            if (dynamic_cast<ReferenceType*>(to)) return false;
+            if (to->type_using() == Type::Using::Reference) return false;
             return TypeTable::CommonTypeGet({ from->ReferenceUnwrap(), to }) == to;
         }
 

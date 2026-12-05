@@ -128,7 +128,8 @@ namespace xcompiler {
         auto from_basic = (sema::BasicType*)from->BasicTypeGet();
         const sema::FnSign* method_sign = nullptr;
 
-        if (auto from_parametric = dynamic_cast<sema::ParametricType*>(from)) {
+        if (from->type_using() == sema::Type::Using::Parametric) {
+            auto* from_parametric = static_cast<sema::ParametricType*>(from);
             for (auto* casts : { &from_basic->casts(), &from_basic->casts_lossy() }) {
                 for (auto& [cast_type, sign] : *casts) {
                     auto resolved = sema::TypeTable::BindingTypeReplace(cast_type, from_basic, from_parametric->params());

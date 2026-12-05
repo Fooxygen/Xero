@@ -66,7 +66,7 @@ namespace sema {
 
             else {
                 // Reference Param
-                if (dynamic_cast<ReferenceType*>(param)) {
+                if (param->type_using() == Type::Using::Reference) {
                     // Exact: i32& -> i32&
                     if (arg != param) return false;
                     match.match_params().Add(MatchParams::Level::Exact);
@@ -94,7 +94,7 @@ namespace sema {
                     // Cast
                     else if (arg_unwrap->casts().contains(param)) {
                         // Cast After Deref: i32& -> f64
-                        if (dynamic_cast<ReferenceType*>(arg)) {
+                        if (arg->type_using() == Type::Using::Reference) {
                             match.match_params().Add(MatchParams::CastAfterDeref);
                         }
 
