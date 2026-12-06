@@ -12,13 +12,31 @@
 namespace lexer {
 
     std::optional<Token> Lexer::TokenNext() {
-        WhitespaceSkip();
-        if (IsScanEnd()) return std::nullopt;
+        while (true) {
+            WhitespaceSkip();
+            if (IsScanEnd()) return std::nullopt;
+
+            // Comment
+            if (module_.code()[pos_] != '#') break;
+            else {
+                // └─ Multi
+                if (!IsNextScanEnd() && module_.code()[pos_ + 1] == '#') {
+                    CharNext(2);
+                    TokenScanMultiComment();
+                }
+
+                // └─ Single
+                else {
+                    CharNext();
+                    TokenScanSingleComment();
+                }
+            }
+        }
 
         loc_begin_ = loc_cursor_;
         char c = module_.code()[pos_];
 
-        // Indef Length
+        // Variable Length
         if (IsIdBegin(c))   return TokenScanWord();     // a... | _... | @...
         if (IsNumber(c))    return TokenScanNumber();   // 1...
         if (c == '"')       return TokenScanString();   // "..."
@@ -159,14 +177,6 @@ namespace lexer {
 
         // └─ Single Char
         switch (c) {
-            case '#': {
-                // Multi-Line Common
-                if (!IsScanEnd() && module_.code()[pos_] == '#') {
-                    CharNext();
-                    return TokenScanMultiComment();
-                }
-                else return TokenScanSingleComment();
-            }
             case ';':   return TokenGen(TT::Semicolon, ";");
             case '(':   return TokenGen(TT::LParen,    "(");
             case ')':   return TokenGen(TT::RParen,    ")");
@@ -223,7 +233,7 @@ namespace lexer {
     }
 
     Token Lexer::TokenScanNumber() {
-        size_t pbeg   = pos_;
+        size_t pbeg    = pos_;
         bool   has_dot = false;
 
         while (pos_ + 1 < module_.code().length()) {
@@ -339,32 +349,27 @@ namespace lexer {
         throw LogErr(LogStage::Lexer, "unclosed double quotes of string", loc_begin_);
     }
 
-    Token Lexer::TokenScanSingleComment() {
+    void  Lexer::TokenScanSingleComment() {
         while (!IsScanEnd() && module_.code()[pos_] != '\n') CharNext();
-        return Token();
     }
 
-    Token Lexer::TokenScanMultiComment() {
+    void  Lexer::TokenScanMultiComment() {
         while (!IsScanEnd()) {
             if (module_.code()[pos_] == '#' && !IsNextScanEnd() && module_.code()[pos_ + 1] == '#') {
                 CharNext(2);
-                return Token();
+                return;
             }
             CharNext();
         }
-        return Token();
     }
 
     void  Lexer::Run(bool is_print) {
         while (!IsScanEnd()) {
-            auto next_opt = TokenNext();
-            if (!next_opt.has_value()) break;
+            auto next = TokenNext();
+            if (!next) break;
 
-            auto next = next_opt.value();
-            if (next.type_ != TT::Undefined) {
-                auto& token = tokens_.emplace_back(next);
-                if (is_print) token.MetaPrint();
-            }
+            auto& token = tokens_.emplace_back(std::move(*next));
+            if (is_print) token.MetaPrint();
         }
 
         LogBuild(LogStage::Lexer, module_.name_full()).Print();

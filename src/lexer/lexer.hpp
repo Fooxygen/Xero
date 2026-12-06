@@ -26,6 +26,16 @@ namespace lexer {
 
         std::vector<Token> tokens_;
 
+    public:
+        Lexer(context::Module& module)
+        :   module_(module),
+            loc_cursor_(1, 1, module.name_full()),
+            loc_begin_(1, 1,  module.name_full()),
+            pos_(0)
+        {}
+
+        std::vector<Token>& tokens() { return tokens_; }
+
     private:
         static constexpr bool IsAlpha(char c) {
             return
@@ -74,18 +84,8 @@ namespace lexer {
         Token TokenScanNumber();
         Token TokenScanChar();
         Token TokenScanString();
-        Token TokenScanSingleComment();
-        Token TokenScanMultiComment();
-
-    public:
-        Lexer(context::Module& module)
-        :   module_(module),
-            loc_cursor_(1, 1, module.name_full()),
-            loc_begin_(1, 1,  module.name_full()),
-            pos_(0)
-        {}
-
-        std::vector<Token>& tokens() { return tokens_; }
+        void  TokenScanSingleComment();
+        void  TokenScanMultiComment();
 
     public:
         void Run(bool is_print = false);
