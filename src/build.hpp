@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include <utility>
 #include <string>
 
 class BuildInfo {
@@ -22,15 +23,15 @@ public:
 
     static std::string ChannelPrint() {
         switch (channel_) {
-            case Channel::Snapshot: return std::format("Snapshot ({})", __DATE__);
-            case Channel::Beta:     return "Beta " + channel_iter_;
-            case Channel::RC:       return "RC " + channel_iter_;
+            case Channel::Snapshot: return std::format(" Snapshot ({})", __DATE__);
+            case Channel::Beta:     return " Beta " + channel_iter_;
+            case Channel::RC:       return " RC " + channel_iter_;
             case Channel::Release:  return "";
         }
-        return "";
+        std::unreachable();
     }
     static std::string Print() {
-        return std::format("Xero {}.{}.{} {}", 
+        return std::format("Xero {}.{}.{}{}", 
             version_major_, version_minor_, version_patch_, ChannelPrint()
         );
     }

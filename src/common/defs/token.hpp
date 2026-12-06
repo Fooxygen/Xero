@@ -110,7 +110,12 @@ public:
     Type        type_   = Type::Undefined;
     std::string lexeme_ = "";
     Loc         loc_;
-    
+
+public:
+    Token() {}
+    Token(Type type, const std::string& lexeme, Loc loc)
+    :   type_(type), lexeme_(lexeme), loc_(loc) {}
+
 public:
     static std::string TypeName(Type type) {
         using enum Type;
@@ -133,11 +138,13 @@ public:
             case FatArrow:      return "FatArrow";
             case Amper:         return "Amper";
             case ColonColon:    return "ColonColon";
+            case Unsemantic:    return "Unsemantic";
 
             case Id:            return "Id";
             case Number:        return "Number";
             case Char:          return "Char";
             case String:        return "String";
+            case Semantic:      return "Semantic";
 
             case Plus:          return "Plus";
             case Minus:         return "Minus";
@@ -145,6 +152,7 @@ public:
             case Slash:         return "Slash";
             case ModT:          return "ModT";
             case ModF:          return "ModF";
+            case ArithOper:     return "ArithOper";
 
             case Gt:            return "Gt";
             case Ge:            return "Ge";
@@ -152,10 +160,12 @@ public:
             case Le:            return "Le";
             case Eq:            return "Eq";
             case Neq:           return "Neq";
+            case RelationOper:  return "RelationOper";
 
             case Not:           return "Not";
             case And:           return "And";
             case Or:            return "Or";
+            case LogicalOper:   return "LogicalOper";
 
             case Assign:        return "Assign";
             case PlusAssign:    return "PlusAssign";
@@ -164,6 +174,7 @@ public:
             case SlashAssign:   return "SlashAssign";
             case ModTAssign:    return "ModTAssign";
             case ModFAssign:    return "ModFAssign";
+            case AssignOper:    return "AssignOper";
 
             case Use:           return "use";
             case As:            return "as";
@@ -183,14 +194,14 @@ public:
             case Struct:        return "struct";
             case Enum:          return "enum";
             case Const:         return "const";
+            case Keyword:       return "Keyword";
 
-            default: 
-                LogWarn(LogStage::Lexer, "undefined print name for TokenType").Print();
-                return "Undefined";
+            case Undefined:     return "Undefined";
         }
+        std::unreachable();
     }
 
-    static Type        BaseOfType(Type type) {
+    static Type        BaseTypeGet(Type type) {
         using enum Type;
         switch (type) {
             case Colon:
@@ -269,22 +280,25 @@ public:
             case Const:
                 return Keyword;
 
-            default:
+            case Unsemantic:
+            case Semantic:
+            case ArithOper:
+            case RelationOper:
+            case LogicalOper:
+            case AssignOper:
+            case Keyword:
+            case Undefined:
                 return Undefined;
         }
+        std::unreachable();
     }
 
     static bool        IsTypeCompatible(Type expected, Type actual) {
         if (expected == Type::Undefined ||
             actual   == Type::Undefined) return false;
         if (expected == actual) return true;
-        return IsTypeCompatible(expected, BaseOfType(actual));
+        return IsTypeCompatible(expected, BaseTypeGet(actual));
     }
-
-public:
-    Token() {}
-    Token(Type type, const std::string& lexeme, Loc loc)
-    :   type_(type), lexeme_(lexeme), loc_(loc) {}
 
 public:
     void MetaPrint() {

@@ -6,6 +6,7 @@
 #pragma once
 
 #include <iostream>
+#include <utility>
 #include <string>
 #include <optional>
 
@@ -56,21 +57,13 @@ public:
             case Parser:    return "Parser";
             case Sema:      return "Sema";
             case Xcompiler: return "Xcompiler";
-            default:        return "Undefined";
+
+            case Undefined: return "Undefined";
         }
+        std::unreachable();
     }
     std::string StageNameFixed() const {
-        using enum LogStage;
-        switch (stage_) {
-            case File:      return "File     ";
-            case Config:    return "Config   ";
-            case Context:   return "Context  ";
-            case Lexer:     return "Lexer    ";
-            case Parser:    return "Parser   ";
-            case Sema:      return "Sema     ";
-            case Xcompiler: return "Xcompiler";
-            default:        return "Undefined";
-        }
+        return std::format("{:<9}", StageName());
     }
 
     void Print() const {

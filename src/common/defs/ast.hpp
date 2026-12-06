@@ -160,7 +160,7 @@ public:
         std::unreachable();
     }
 
-    static Type      BaseOfTypeGet(Type type) {
+    static Type      BaseTypeGet(Type type) {
         using enum Type;
         switch (type) {
             case NumConst:
@@ -209,9 +209,14 @@ public:
             case WhileStmt:
                 return Stmt;
 
-            default:
+            case Exprs:
+            case Expr:
+            case Stmt:
+            case Program:
+            case Undefined:
                 return Undefined;
         }
+        std::unreachable();
     }
 
     static bool      IsTypeCompatible(Type expected, Type actual) {
@@ -219,7 +224,7 @@ public:
             return false;
         if (expected == actual)
             return true;
-        return IsTypeCompatible(expected, BaseOfTypeGet(actual));
+        return IsTypeCompatible(expected, BaseTypeGet(actual));
     }
 
     // Print
