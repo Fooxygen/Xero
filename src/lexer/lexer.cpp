@@ -15,7 +15,7 @@ namespace lexer {
         WhitespaceSkip();
         if (IsScanEnd()) return std::nullopt;
 
-        loc_scan_ = loc_;
+        loc_begin_ = loc_cursor_;
         char c = module_.code()[pos_];
 
         // Indef Length
@@ -176,16 +176,11 @@ namespace lexer {
             case ',':   return TokenGen(TT::Comma,     ",");
         }
 
-        throw LogErr(LogStage::Lexer, "invalid token", loc_scan_);
+        throw LogErr(LogStage::Lexer, "invalid token", loc_begin_);
     }
 
     Token Lexer::TokenGen(TT type, const std::string& lexeme) {
-        loc_prev_ = Loc(
-            loc_.line(),
-            loc_.col() - lexeme.length(),
-            module_.name()
-        );
-        return Token(type, lexeme, loc_prev_);
+        return Token(type, lexeme, loc_begin_);
     }
 
     Token Lexer::TokenScanWord() {
@@ -262,13 +257,13 @@ namespace lexer {
         std::string bytes = "";
         CharNext();
         if (IsScanEnd())
-            throw LogErr(LogStage::Lexer, "unclosed single quotes of char", loc_scan_);
+            throw LogErr(LogStage::Lexer, "unclosed single quotes of char", loc_begin_);
 
         // Escape Char
         if (module_.code()[pos_] == '\\') {
             CharNext();
             if (IsScanEnd())
-                throw LogErr(LogStage::Lexer, "unclosed single quotes of char", loc_scan_);
+                throw LogErr(LogStage::Lexer, "unclosed single quotes of char", loc_begin_);
 
             switch (module_.code()[pos_]) {
                 case 'n':  bytes += '\n'; break;
@@ -279,24 +274,24 @@ namespace lexer {
                 default:
                     throw LogErr(LogStage::Lexer, std::format(
                         "unknown escape '{}'", module_.code()[pos_]
-                    ), loc_scan_);
+                    ), loc_begin_);
             }
             CharNext();
         }
 
         // UTF8
         else {
-            size_t bytes_get = utf8::BytesCntGet((uint8_t)module_.code()[pos_], LogStage::Lexer, loc_scan_);
+            size_t bytes_get = utf8::BytesCntGet((uint8_t)module_.code()[pos_], LogStage::Lexer, loc_begin_);
             for (size_t i = 0; i < bytes_get; i++) {
                 if (IsScanEnd())
-                    throw LogErr(LogStage::Lexer, "unclosed single quotes of char", loc_scan_);
+                    throw LogErr(LogStage::Lexer, "unclosed single quotes of char", loc_begin_);
                 bytes += module_.code()[pos_];
                 CharNext();
             }
         }
 
         if (IsScanEnd() || module_.code()[pos_] != '\'')
-            throw LogErr(LogStage::Lexer, "unclosed single quotes of char", loc_scan_);
+            throw LogErr(LogStage::Lexer, "unclosed single quotes of char", loc_begin_);
         CharNext();
         return TokenGen(TT::Char, bytes);
     }
@@ -314,13 +309,13 @@ namespace lexer {
             }
 
             if (c == '\n')
-                throw LogErr(LogStage::Lexer, "unclosed double quotes of string", loc_scan_);
+                throw LogErr(LogStage::Lexer, "unclosed double quotes of string", loc_begin_);
 
             if (c == '\\') {
                 CharNext();
                 
                 if (IsScanEnd())
-                    throw LogErr(LogStage::Lexer, "unclosed double quotes of string", loc_scan_);
+                    throw LogErr(LogStage::Lexer, "unclosed double quotes of string", loc_begin_);
 
                 switch (module_.code()[pos_]) {
                     case 'n':  lexeme += '\n'; break;
@@ -331,7 +326,7 @@ namespace lexer {
                     default:
                         throw LogErr(LogStage::Lexer, std::format(
                             "unknown escape '{}'", module_.code()[pos_]
-                        ), loc_scan_);
+                        ), loc_begin_);
                 }
                 CharNext();
                 continue;
@@ -341,7 +336,7 @@ namespace lexer {
             CharNext();
         }
 
-        throw LogErr(LogStage::Lexer, "unclosed double quotes of string", loc_scan_);
+        throw LogErr(LogStage::Lexer, "unclosed double quotes of string", loc_begin_);
     }
 
     Token Lexer::TokenScanSingleComment() {

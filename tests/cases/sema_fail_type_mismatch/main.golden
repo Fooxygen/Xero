@@ -1,1 +1,1 @@
-Sema | main[3:20] error: cannot make type 'string' compatible with 'i32'
+Sema | main[3:18] error: cannot make type 'string' compatible with 'i32'

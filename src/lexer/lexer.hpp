@@ -20,9 +20,8 @@ namespace lexer {
         context::Module& module_;
 
     private:
-        Loc    loc_;        // current location
-        Loc    loc_prev_;   // previous location
-        Loc    loc_scan_;   // beginning of current location
+        Loc    loc_cursor_; // current cursor position
+        Loc    loc_begin_;  // beginning of current token
         size_t pos_ = 0;
 
         std::vector<Token> tokens_;
@@ -58,8 +57,8 @@ namespace lexer {
         }
 
         void  CharNext() {
-            if (module_.code()[pos_] == '\n') loc_.LineNext();
-            else loc_.ColNext();
+            if (module_.code()[pos_] == '\n') loc_cursor_.LineNext();
+            else loc_cursor_.ColNext();
             
             pos_++;
         }
@@ -81,9 +80,8 @@ namespace lexer {
     public:
         Lexer(context::Module& module)
         :   module_(module),
-            loc_(1, 1,      module.name_full()),
-            loc_prev_(1, 1, module.name_full()),
-            loc_scan_(1, 1, module.name_full()),
+            loc_cursor_(1, 1, module.name_full()),
+            loc_begin_(1, 1,  module.name_full()),
             pos_(0)
         {}
 
