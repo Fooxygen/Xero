@@ -1137,7 +1137,7 @@ namespace xcompiler {
                 auto* block  = BlockCreate(".match.branch", fn);
 
                 // Const Pattern
-                if (branch.pattern_->type_ == AstNode::Type::ConstPattern) {
+                if      (branch.pattern_->type_ == AstNode::Type::ConstPattern) {
                     auto& pattern  = (ConstPattern&)*branch.pattern_;
                     auto* constant = llvm::cast<llvm::ConstantInt>(
                         ModuleConstantEval(*pattern.value_, target_type)
@@ -1146,8 +1146,15 @@ namespace xcompiler {
                 }
 
                 // Any Pattern
-                if (branch.pattern_->type_ == AstNode::Type::AnyPattern) {
+                else if (branch.pattern_->type_ == AstNode::Type::AnyPattern) {
                     switch_inst->setDefaultDest(block);
+                }
+
+                else {
+                    throw LogErr(LogStage::Xcompiler, std::format(
+                        "unsupported match pattern '{}'",
+                        branch.pattern_->TypeName()
+                    ), branch.pattern_->loc_);
                 }
 
                 // Body
