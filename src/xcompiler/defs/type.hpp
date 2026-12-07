@@ -44,6 +44,9 @@ namespace xcompiler {
             IRGen& gen, const std::string& name, const std::vector<Arg>& args,
             std::optional<Loc> loc = std::nullopt
         );
+
+        void    ConstructorAdd(const std::string& name, NativeFnImpl::Impl impl, const sema::FnOverload& overload);
+        void    ConstructorAdd(const std::string& name, LangFnImpl::Impl   impl, const sema::FnOverload& overload);
     };
 
     class TypeImplTable {

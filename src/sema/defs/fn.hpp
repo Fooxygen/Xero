@@ -180,7 +180,8 @@ namespace sema {
     class  FnScope {
     private:
         Namespace<Fn> scope_;
-        Type*         owner_ = nullptr;    // owner should be recorded when used in a type table
+        Type*         owner_             = nullptr;    // owner should be recorded when used in a type table
+        Type*         constructor_owner_ = nullptr;    // expected return type of constructors
 
     public:
         std::unordered_map<std::string, Fn>& table() { return scope_.table(); }
@@ -219,13 +220,9 @@ namespace sema {
             return scope_.LookupTry(path);
         }
 
-        const FnOverload* Add(const std::string& name, const FnOverload& overload) {
-            auto& fn = *scope_.GetOrCreate(name, Fn(name));
-            auto  overload_add = overload;
-            if (owner_) overload_add.CallerSet(owner_);
-            return fn.OverloadAdd(name, overload_add);
-        }
+        const FnOverload* Add(const std::string& name, const FnOverload& overload, std::optional<Loc> loc = std::nullopt);
 
-        void OwnerSet(Type* type) { owner_ = type; }
+        void OwnerSet(Type* type)             { owner_             = type; }
+        void ConstructorOwnerSet(Type* type)  { constructor_owner_ = type; }
     };
 }

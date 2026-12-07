@@ -80,14 +80,50 @@ namespace xcompiler {
     }
 
     void IRGen::Declare(StructDeclExpr& node) {
+        bool has_make = false;
+        
         for (auto& child : node.body_->children_) {
-            if (child->type_ == AstNode::Type::FnExpr) Declare((FnExpr&)*child);
+            if (child->type_ == AstNode::Type::FnExpr) {
+                auto& fnexpr = (FnExpr&)*child;
+                if (fnexpr.name_ == "@make") has_make = true;
+                Declare(fnexpr);
+            }
+        }
+
+        if (!has_make) {
+            auto* type  = node.resolved_type_;
+            auto* basic = (sema::BasicType*)type->BasicTypeGet();
+
+            if (basic->constructor_table().LookupTry("@make")) {
+                TypeImplTable::Lookup(type)->ConstructorAdd("@make",
+                    [type](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+                        return llvm::Constant::getNullValue(gen.LlvmType(type));
+                    },
+                    sema::FnOverload(type)
+                );
+            }
         }
     }
 
     void IRGen::Declare(EnumDeclExpr& node) {
+        bool has_make = false;
         for (auto& child : node.body_->children_) {
-            if (child->type_ == AstNode::Type::FnExpr) Declare((FnExpr&)*child);
+            if (child->type_ == AstNode::Type::FnExpr) {
+                auto& fnexpr = (FnExpr&)*child;
+                if (fnexpr.name_ == "@make") has_make = true;
+                Declare(fnexpr);
+            }
+        }
+
+        if (!has_make) {
+            auto* type = node.resolved_type_;
+
+            TypeImplTable::Lookup(type)->ConstructorAdd("@make",
+                [type](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+                    return llvm::Constant::getNullValue(gen.LlvmType(type));
+                },
+                sema::FnOverload(type)
+            );
         }
     }
 
@@ -570,10 +606,11 @@ namespace xcompiler {
             );
         }
         
-        // FnCall: fn(expr)
+        // Constructor: T(expr...)
+        // FnCall:      fn(expr)
         else {
             // Overload
-            auto  overload   = node.callee_overload_;
+            auto* overload   = node.callee_overload_;
             auto& params_fix = overload->params_type_fix();
 
             // Args

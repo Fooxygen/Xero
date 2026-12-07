@@ -1,0 +1,1 @@
+Sema | main[5:5] error: constructor of 'main::point' must return 'main::point'

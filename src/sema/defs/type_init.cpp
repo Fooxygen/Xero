@@ -30,6 +30,20 @@ namespace sema {
         }
         auto range_         = TypeTable::Set(BasicType("range", 1));
 
+        // @make
+        {
+            bool_->constructor_table().Add("@make",         FnOverload(bool_));
+            i32_->constructor_table().Add("@make",          FnOverload(i32_));
+            i64_->constructor_table().Add("@make",          FnOverload(i64_));
+            f32_->constructor_table().Add("@make",          FnOverload(f32_));
+            f64_->constructor_table().Add("@make",          FnOverload(f64_));
+            char_->constructor_table().Add("@make",         FnOverload(char_));
+            string_->constructor_table().Add("@make",       FnOverload(string_));
+            stringview_->constructor_table().Add("@make",   FnOverload(stringview_));
+            array_->constructor_table().Add("@make",        FnOverload(array_));
+            arrayview_->constructor_table().Add("@make",    FnOverload(arrayview_));
+        }
+
         // @cast
         {
             i32_->method_table().Add("@cast",           FnOverload(i64_, {}, std::nullopt, FnModifier::Cast));

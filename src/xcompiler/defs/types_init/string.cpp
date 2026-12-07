@@ -378,6 +378,15 @@ namespace xcompiler {
 
         auto  impl        = TypeImplTable::Set(TypeImpl(string_));
 
+        // @make
+
+        impl->ConstructorAdd("@make",
+            [string_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+                return llvm::Constant::getNullValue(gen.LlvmType(string_));
+            },
+            sema::FnOverload(string_)
+        );
+
         // @copy and @release
 
         impl->MethodAdd("@copy",    [](IRGen& gen, ARGS& args) -> llvm::Value* {
@@ -515,6 +524,15 @@ namespace xcompiler {
         auto  range_      = sema::TypeTable::Lookup("range");
 
         auto  impl        = TypeImplTable::Set(TypeImpl(stringview_));
+
+        // @make
+
+        impl->ConstructorAdd("@make",
+            [stringview_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+                return llvm::Constant::getNullValue(gen.LlvmType(stringview_));
+            },
+            sema::FnOverload(stringview_)
+        );
 
         // @copy and @release
 

@@ -58,6 +58,15 @@ namespace xcompiler {
 
         auto  impl  = TypeImplTable::Set(TypeImpl(i32_));
 
+        // @make
+
+        impl->ConstructorAdd("@make",
+            [i32_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+                return llvm::Constant::getNullValue(gen.LlvmType(i32_));
+            },
+            sema::FnOverload(i32_)
+        );
+
         // @copy and @release
 
         impl->MethodAdd("@copy",        [](IRGen& gen, ARGS& args) {
@@ -144,6 +153,15 @@ namespace xcompiler {
 
         auto  impl  = TypeImplTable::Set(TypeImpl(i64_));
 
+        // @make
+
+        impl->ConstructorAdd("@make",
+            [i64_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+                return llvm::Constant::getNullValue(gen.LlvmType(i64_));
+            },
+            sema::FnOverload(i64_)
+        );
+
         // @copy and @release
 
         impl->MethodAdd("@copy",    [](IRGen& gen, ARGS& args) {
@@ -229,6 +247,15 @@ namespace xcompiler {
         auto  f64_  = sema::TypeTable::Lookup("f64");
 
         auto  impl  = TypeImplTable::Set(TypeImpl(f32_));
+
+        // @make
+
+        impl->ConstructorAdd("@make",
+            [f32_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+                return llvm::Constant::getNullValue(gen.LlvmType(f32_));
+            },
+            sema::FnOverload(f32_)
+        );
 
         // @copy and @release
 
@@ -318,6 +345,15 @@ namespace xcompiler {
         auto  f64_  = sema::TypeTable::Lookup("f64");
 
         auto  impl  = TypeImplTable::Set(TypeImpl(f64_));
+
+        // make
+
+        impl->ConstructorAdd("@make",
+            [f64_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+                return llvm::Constant::getNullValue(gen.LlvmType(f64_));
+            },
+            sema::FnOverload(f64_)
+        );
 
         // @copy and @release
 

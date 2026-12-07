@@ -31,7 +31,7 @@ namespace sema {
             ), loc);
         }
     }
-    
+
     // ParametricType
 
     std::string ParametricType::ParamsPrint(Type* basic_type, const std::vector<Type*>& params) {
@@ -242,6 +242,28 @@ namespace sema {
             if (auto fn = parametric_type->method_table().LookupTry(name)) return fn;
         }
         return ((BasicType*)type_unwrap->BasicTypeGet())->method_table().LookupTry(name);
+    }
+
+    std::optional<const FnOverload*>
+                    TypeTable::ConstructorLookup(Type* type, const std::vector<Type*>& args_type, std::optional<Loc> loc)
+    {
+        if (type->type_using() == Type::Using::Reference) return std::nullopt;
+        auto* type_unwrap = type->ReferenceUnwrap();
+        auto* type_basic = (BasicType*)type_unwrap->BasicTypeGet();
+
+        if (auto* fn = type_basic->constructor_table().LookupTry("@make")) {
+            auto overload = fn->OverloadLookupTry(args_type);
+            if (overload) {
+                if (!*overload) {
+                    throw LogErr(LogStage::Sema,
+                        "ambiguous constructor '@make'", loc    // XXX
+                    );
+                }
+                return *overload;
+            }
+        }
+
+        return std::nullopt;
     }
 
     FnOverload      TypeTable::MethodOverloadInstantiate(const FnOverload& overload, BasicType* owner, const std::vector<Type*>& params_replace) {

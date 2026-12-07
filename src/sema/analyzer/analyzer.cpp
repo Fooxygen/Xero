@@ -42,7 +42,7 @@ namespace sema {
 
         // Overload
         node.overload_ = fn_scope.Add(
-            node.name_, FnOverload(node.return_resolved_type_, params_type)
+            node.name_, FnOverload(node.return_resolved_type_, params_type), node.loc_
         );
     }
 
@@ -142,7 +142,17 @@ namespace sema {
                 for (auto& member : struct_decl.body_->children_) {
                     // Method
                     if (member->type_ == AstNode::Type::FnExpr) {
-                        Declare((FnExpr&)*member, struct_type->method_table());
+                        auto& fnexpr = (FnExpr&)*member;
+
+                        // Constructor
+                        if (fnexpr.name_ == "@make") {
+                            Declare(fnexpr, struct_type->constructor_table());
+                        }
+
+                        // Method
+                        else {
+                            Declare(fnexpr, struct_type->method_table());
+                        }
                     }
 
                     // Field
@@ -163,6 +173,11 @@ namespace sema {
                         struct_type->fields().emplace_back(StructField{field_decl.id_, field_type, field_index});
                     }
                 }
+
+                // Default Constructor
+                if (!struct_type->constructor_table().LookupTry("@make")) {
+                    struct_type->constructor_table().Add("@make", FnOverload(struct_type));
+                }
             }
             else if (child->type_ == AstNode::Type::EnumDeclExpr) {
                 has_enum_decl = true;
@@ -180,17 +195,26 @@ namespace sema {
                     // Method
                     if (member->type_ == AstNode::Type::FnExpr) {
                         auto& fnexpr = (FnExpr&)*member;
-                        if (fnexpr.name_ == "@copy" || fnexpr.name_ == "@release" ||
-                            fnexpr.name_ == "@eq"   || fnexpr.name_ == "@neq"     ||
-                            fnexpr.name_ == "@cast" || fnexpr.name_ == "@print"
-                        ) {
-                            throw LogErr(LogStage::Sema, std::format(
-                                "redefinition of built-in method '{}' in enum '{}'",
-                                fnexpr.name_, enum_type->name()
-                            ), fnexpr.loc_);
+
+                        // Constructor
+                        if (fnexpr.name_ == "@make") {
+                            Declare(fnexpr, enum_type->constructor_table());
                         }
 
-                        Declare(fnexpr, enum_type->method_table());
+                        // Method
+                        else {
+                            if (fnexpr.name_ == "@copy" || fnexpr.name_ == "@release" ||
+                                fnexpr.name_ == "@eq"   || fnexpr.name_ == "@neq"     ||
+                                fnexpr.name_ == "@cast" || fnexpr.name_ == "@print"
+                            ) {
+                                throw LogErr(LogStage::Sema, std::format(
+                                    "redefinition of built-in method '{}' in enum '{}'",
+                                    fnexpr.name_, enum_type->name()
+                                ), fnexpr.loc_);
+                            }
+
+                            Declare(fnexpr, enum_type->method_table());
+                        }
                     }
 
                     // Variant
@@ -222,6 +246,11 @@ namespace sema {
                 enum_type->method_table().Add("@cast", FnOverload(i32_,  {}, std::nullopt, FnModifier::CastLossy));
                 enum_type->method_table().Add("@cast", FnOverload(i64_,  {}, std::nullopt, FnModifier::CastLossy));
                 enum_type->method_table().Add("@print", FnOverload(none_));
+
+                // Default Constructor
+                if (!enum_type->constructor_table().LookupTry("@make")) {
+                    enum_type->constructor_table().Add("@make", FnOverload(enum_type));
+                }
             }
         }
         if (has_enum_decl) TypeTable::CastRecompute();
@@ -732,7 +761,9 @@ namespace sema {
             ), node.loc_);
         }
 
-        // Function Call: callee.fn()
+        // Call
+
+        // └─ Function: callee.fn()
         if (auto* fn = fn_scope_.LookupTry(callee_path)) {
             auto overload = fn->OverloadLookup(args_type, node.callee_->loc_);
             node.resolved_type_   = overload->return_type();
@@ -740,27 +771,37 @@ namespace sema {
             return;
         }
 
-        // Type Cast: T(expr)
+        // └─ Type
         else {
             auto* type = type_scope_.LookupTry(callee_path);
             if (!type) type = TypeTable::LookupTry(callee_path.Print());
 
-            if (type && args_type.size() == 1) {
-                auto* from = args_type[0]->ReferenceUnwrap();
-
-                if (from != type &&
-                    !from->casts().contains(type) &&
-                    !from->casts_lossy().contains(type)
-                ) {
-                    throw LogErr(LogStage::Sema, std::format(
-                        "cannot cast type from '{}' to '{}'",
-                        from->name(), type->name()
-                    ), node.loc_);
+            if (type) {
+                // Type Constructor: T(expr...)
+                if (auto constructor = TypeTable::ConstructorLookup(type, args_type, node.loc_)) {
+                    node.resolved_type_   = type;
+                    node.callee_overload_ = *constructor;
+                    return;
                 }
 
-                node.cast_type_     = type;
-                node.resolved_type_ = type;
-                return;
+                // Type Cast: T(expr)
+                else if(args_type.size() == 1) {
+                    auto* from = args_type[0]->ReferenceUnwrap();
+
+                    if (from != type &&
+                        !from->casts().contains(type) &&
+                        !from->casts_lossy().contains(type)
+                    ) {
+                        throw LogErr(LogStage::Sema, std::format(
+                            "cannot cast type from '{}' to '{}'",
+                            from->name(), type->name()
+                        ), node.loc_);
+                    }
+
+                    node.resolved_type_ = type;
+                    node.cast_type_     = type;
+                    return;
+                }
             }
         }
 

@@ -88,6 +88,23 @@ namespace xcompiler {
         ), loc);
     }
 
+    void         TypeImpl::ConstructorAdd(const std::string& name, NativeFnImpl::Impl impl, const sema::FnOverload& overload) {
+        auto* basic  = (sema::BasicType*)def_;
+        auto* fn     = basic->constructor_table().Lookup(name);
+        auto* lookup = fn->OverloadLookup(overload);
+
+        FnImplTable::Add(name, lookup, std::make_unique<NativeFnImpl>(impl));
+    }
+
+    void         TypeImpl::ConstructorAdd(const std::string& name, LangFnImpl::Impl impl, const sema::FnOverload& overload) {
+        auto* basic  = (sema::BasicType*)def_;
+        auto* fn     = basic->constructor_table().Lookup(name);
+        auto* lookup = fn->OverloadLookup(overload);
+
+        FnImplTable::Add(name, lookup, std::make_unique<LangFnImpl>(impl));
+    }
+
+
     // TypeImplTable
 
     void         TypeImplTable::Init() {

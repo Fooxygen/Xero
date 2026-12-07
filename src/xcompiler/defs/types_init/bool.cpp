@@ -17,7 +17,16 @@ namespace xcompiler {
         auto  bool_ = sema::TypeTable::Lookup("bool");
 
         auto  impl  = TypeImplTable::Set(TypeImpl(bool_));
-                
+
+        // @make
+
+        impl->ConstructorAdd("@make",
+            [bool_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+                return llvm::Constant::getNullValue(gen.LlvmType(bool_));
+            },
+            sema::FnOverload(bool_)
+        );
+
         // @copy and @release
 
         impl->MethodAdd("@copy",    [](IRGen& gen, ARGS& args) {

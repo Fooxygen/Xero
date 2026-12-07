@@ -83,9 +83,10 @@ namespace sema {
 
     class BasicType      : public Type {
     private:
-        size_t                    params_cnt_     = 0;      // number of parameters in parametric type
-        std::vector<BindingType*> params_binding_ = {};     // binding types
+        size_t                    params_cnt_     = 0;     // number of parameters in parametric type
+        std::vector<BindingType*> params_binding_ = {};    // binding types
         FnScope                   method_table_;
+        FnScope                   constructor_table_;
 
     public:
         BasicType(std::string name, size_t params_cnt = 0)
@@ -93,11 +94,13 @@ namespace sema {
             params_cnt_(params_cnt)
         {
             method_table_.OwnerSet(this);
+            constructor_table_.ConstructorOwnerSet(this);
         }
 
-        size_t                     params_cnt() const { return params_cnt_; }
-        std::vector<BindingType*>& params_binding()   { return params_binding_; }
-        FnScope&                   method_table()     { return method_table_; }
+        size_t                     params_cnt()     const { return params_cnt_; }
+        std::vector<BindingType*>& params_binding()       { return params_binding_; }
+        FnScope&                   method_table()         { return method_table_; }
+        FnScope&                   constructor_table()    { return constructor_table_; }
     
     public:
         Type* BasicTypeGet()    override { return this; }
@@ -226,6 +229,9 @@ namespace sema {
         static Fn*              MethodLookup(Type* type, const std::string& name, std::optional<Loc> loc = std::nullopt);
         static Fn*              MethodLookupTry(Type* type, const std::string& name);
         static FnOverload       MethodOverloadInstantiate(const FnOverload& overload, BasicType* owner, const std::vector<Type*>& params_replace);
+
+        static std::optional<const FnOverload*>
+                                ConstructorLookup(Type* type, const std::vector<Type*>& args_type, std::optional<Loc> loc = std::nullopt);
 
         static void             CastRecompute();
         static Type*            CommonTypeGet(std::set<Type*> ts);

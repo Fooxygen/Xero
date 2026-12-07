@@ -1,0 +1,14 @@
+
+struct point {
+    x: i32;
+    y: i32;
+
+    fn @make(x: i32, y: i32) -> point {
+        return point { x, y };
+    }
+}
+
+fn main() {
+    p: point = point();
+    println(p.x, p.y);
+}

@@ -224,4 +224,21 @@ namespace sema {
         add->NameSet(name);
         return add;
     }
+
+    // FnScope
+
+    const FnOverload* FnScope::Add(const std::string& name, const FnOverload& overload, std::optional<Loc> loc) {
+        auto& fn           = *scope_.GetOrCreate(name, Fn(name));
+        auto  overload_add = overload;
+
+        if (constructor_owner_ && overload_add.return_type() != constructor_owner_) {
+            throw LogErr(LogStage::Sema, std::format(
+                "constructor of '{}' must return '{}'",
+                constructor_owner_->name(), constructor_owner_->name()
+            ), loc);
+        }
+
+        if (owner_) overload_add.CallerSet(owner_);
+        return fn.OverloadAdd(name, overload_add);
+    }
 }

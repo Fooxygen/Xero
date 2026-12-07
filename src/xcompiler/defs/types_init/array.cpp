@@ -514,6 +514,15 @@ namespace xcompiler {
         auto  impl       = TypeImplTable::Set(TypeImpl(array_));
         auto  T          = ((sema::BasicType*)array_)->params_binding()[0];
 
+        // @make
+
+        impl->ConstructorAdd("@make",
+            [array_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+                return llvm::Constant::getNullValue(gen.LlvmType(array_));
+            },
+            sema::FnOverload(array_)
+        );
+        
         // @copy and @release
 
         impl->MethodAdd("@copy",        [](IRGen& gen, ARGS& args) -> llvm::Value* {
@@ -846,6 +855,15 @@ namespace xcompiler {
 
         auto  impl       = TypeImplTable::Set(TypeImpl(arrayview_));
         auto  T          = ((sema::BasicType*)arrayview_)->params_binding()[0];
+
+        // @make
+
+        impl->ConstructorAdd("@make",
+            [arrayview_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+                return llvm::Constant::getNullValue(gen.LlvmType(arrayview_));
+            },
+            sema::FnOverload(arrayview_)
+        );
 
         // @cast
 

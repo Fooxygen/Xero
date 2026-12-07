@@ -1,0 +1,28 @@
+
+struct point {
+    x: i32;
+    y: i32;
+
+    fn @make(x: i32, y: i32) -> point {
+        return point { x, y };
+    }
+}
+
+struct pair {
+    a: i32;
+    b: i32;
+}
+
+fn main() {
+    p: point = point(3, 4);
+    println(p.x, p.y);
+
+    q: pair = pair();
+    println(q.a, q.b);
+
+    n: i32 = i32();
+    println(n);
+
+    s: string = string();
+    println(s.len());
+}

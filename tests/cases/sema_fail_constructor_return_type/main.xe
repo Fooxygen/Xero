@@ -1,0 +1,13 @@
+
+struct point {
+    x: i32;
+
+    fn @make(x: i32) -> i32 {
+        return x;
+    }
+}
+
+fn main() {
+    p: point = point(1);
+    println(p.x);
+}
