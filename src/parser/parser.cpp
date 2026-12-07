@@ -36,7 +36,7 @@ namespace parser {
                     size_t len = 0;
                     if (!rule.PatternsMatchTry(symbols_, token_next, move_positions_, len))
                         continue;
-                
+
                     // Execute
                     if (ReduceTry(rule, token_next, len)) {
                         is_try_again = true;
@@ -75,7 +75,7 @@ namespace parser {
                 root_->Print("", "", true);
             }
         }
-    
+
         LogBuild(LogStage::Parser, module_.name_full()).Print();
     }
 

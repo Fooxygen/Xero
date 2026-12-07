@@ -25,7 +25,7 @@ namespace sema {
     public:
         enum class Using {
             Basic,          // array
-            Parametric,     // array[=i32=]
+            Parametric,     // array[=T=]
             Reference,      // array&
             Binding         // T
         };
@@ -198,15 +198,30 @@ namespace sema {
 
         Type* Resolve(
             const Path& path,
-            const std::unordered_map<std::string, Path>* aliases,
+            const std::unordered_map<std::string, Path>& aliases,
             std::optional<Loc> loc = std::nullopt
         );
+        Type* ResolveTry(const Path& path_resolved);
     };
 
     class TypeTable {
     private:
         static inline std::map<std::string, std::unique_ptr<Type>, std::less<>> table_;
         static inline std::map<std::set<Type*>, Type*>                          commons_cache_;
+
+    public:
+        static inline BasicType* none_       = nullptr;
+        static inline BasicType* bool_       = nullptr;
+        static inline BasicType* i32_        = nullptr;
+        static inline BasicType* i64_        = nullptr;
+        static inline BasicType* f32_        = nullptr;
+        static inline BasicType* f64_        = nullptr;
+        static inline BasicType* char_       = nullptr;
+        static inline BasicType* string_     = nullptr;
+        static inline BasicType* stringview_ = nullptr;
+        static inline BasicType* array_      = nullptr;
+        static inline BasicType* arrayview_  = nullptr;
+        static inline BasicType* range_      = nullptr;
 
     public:
         static void             Init();

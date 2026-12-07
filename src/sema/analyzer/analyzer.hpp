@@ -13,30 +13,23 @@
 #include "sema/defs/fn.hpp"
 
 namespace sema {
-    
+
     class Analyzer {
     private:
         // Table
 
         VarScope            var_scope_;             // scope variable table
-        ModuleConstantScope module_const_scope_;    // module-level constant table
+        ModuleConstantScope module_const_scope_;    // global module constant table
         TypeScope           type_scope_;            // global type scope
         FnScope&            fn_scope_;              // global function scope
 
         // Function
 
-        size_t fn_depth_ = 0;
+        size_t fn_nest_ = 0;                        // the nesting depth of the function being processed
 
         // Module
 
         const context::Module* module_ = nullptr;
-
-        Type* module_constant_i32_  = nullptr;
-        Type* module_constant_i64_  = nullptr;
-        Type* module_constant_f32_  = nullptr;
-        Type* module_constant_f64_  = nullptr;
-        Type* module_constant_bool_ = nullptr;
-        Type* module_constant_char_ = nullptr;
 
         // Pattern
 
@@ -48,12 +41,12 @@ namespace sema {
     private:
         // Declare
 
-        void Declare(DeclExpr& node);                                           // declaration of global constant
-        void Declare(FnExpr& node, FnScope& fn_scope, bool is_named = true);    // declaration of function
-        void Declare(StructDeclExpr& node);                                     // declaration of global struct
-        void Declare(EnumDeclExpr& node);                                       // declaration of global enum
+        void Declare(DeclExpr& node);
+        void Declare(FnExpr& node, FnScope& fn_scope, bool is_named = true);
+        void Declare(StructDeclExpr& node);
+        void Declare(EnumDeclExpr& node);
 
-        void Declare(Program& node);                                            // module scope
+        void Declare(Program& node);
 
         // Process
 
@@ -103,23 +96,16 @@ namespace sema {
 
         void BuiltinFnRegister();
 
-        // └─ Llvm Module
+        // └─ Module
 
         void ModuleSet(const context::Module& module) { module_ = &module; }
 
-        // └─ Module Constant
-
-        void ModuleConstantTypeCacheInit();     // init supported type for constant
         bool ModuleConstantStructureCheck(Expr& node);
         bool ModuleConstantTypeSupported(Type* type);
 
         // └─ Type
 
-        bool AssignableCheck(Type* from, Type* to) {
-            if (from == to) return true;
-            if (to->type_using() == Type::Using::Reference) return false;
-            return TypeTable::CommonTypeGet({ from->ReferenceUnwrap(), to }) == to;
-        }
+        bool AssignableCheck(Type* from, Type* to);
 
         // └─ Pattern
 

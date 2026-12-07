@@ -73,7 +73,7 @@ struct Config {
             {
                 project_.root_  = std::filesystem::weakly_canonical(path).parent_path();
             }
-            
+
             // Packages
             {
                 // Standard
@@ -166,7 +166,7 @@ struct Config {
                 }
             }
         }
-        
+
         // Profile
         {
             auto& profile = project_.profile_;
@@ -211,7 +211,7 @@ struct Config {
                 auto path = table["build"]["path"].value_or<std::string>("build");
                 if (path.empty()) path = "build";
                 build.path_ = project_.root_ / path;
-                
+
                 build.is_emit_ir_ = table["build"]["emit_ir"].value_or<bool>(true);
             }
         }

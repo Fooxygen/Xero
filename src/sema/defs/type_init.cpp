@@ -11,24 +11,24 @@ namespace sema {
 
     void  TypeTable::Init() {
 
-        auto none_          = TypeTable::Set(BasicType("none"));
-        auto bool_          = TypeTable::Set(BasicType("bool"));
-        auto i32_           = TypeTable::Set(BasicType("i32"));
-        auto i64_           = TypeTable::Set(BasicType("i64"));
-        auto f32_           = TypeTable::Set(BasicType("f32"));
-        auto f64_           = TypeTable::Set(BasicType("f64"));
-        auto char_          = TypeTable::Set(BasicType("char"));
-        auto string_        = TypeTable::Set(BasicType("string"));
-        auto stringview_    = TypeTable::Set(BasicType("stringview"));
-        auto array_         = TypeTable::Set(BasicType("array", 1));
+        none_       = TypeTable::Set(BasicType("none"));
+        bool_       = TypeTable::Set(BasicType("bool"));
+        i32_        = TypeTable::Set(BasicType("i32"));
+        i64_        = TypeTable::Set(BasicType("i64"));
+        f32_        = TypeTable::Set(BasicType("f32"));
+        f64_        = TypeTable::Set(BasicType("f64"));
+        char_       = TypeTable::Set(BasicType("char"));
+        string_     = TypeTable::Set(BasicType("string"));
+        stringview_ = TypeTable::Set(BasicType("stringview"));
+        array_      = TypeTable::Set(BasicType("array", 1));
         {
             array_->params_binding().emplace_back(new BindingType("array.T"));
         }
-        auto arrayview_     = TypeTable::Set(BasicType("arrayview", 1));
+        arrayview_  = TypeTable::Set(BasicType("arrayview", 1));
         {
             arrayview_->params_binding().emplace_back(new BindingType("arrayview.T"));
         }
-        auto range_         = TypeTable::Set(BasicType("range", 1));
+        range_      = TypeTable::Set(BasicType("range", 1));
 
         // @make
         {

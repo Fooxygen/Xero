@@ -24,7 +24,7 @@ namespace context {
     }
 
     void Context::ModuleDependencyLoad(Module& module) {
-        
+
         // Search
         Deps deps(module);
         deps.Process(*module.root());

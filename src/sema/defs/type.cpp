@@ -55,17 +55,20 @@ namespace sema {
 
     Type* TypeScope::Resolve(
         const Path& path,
-        const std::unordered_map<std::string, Path>* aliases,
+        const std::unordered_map<std::string, Path>& aliases,
         std::optional<Loc> loc
     ) {
-        auto resolved_path = aliases ? Path::Resolve(path, *aliases) : path;
+        auto path_resolved = Path::Resolve(path, aliases);
 
-        if (auto type = LookupTry(resolved_path)) return type;
-        if (auto type = TypeTable::LookupTry(resolved_path.Print())) return type;
-
+        if (auto* type = ResolveTry(path_resolved)) return type;
         throw LogErr(LogStage::Sema, std::format(
-            "undefined type '{}'", resolved_path.Print()
+            "undefined type '{}'", path_resolved.Print()
         ), loc);
+    }
+
+    Type* TypeScope::ResolveTry(const Path& path_resolved) {
+        if (auto type = LookupTry(path_resolved)) return type;
+        return TypeTable::LookupTry(path_resolved.Print());
     }
 
     // TypeTable

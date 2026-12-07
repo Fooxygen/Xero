@@ -16,7 +16,7 @@
 #include "common/defs/path.hpp"
 
 namespace context {
-    
+
     class Module {
     private:
         std::string              name_       = "";
@@ -27,7 +27,7 @@ namespace context {
 
         Path namespaces_;
         std::unordered_map<std::string, Path> namespaces_alias_;
-        
+
         // Lexer
 
         std::string        code_   = "";

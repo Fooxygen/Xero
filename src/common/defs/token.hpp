@@ -42,7 +42,7 @@ public:
         ColonColon,         //  ::
 
         // Semantic
-        
+
         // └─ Literal
         Semantic,           //  base ------
         Id,                 //  identity
@@ -58,7 +58,7 @@ public:
         Slash,              //  /
         ModT,               //  %
         ModF,               //  %%
-        
+
         // └─ Relation Operator
         RelationOper,       //  base ------
         Gt,                 //  >

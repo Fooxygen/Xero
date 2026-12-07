@@ -96,7 +96,7 @@ public:
 public:
     Type type_ = Type::Undefined;
     Loc  loc_;
-    
+
 public:
     sema::Type* resolved_type_ = nullptr;
 
@@ -286,7 +286,7 @@ public:
         for (auto& e : exprs_) {
             exprs.emplace_back(ChildClone(e));
         }
-        
+
         auto node = std::make_unique<Exprs>(exprs);
         node->resolved_type_ = resolved_type_;
         node->loc_ = loc_;
@@ -316,7 +316,7 @@ public:
         for (auto& child : children_) {
             children.emplace_back(ChildClone(child));
         }
-        
+
         auto node = std::make_unique<BlockExpr>(children);
         node->resolved_type_ = resolved_type_;
         node->loc_ = loc_;
@@ -358,7 +358,7 @@ public:
         PrintLabel("basic_type", prefix); {
             HighlightLinePrint(basic_type_.Print(), Highlight::Blue);
         }
-        
+
         if (params_) params_->Print(prefix, "params");
 
         PrintLabel("is_referred", prefix);
@@ -405,7 +405,7 @@ public:
         PrintLabel("id", prefix); {
             HighlightLinePrint(id_, Highlight::Blue);
         }
-        
+
         if (bind_type_) bind_type_->Print(prefix, "bind_type");
         if (value_)     value_->Print(prefix, "value");
     }
@@ -428,7 +428,7 @@ public:
 
 public:
     const DeclExpr* module_const_decl_ = nullptr;
-    
+
 public:
     IdExpr(const std::string& name) : name_(name) {
         type_ = Type::IdExpr;
@@ -482,7 +482,7 @@ public:
         std::unique_ptr<Expr> rexpr
     )
     :   oper_type_(oper_type),
-        lexpr_(std::move(lexpr)),  
+        lexpr_(std::move(lexpr)),
         rexpr_(std::move(rexpr))
     {
         type_ = Type::OperExpr;
@@ -525,7 +525,7 @@ public:
         std::unique_ptr<Expr> step,
         bool is_closed
     )
-    :   lexpr_(std::move(lexpr)),  
+    :   lexpr_(std::move(lexpr)),
         rexpr_(std::move(rexpr)),
         step_(std::move(step)),
         is_closed_(is_closed)
@@ -621,7 +621,7 @@ public:
         PrintLabel("name", prefix); {
             HighlightLinePrint(name_, Highlight::Blue);
         }
-        
+
         if (return_type_)
             return_type_->Print(prefix, "return_type");
         if (params_ && !params_->exprs_.empty())
@@ -951,7 +951,7 @@ public:
         if (auto* decl = std::get_if<const DeclExpr*>(&resolved_target_)) return *decl;
         return nullptr;
     }
-    
+
     const sema::EnumVariant* EnumVariantGet()     const {
         if (auto* var  = std::get_if<const sema::EnumVariant*>(&resolved_target_)) return *var;
         return nullptr;
@@ -994,7 +994,7 @@ public:
 class NumConst          : public Const {
 public:
     std::string value_ = "";
-    
+
 public:
     union {
         int64_t integer_;
@@ -1033,7 +1033,7 @@ public:
     {
         type_ = Type::BoolConst;
     }
-    
+
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("value", prefix);
         if (value_) {
@@ -1189,7 +1189,7 @@ public:
             ChildClone(lit_type_),
             std::move(fields)
         );
-        
+
         node->resolved_type_ = resolved_type_;
         node->loc_ = loc_;
         return node;
@@ -1446,7 +1446,7 @@ public:
         for (auto& child : children_) {
             children.emplace_back(ChildClone(child));
         }
-        
+
         auto node = std::make_unique<Program>(children);
         node->resolved_type_ = resolved_type_;
         node->loc_ = loc_;

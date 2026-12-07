@@ -37,7 +37,7 @@ inline void HighlightPrint(std::string_view text, Highlight highlight) {
             case Cyan:      return "\033[96m";
             case White:     return "\033[97m";
             case Orange:    return "\033[38;5;214m";
-            
+
             default:        return "\033[0m";
         }
     };

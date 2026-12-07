@@ -403,7 +403,7 @@ namespace parser {
                 }
             );
         }
-        
+
         // └─ id: id -> declareexpr
         {
             RuleAdd(
@@ -620,7 +620,7 @@ namespace parser {
                     if (!has_arrow && has_return_type) {
                         throw LogErr(LogStage::Parser, "function return type must follow '->'", PatternLocGet(7));
                     }
-                    
+
                     if (has_return_type) {
                         if      (IsPattern(7, AT::IdExpr)) {
                             return_type = std::make_unique<TypeExpr>(
@@ -1010,7 +1010,7 @@ namespace parser {
         }
 
         // Range
- 
+
         // └─ expr..expr..expr -> rangeexpr
         {
             RuleAdd(
@@ -1021,7 +1021,7 @@ namespace parser {
                     TT::DotDot,
                     AT::Expr,
                 },
-                [this](auto) -> ASTNODE {                    
+                [this](auto) -> ASTNODE {
                     return std::make_unique<RangeExpr>(
                         Move<Expr>(1),
                         Move<Expr>(5),

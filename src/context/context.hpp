@@ -25,9 +25,9 @@ namespace context {
     public:
         Config&              config()  { return config_; }
         std::vector<Module>& modules() { return modules_; }
-        
+
         sema::FnScope&       fn_scope() { return fn_scope_; }
-    
+
     public:
         void ModulesProjectLoad();                  // load project modules from config
         void ModuleDependencyLoad(Module& module);  // search dependency of module and load

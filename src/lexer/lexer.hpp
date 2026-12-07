@@ -55,13 +55,13 @@ namespace lexer {
             return IsAlpha(c) || IsNumber(c) ||
                    c == '_'   || c == '@';
         }
-        
+
         void  WhitespaceSkip() {
             while (!IsScanEnd()) {
                 char c = module_.code()[pos_];
                 if (c == ' ' || c == '\n' || c == '\r' || c == '\t')
                     CharNext();
-                
+
                 else break;
             }
         }
@@ -69,7 +69,7 @@ namespace lexer {
         void  CharNext() {
             if (module_.code()[pos_] == '\n') loc_cursor_.LineNext();
             else loc_cursor_.ColNext();
-            
+
             pos_++;
         }
         void  CharNext(size_t cnt) {
@@ -77,7 +77,7 @@ namespace lexer {
         }
         bool  IsScanEnd()     const { return pos_ >= module_.code().length(); }
         bool  IsNextScanEnd() const { return pos_ + 1 >= module_.code().length(); }
-        
+
         std::optional<Token> TokenNext();
         Token TokenGen(TT type, const std::string& lexeme);
         Token TokenScanWord();

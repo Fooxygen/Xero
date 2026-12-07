@@ -7,16 +7,7 @@
 
 namespace sema {
 
-    // Module Constant
-
-    void Analyzer::ModuleConstantTypeCacheInit() {
-        module_constant_i32_  = TypeTable::Lookup("i32");
-        module_constant_i64_  = TypeTable::Lookup("i64");
-        module_constant_f32_  = TypeTable::Lookup("f32");
-        module_constant_f64_  = TypeTable::Lookup("f64");
-        module_constant_bool_ = TypeTable::Lookup("bool");
-        module_constant_char_ = TypeTable::Lookup("char");
-    }
+    // Module
 
     bool Analyzer::ModuleConstantStructureCheck(Expr& node) {
         using enum OperType;
@@ -24,7 +15,7 @@ namespace sema {
         if (dynamic_cast<NumConst*>(&node))  return true;
         if (dynamic_cast<BoolConst*>(&node)) return true;
         if (dynamic_cast<CharConst*>(&node)) return true;
-        
+
         // = expr, expr is constant
         if (auto idexpr     = dynamic_cast<IdExpr*>(&node)) {
             return idexpr->module_const_decl_ != nullptr;
@@ -33,12 +24,12 @@ namespace sema {
             return pathexpr->ModuleConstDeclGet() != nullptr ||
                    pathexpr->EnumVariantGet()     != nullptr;
         }
-        
+
         // = T(expr), expr is constant expr
         if (auto fncallexpr = dynamic_cast<FnCallExpr*>(&node); fncallexpr && fncallexpr->cast_type_) {
             return ModuleConstantStructureCheck(*fncallexpr->args_->exprs_[0]);
         }
-        
+
         // = x + y..., simple expr
         if (auto operexpr   = dynamic_cast<OperExpr*>(&node)) {
             switch (operexpr->oper_type_) {
@@ -65,10 +56,18 @@ namespace sema {
 
     bool Analyzer::ModuleConstantTypeSupported(Type* type) {
         auto* basic = type->BasicTypeGet();
-        return basic == module_constant_i32_  || basic == module_constant_i64_  ||
-               basic == module_constant_f32_  || basic == module_constant_f64_  ||
-               basic == module_constant_bool_ || basic == module_constant_char_ ||
+        return basic == TypeTable::i32_  || basic == TypeTable::i64_  ||
+               basic == TypeTable::f32_  || basic == TypeTable::f64_  ||
+               basic == TypeTable::bool_ || basic == TypeTable::char_ ||
                dynamic_cast<EnumType*>(basic) != nullptr;
+    }
+
+    // Type
+
+    bool Analyzer::AssignableCheck(Type* from, Type* to) {
+        if (from == to) return true;
+        if (to->type_using() == Type::Using::Reference) return false;
+        return TypeTable::CommonTypeGet({ from->ReferenceUnwrap(), to }) == to;
     }
 
     // Pattern

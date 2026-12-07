@@ -39,7 +39,7 @@ public:
         Highlight           highlight = Highlight::Default,
         std::optional<Loc>  loc       = std::nullopt
     )
-    :   stage_(stage), 
+    :   stage_(stage),
         msg_(msg),
         highlight_(highlight),
         loc_(loc)
@@ -74,12 +74,12 @@ public:
         // Module and Loc
         if (loc_.has_value()) {
             auto loc = loc_.value();
-            
+
             // Module
             if (!loc.module().empty()) {
                 HighlightPrint(loc.module(), Highlight::Cyan);
             }
-            
+
             // Loc
             HighlightPrint(std::format("[{}:{}]\t", loc.line(), loc.col()), Highlight::Cyan);
         }

@@ -23,7 +23,7 @@ namespace parser {
     using TTS_INIT  = std::initializer_list<TT>;
     using ATS_INIT  = std::initializer_list<AT>;
     using ASTNODE   = std::unique_ptr<AstNode>;
-    
+
     class Symbol {
     public:
         using Data = std::variant<Token, ASTNODE>;
@@ -45,7 +45,7 @@ namespace parser {
             type_ = Type::AstNode;
             data_ = std::move(node);
         }
-        
+
         Type   type() const { return type_; }
         Data&  data()       { return data_; }
 
@@ -96,7 +96,7 @@ namespace parser {
         const TTS& type_tokens()   const { return type_tokens_; }
         const ATS& type_astnodes() const { return type_astnodes_; }
         bool       IsOptional()    const { return is_optional_; }
-    
+
         // Make Optional SymbolPattern
 
         static SymbolPattern Opt(TT type) {
@@ -202,7 +202,7 @@ namespace parser {
             for (auto a : pat.type_astnodes()) {
                 if (AstNode::IsTypeCompatible(a, sym.type_astnode())) return true;
             }
- 
+
             return false;
         }
         bool PatternsMatchTry(const SS& syms, TT token_next, std::vector<size_t>& move_positions, size_t& out_reduce_len) {
@@ -215,7 +215,7 @@ namespace parser {
             size_t start_max = (ns > np) ? (ns - np) : 0;
 
             for (size_t start = start_max; start <= ns; start++) {
-                
+
                 size_t len = ns - start;
                 if (len == 0) break;
 
@@ -235,7 +235,7 @@ namespace parser {
                             // Optional 2: Match
                             if (i < len && PatternMatchTry(patterns_[j], syms[start + i])) dp[i + 1][j + 1] = true;
                         }
-                        
+
                         else {
                             // Match
                             if (i < len && PatternMatchTry(patterns_[j], syms[start + i]))
@@ -297,7 +297,7 @@ namespace parser {
         std::vector<Rule>   rules_;
 
         // Cache
-        
+
         SS                  symbols_;           // symbols stack
         std::vector<size_t> scopes_brace_;      // brace scope
 
@@ -340,7 +340,7 @@ namespace parser {
             pos = move_positions_[pos - 1];
             return symbols_[symbols_.size() - pos].loc();
         }
-        
+
         bool        IsOptPatternEmpty(size_t pos) {
             PatternIndexCheck(pos);
             return move_positions_[pos - 1] == 0;
@@ -349,7 +349,7 @@ namespace parser {
             PatternIndexCheck(pos);
             pos = move_positions_[pos - 1];
             auto& target = symbols_[symbols_.size() - pos];
-            
+
             return  target.type() == ST::Token &&
                     target.type_token() == token_type;
         }
@@ -357,7 +357,7 @@ namespace parser {
             PatternIndexCheck(pos);
             pos = move_positions_[pos - 1];
             auto& target = symbols_[symbols_.size() - pos];
-            
+
             return  target.type() == ST::AstNode &&
                     target.type_astnode() == ast_type;
         }
@@ -378,7 +378,7 @@ namespace parser {
 
     public:
         void Run(bool is_print = false);
-    
+
         void RuleAdd(
             PATS_INIT               patterns,
             Rule::ReduceCallback    reduce_callback,

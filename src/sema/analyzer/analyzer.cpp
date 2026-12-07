@@ -14,7 +14,7 @@ namespace sema {
     // └─ Expr
 
     void Analyzer::Declare(FnExpr& node, FnScope& fn_scope, bool is_named) {
-        node.resolved_type_ = TypeTable::Lookup("none");
+        node.resolved_type_ = TypeTable::none_;
 
         // Name
         if (is_named && node.name_.empty()) {
@@ -27,15 +27,15 @@ namespace sema {
             node.return_resolved_type_ = node.return_type_->resolved_type_;
         }
         else {
-            node.return_resolved_type_ = TypeTable::Lookup("none");
+            node.return_resolved_type_ = TypeTable::none_;
         }
 
         // Params Type
         std::vector<Type*> params_type = {};
-        auto& params_expr = node.params_->exprs_;
-        for (auto& e : params_expr) {
+        for (auto& e : node.params_->exprs_) {
             auto declexpr = (DeclExpr*)e.get();
-            Process(*declexpr->bind_type_);
+            Process(*declexpr->bind_type_);     // a variable will be added incorrectly if Process(declexpr) is called
+
             declexpr->resolved_type_ = declexpr->bind_type_->resolved_type_;
             params_type.emplace_back(declexpr->resolved_type_);
         }
@@ -47,63 +47,58 @@ namespace sema {
     }
 
     void Analyzer::Declare(StructDeclExpr& node) {
-
         // Path
-        Path full_path = module_->namespaces();
-        full_path.Add(node.name_);
-        
-        if (TypeTable::LookupTry(full_path.Print())) {
+        Path path = module_->namespaces();
+        path.Add(node.name_);
+        auto path_print = path.Print();
+
+        if (TypeTable::LookupTry(path_print)) {
             throw LogErr(LogStage::Sema, std::format(
-                "redefinition of type '{}'", full_path.Print()
+                "redefinition of type '{}'", path_print
             ), node.loc_);
         }
 
         // Type
-        auto  type     = std::make_unique<StructType>(full_path.Print());
-        auto  type_raw = type.get();
-        auto* none_    = TypeTable::Lookup("none");
+        auto type     = std::make_unique<StructType>(path_print);
+        auto type_raw = type.get();
         {
             type_raw->method_table().Add("@copy",    FnOverload(type_raw));
-            type_raw->method_table().Add("@release", FnOverload(none_));
+            type_raw->method_table().Add("@release", FnOverload(TypeTable::none_));
 
             TypeTable::Set(std::move(type));
             type_scope_.Declare(node.name_, type_raw);
         }
-
         node.resolved_type_ = type_raw;
     }
 
     void Analyzer::Declare(EnumDeclExpr& node) {
-
         // Path
-        Path full_path = module_->namespaces();
-        full_path.Add(node.name_);
+        Path path = module_->namespaces();
+        path.Add(node.name_);
+        auto path_print = path.Print();
 
-        if (TypeTable::LookupTry(full_path.Print())) {
+        if (TypeTable::LookupTry(path_print)) {
             throw LogErr(LogStage::Sema, std::format(
-                "redefinition of type '{}'", full_path.Print()
+                "redefinition of type '{}'", path_print
             ), node.loc_);
         }
 
         // Type
-        auto  type     = std::make_unique<EnumType>(full_path.Print());
-        auto  type_raw = type.get();
-        auto* none_    = TypeTable::Lookup("none");
+        auto type     = std::make_unique<EnumType>(path_print);
+        auto type_raw = type.get();
         {
             type_raw->method_table().Add("@copy",    FnOverload(type_raw));
-            type_raw->method_table().Add("@release", FnOverload(none_));
+            type_raw->method_table().Add("@release", FnOverload(TypeTable::none_));
 
             TypeTable::Set(std::move(type));
             type_scope_.Declare(node.name_, type_raw);
         }
-
         node.resolved_type_ = type_raw;
     }
 
     // └─ Common
 
     void Analyzer::Declare(DeclExpr& node) {
-
         // Module Constant
         if (node.modifier_ & VarModifier::Const) {
             if (!node.value_) {
@@ -125,13 +120,13 @@ namespace sema {
     void Analyzer::Declare(Program& node) {
         auto& node_children = ((BlockExpr&)node).children_;
 
-        // Decl for Struct and Enum
+        // Decl
         for (auto& child : node_children) {
             if (child->type_ == AstNode::Type::StructDeclExpr) Declare((StructDeclExpr&)*child);
             if (child->type_ == AstNode::Type::EnumDeclExpr)   Declare((EnumDeclExpr&)*child);
         }
 
-        // Member Decl for Struct and Enum
+        // Member Decl
         bool has_enum_decl = false;
         for (auto& child : node_children) {
             if      (child->type_ == AstNode::Type::StructDeclExpr) {
@@ -164,6 +159,7 @@ namespace sema {
                         auto* field_type  = field_decl.bind_type_->resolved_type_;
                         auto  field_index = struct_type->fields().size();
 
+                        // Redefinition
                         if (!struct_type->field_indices().emplace(field_decl.id_, field_index).second) {
                             throw LogErr(LogStage::Sema, std::format(
                                 "redefinition of field '{}' in type '{}'",
@@ -174,9 +170,12 @@ namespace sema {
                     }
                 }
 
-                // Default Constructor
-                if (!struct_type->constructor_table().LookupTry("@make")) {
-                    struct_type->constructor_table().Add("@make", FnOverload(struct_type));
+                // Type Protocol Methods
+                {
+                    // Default Constructor
+                    if (!struct_type->constructor_table().LookupTry("@make")) {
+                        struct_type->constructor_table().Add("@make", FnOverload(struct_type));
+                    }
                 }
             }
             else if (child->type_ == AstNode::Type::EnumDeclExpr) {
@@ -184,11 +183,6 @@ namespace sema {
 
                 auto& enum_decl = (EnumDeclExpr&)*child;
                 auto* enum_type = (EnumType*)enum_decl.resolved_type_;
-
-                auto* none_ = TypeTable::Lookup("none");
-                auto* bool_ = TypeTable::Lookup("bool");
-                auto* i32_  = TypeTable::Lookup("i32");
-                auto* i64_  = TypeTable::Lookup("i64");
 
                 // Members
                 for (auto& member : enum_decl.body_->children_) {
@@ -223,7 +217,7 @@ namespace sema {
                         auto& variant_id    = (IdExpr&)*variant_stmt.expr_;
                         auto  variant_index = enum_type->variants().size();
                         auto  variant_max   = static_cast<size_t>(std::numeric_limits<int32_t>::max());
-                        
+
                         if (variant_index >= variant_max) {
                             throw LogErr(LogStage::Sema, std::format(
                                 "enum '{}' expects at most {} variants, got {}",
@@ -240,26 +234,28 @@ namespace sema {
                     }
                 }
 
-                // Built-in Methods
-                enum_type->method_table().Add("@eq",   FnOverload(bool_, { enum_type }));
-                enum_type->method_table().Add("@neq",  FnOverload(bool_, { enum_type }));
-                enum_type->method_table().Add("@cast", FnOverload(i32_,  {}, std::nullopt, FnModifier::CastLossy));
-                enum_type->method_table().Add("@cast", FnOverload(i64_,  {}, std::nullopt, FnModifier::CastLossy));
-                enum_type->method_table().Add("@print", FnOverload(none_));
+                // Type Protocol Methods
+                {
+                    enum_type->method_table().Add("@eq",    FnOverload(TypeTable::bool_, { enum_type }));
+                    enum_type->method_table().Add("@neq",   FnOverload(TypeTable::bool_, { enum_type }));
+                    enum_type->method_table().Add("@cast",  FnOverload(TypeTable::i32_,  {}, std::nullopt, FnModifier::CastLossy));
+                    enum_type->method_table().Add("@cast",  FnOverload(TypeTable::i64_,  {}, std::nullopt, FnModifier::CastLossy));
+                    enum_type->method_table().Add("@print", FnOverload(TypeTable::none_));
 
-                // Default Constructor
-                if (!enum_type->constructor_table().LookupTry("@make")) {
-                    enum_type->constructor_table().Add("@make", FnOverload(enum_type));
+                    // Default Constructor
+                    if (!enum_type->constructor_table().LookupTry("@make")) {
+                        enum_type->constructor_table().Add("@make", FnOverload(enum_type));
+                    }
                 }
             }
         }
         if (has_enum_decl) TypeTable::CastRecompute();
 
-        // Other Global Decl
+        // Other
         for (auto& child : node_children) {
             if (child->type_ != AstNode::Type::StructDeclExpr &&
-                child->type_ != AstNode::Type::EnumDeclExpr)
-            {
+                child->type_ != AstNode::Type::EnumDeclExpr
+            ) {
                 Declare(*child);
             }
         }
@@ -270,7 +266,7 @@ namespace sema {
     // └─ Expr
 
     void Analyzer::Process(BlockExpr& node, const std::function<void()>& on_scope_ready) {
-        node.resolved_type_ = TypeTable::Lookup("none");
+        node.resolved_type_ = TypeTable::none_;
 
         var_scope_.Push();
         if (on_scope_ready) on_scope_ready();
@@ -282,32 +278,32 @@ namespace sema {
             var_scope_.Pop();
             throw;
         }
-        
+
         var_scope_.Pop();
     }
 
     void Analyzer::Process(TypeExpr& node) {
-        auto* aliases    = module_ ? &module_->namespaces_alias() : nullptr;
-        auto  basic_type = type_scope_.Resolve(node.basic_type_, aliases, node.loc_);
-        Type* resolved   = nullptr;
+        auto& aliases       = module_->namespaces_alias();
+        auto  type_basic    = type_scope_.Resolve(node.basic_type_, aliases, node.loc_);
+        Type* type_resolved = nullptr;
 
         // Basic Type
         if (!node.params_) {
-            resolved = basic_type;
+            type_resolved = type_basic;
         }
 
         // Parametric Type
         else {
-            std::vector<Type*> params = {};
+            std::vector<Type*> params_type = {};
             for (auto& e : node.params_->exprs_) {
                 if      (auto typeexpr = dynamic_cast<TypeExpr*>(e.get())) {
                     Process(*typeexpr);
-                    params.emplace_back(typeexpr->resolved_type_);
+                    params_type.emplace_back(typeexpr->resolved_type_);
                 }
                 else if (auto idexpr   = dynamic_cast<IdExpr*>(e.get())) {
                     Path param_path = {};
                     param_path.Add(idexpr->name_);
-                    params.emplace_back(type_scope_.Resolve(param_path, aliases, idexpr->loc_));
+                    params_type.emplace_back(type_scope_.Resolve(param_path, aliases, idexpr->loc_));
                 }
                 else {
                     throw LogErr(LogStage::Sema, std::format(
@@ -316,33 +312,34 @@ namespace sema {
                 }
             }
 
-            if (params.empty())
-                resolved = basic_type;
+            if (params_type.empty())
+                type_resolved = type_basic;
             else
-                resolved = TypeTable::ParametricTypeGet(basic_type, params, node.loc_);
+                type_resolved = TypeTable::ParametricTypeGet(type_basic, params_type, node.loc_);
         }
 
         // Reference Type
         if (node.is_referred_) {
-            resolved = TypeTable::ReferenceTypeGet(resolved);
+            type_resolved = TypeTable::ReferenceTypeGet(type_resolved);
         }
 
-        node.resolved_type_ = resolved;
+        node.resolved_type_ = type_resolved;
     }
 
     void Analyzer::Process(DeclExpr& node) {
+        // Bind Type
         Process(*node.bind_type_);
         node.resolved_type_ = node.bind_type_->resolved_type_;
+
+        // Value: expected Type
         if (node.value_) {
             node.value_->expected_type_ = node.resolved_type_->ReferenceUnwrap();
         }
 
         // Constant
         if (node.modifier_ & VarModifier::Const) {
-
             // Module
-            if (fn_depth_ == 0) {
-
+            if (fn_nest_ == 0) {
                 // Reference Type
                 if (node.bind_type_->is_referred_) {
                     throw LogErr(LogStage::Sema, "module constant cannot have a reference type", node.loc_);
@@ -368,7 +365,7 @@ namespace sema {
                         node.bind_type_->resolved_type_->name()
                     ), node.loc_);
                 }
-                
+
                 return;
             }
 
@@ -380,7 +377,7 @@ namespace sema {
             }
         }
 
-        // Type
+        // Special Type Check
         {
             // struct
             if (auto* struct_type = dynamic_cast<StructType*>(node.resolved_type_)) {
@@ -388,9 +385,9 @@ namespace sema {
                     ? dynamic_cast<StructLitExpr*>(node.value_.get())
                     : nullptr;
 
-                // Reference Field Check
+                // Reference Field
                 {
-                    std::vector<size_t> fields;
+                    std::vector<size_t> fields = {};
                     for (auto& field : struct_type->fields()) {
                         if (field.type_->type_using() == Type::Using::Reference) {
                             fields.emplace_back(field.index_);
@@ -414,7 +411,6 @@ namespace sema {
                                 }
                             }
                         }
-
                         for (size_t index : fields) {
                             if (!fields_initialized[index]) {
                                 throw LogErr(LogStage::Sema, std::format(
@@ -432,11 +428,11 @@ namespace sema {
         {
             // Reference Type
             if (node.bind_type_->is_referred_) {
-                // x: i32& = y;
+                // x: i32& = ?;
                 if (node.value_)  {
                     Process(*node.value_);
-                
-                    // x: i32& = 3;
+
+                    // = 3;
                     if (!dynamic_cast<IdExpr*>(node.value_.get())) {
                         throw LogErr(LogStage::Sema, std::format(
                             "cannot assign non-reference value to reference type '{}'",
@@ -450,7 +446,7 @@ namespace sema {
                     throw LogErr(LogStage::Sema, "reference type must be initialized with a value", node.loc_);
                 }
             }
-        
+
             // Non-Reference Type
             else {
                 if (node.value_) {
@@ -468,6 +464,7 @@ namespace sema {
         }
         node.resolved_type_ = node.bind_type_->resolved_type_;
 
+        // Declare
         var_scope_.Declare(std::make_unique<Var>(
             node.id_, node.resolved_type_, node.loc_, node.modifier_
         ));
@@ -525,7 +522,7 @@ namespace sema {
                 return;
             }
             if (node.oper_type_ == Not) {
-                node.resolved_type_ = TypeTable::Lookup("bool");
+                node.resolved_type_ = TypeTable::bool_;
                 return;
             }
         }
@@ -541,7 +538,7 @@ namespace sema {
                 auto method          = TypeTable::MethodLookup(caller_type, "@pick", node.loc_);
                 auto method_overload = method->OverloadLookup(caller_type, { idx_type }, node.loc_);
                 node.resolved_type_  = method_overload->return_type();
-                
+
                 return;
             }
 
@@ -558,7 +555,7 @@ namespace sema {
                     case Neq:
                     case And:
                     case Or:
-                        node.resolved_type_ = TypeTable::Lookup("bool");
+                        node.resolved_type_ = TypeTable::bool_;
                         return;
 
                     default:
@@ -584,7 +581,6 @@ namespace sema {
                 case Neq:   method_name = "@neq";   break;
                 default: break;
             }
-
             if (!method_name) {
                 throw LogErr(LogStage::Sema, std::format(
                     "cannot make type '{}' compatible with '{}'",
@@ -606,7 +602,6 @@ namespace sema {
     }
 
     void Analyzer::Process(RangeExpr& node) {
-
         // Boundary
         Process(*node.lexpr_);
         Process(*node.rexpr_);
@@ -635,37 +630,33 @@ namespace sema {
             }
         }
 
-        node.iter_type_ = boundary_type;
+        node.iter_type_     = boundary_type;
         node.resolved_type_ = TypeTable::ParametricTypeGet(
-            TypeTable::Lookup("range"), { node.iter_type_ }, node.loc_
+            TypeTable::range_, { node.iter_type_ }, node.loc_
         );
     }
 
     void Analyzer::Process(ArrayLitExpr& node) {
         auto& exprs = node.elems_->exprs_;
 
-        // Empty elems
-        // a: array[=i32=] = [];
+        // Empty Elems
         if (exprs.empty()) {
-
-            // array[=i32=]
             node.resolved_type_ = (
                 node.expected_type_ &&
                 node.expected_type_->Is("array") &&
                 node.expected_type_->type_using() == Type::Using::Parametric
             )
                 ? node.expected_type_
-                : TypeTable::ParametricTypeGet(TypeTable::Lookup("array"), {});
+                : TypeTable::ParametricTypeGet(TypeTable::array_, {});
             return;
         }
 
-        // Non-Empty elems
-        // a: array[=i32=] = [1, 2, 3];
+        // Non-Empty Elems
         else {
+            Type* elem_type = nullptr;
             for (size_t i = 0; i < exprs.size(); i++) {
                 auto& expr = exprs[i];
 
-                // i32
                 expr->expected_type_ = (
                     node.expected_type_ &&
                     node.expected_type_->Is("array") &&
@@ -677,67 +668,65 @@ namespace sema {
                 Process(*expr);
 
                 if (i == 0) {
-                    node.elem_type_ = exprs[i]->resolved_type_->ReferenceUnwrap();
+                    elem_type = expr->resolved_type_->ReferenceUnwrap();
                 }
-                else if (exprs[i]->resolved_type_->ReferenceUnwrap() != node.elem_type_) {
+                else if (expr->resolved_type_->ReferenceUnwrap() != elem_type) {
                     throw LogErr(LogStage::Sema, std::format(
                         "cannot make type '{}' compatible with '{}'",
-                        exprs[i]->resolved_type_->name(),
-                        node.elem_type_->name()
-                    ), exprs[i]->loc_);
+                        expr->resolved_type_->name(),
+                        elem_type->name()
+                    ), expr->loc_);
                 }
             }
 
-            std::vector<Type*> params = {};
-            if (node.elem_type_) params.emplace_back(node.elem_type_);
+            std::vector<Type*> params_type = {};
+            if (elem_type) params_type.emplace_back(elem_type);
 
-            node.resolved_type_ = TypeTable::ParametricTypeGet(
-                TypeTable::Lookup("array", node.loc_), params
-            );
+            node.elem_type_     = elem_type;
+            node.resolved_type_ = TypeTable::ParametricTypeGet(TypeTable::array_, params_type);
         }
     }
 
     void Analyzer::Process(FnExpr& node) {
         if (!node.return_resolved_type_) Declare(node, fn_scope_);
-        
-        // Parameter Binding
-        if (node.body_) {
-            auto& params_expr = node.params_->exprs_;
-            auto* owner       = node.overload_->caller_type();
 
-            fn_depth_++;
+        // Param Binding
+        if (node.body_) {
+            auto& exprs  = node.params_->exprs_;
+            auto* caller = node.overload_->caller_type();
+
+            fn_nest_++;
             try {
                 Process(*node.body_, [&]() {
                     // Self
-                    if (owner) {
+                    if (caller) {
                         var_scope_.Declare(std::make_unique<Var>(
-                            "self", TypeTable::ReferenceTypeGet(owner), node.loc_)
+                            "self", TypeTable::ReferenceTypeGet(caller), node.loc_)
                         );
                     }
 
-                    for (size_t i = 0; i < params_expr.size(); i++) {
-                        auto expr = (DeclExpr*)(params_expr[i].get());
+                    for (auto& expr : exprs) {
+                        auto declexpr = (DeclExpr*)expr.get();
                         var_scope_.Declare(std::make_unique<Var>(
-                            expr->id_, expr->resolved_type_, expr->loc_)
+                            declexpr->id_, expr->resolved_type_, declexpr->loc_)
                         );
                     }
                 });
             }
             catch (...) {
-                fn_depth_--;
+                fn_nest_--;
                 throw;
             }
-            fn_depth_--;
+            fn_nest_--;
         }
     }
 
     void Analyzer::Process(FnCallExpr& node) {
-
         // Args Type
         std::vector<Type*> args_type = {};
-        for (auto& e : node.args_->exprs_) {
-            Process(*e);
-            args_type.emplace_back(e->resolved_type_);
+        for (auto& expr : node.args_->exprs_) {
+            Process(*expr);
+            args_type.emplace_back(expr->resolved_type_);
         }
 
         // Callee Path
@@ -746,14 +735,12 @@ namespace sema {
             callee_path.Add(idexpr->name_);
         }
         else if (auto* pathexpr = dynamic_cast<PathExpr*>(node.callee_.get())) {
-            for (auto& seg : pathexpr->segments_) {
-                callee_path.Add(seg->name_);
+            for (auto& segment : pathexpr->segments_) {
+                callee_path.Add(segment->name_);
             }
 
             // Alias: a::b::c::fn -> d::fn
-            if (module_) {
-                callee_path = Path::Resolve(callee_path, module_->namespaces_alias());
-            }
+            callee_path = Path::Resolve(callee_path, module_->namespaces_alias());
         }
         else {
             throw LogErr(LogStage::Sema, std::format(
@@ -762,29 +749,25 @@ namespace sema {
         }
 
         // Call
+        {
+            // Function: callee.fn()
+            if (auto* fn = fn_scope_.LookupTry(callee_path)) {
+                auto overload = fn->OverloadLookup(args_type, node.callee_->loc_);
+                node.resolved_type_   = overload->return_type();
+                node.callee_overload_ = overload;
+                return;
+            }
 
-        // └─ Function: callee.fn()
-        if (auto* fn = fn_scope_.LookupTry(callee_path)) {
-            auto overload = fn->OverloadLookup(args_type, node.callee_->loc_);
-            node.resolved_type_   = overload->return_type();
-            node.callee_overload_ = overload;
-            return;
-        }
-
-        // └─ Type
-        else {
-            auto* type = type_scope_.LookupTry(callee_path);
-            if (!type) type = TypeTable::LookupTry(callee_path.Print());
-
-            if (type) {
-                // Type Constructor: T(expr...)
+            // Type
+            else if (auto type = type_scope_.ResolveTry(callee_path)) {
+                // Constructor: T(expr...)
                 if (auto constructor = TypeTable::ConstructorLookup(type, args_type, node.loc_)) {
                     node.resolved_type_   = type;
                     node.callee_overload_ = *constructor;
                     return;
                 }
 
-                // Type Cast: T(expr)
+                // Cast: T(expr)
                 else if(args_type.size() == 1) {
                     auto* from = args_type[0]->ReferenceUnwrap();
 
@@ -811,12 +794,11 @@ namespace sema {
     }
 
     void Analyzer::Process(MethodCallExpr& node) {
-        
         // Args Type
         std::vector<Type*> args_type = {};
-        for (auto& e : node.args_->exprs_) {
-            Process(*e);
-            args_type.emplace_back(e->resolved_type_);
+        for (auto& expr : node.args_->exprs_) {
+            Process(*expr);
+            args_type.emplace_back(expr->resolved_type_);
         }
 
         // Caller
@@ -836,7 +818,7 @@ namespace sema {
 
         auto method          = TypeTable::MethodLookup(caller_type, callee, node.callee_->loc_);
         auto method_overload = method->OverloadLookup(caller_type, args_type, node.callee_->loc_);
-        
+
         node.resolved_type_   = method_overload->return_type();
         node.callee_overload_ = method_overload;
     }
@@ -1009,7 +991,6 @@ namespace sema {
         }
 
         // Resolve
-
         auto* resolved_module_constant = module_const_scope_.LookupTry(path);
         auto* resolved_type            = type_scope_.LookupTry(path_prefix);
 
@@ -1018,8 +999,7 @@ namespace sema {
                 "ambiguous path '{}'", path.Print()
             ), node.loc_);
         }
-
-        {
+        else {
             // Function:            a::callee.fn(), reduce as FnCallExpr or MethodCallExpr
 
             // Module Constant:     a::constant
@@ -1046,8 +1026,8 @@ namespace sema {
                     node.resolved_target_ = &enum_type->variants()[it->second];
                     node.resolved_type_   = enum_type;
                     return;
-                }           
-            
+                }
+
                 throw LogErr(LogStage::Sema, std::format(
                     "undefined member '{}' in type '{}'",
                     member, resolved_type->name()
@@ -1067,13 +1047,12 @@ namespace sema {
 
         // Integer
         if (!numstr.contains(".")) {
-
             // i32
             {
                 int32_t x = 0;
                 auto [ptr, ec] = std::from_chars(numstr.data(), numstr.data() + numstr.size(), x);
                 if (ec == std::errc{}) {
-                    node.resolved_type_ = TypeTable::Lookup("i32");
+                    node.resolved_type_ = TypeTable::i32_;
                     node.resolved_value_.integer_ = x;
                     return;
                 }
@@ -1084,7 +1063,7 @@ namespace sema {
                 int64_t x = 0;
                 auto [ptr, ec] = std::from_chars(numstr.data(), numstr.data() + numstr.size(), x);
                 if (ec == std::errc{}) {
-                    node.resolved_type_ = TypeTable::Lookup("i64");
+                    node.resolved_type_ = TypeTable::i64_;
                     node.resolved_value_.integer_ = x;
                     return;
                 }
@@ -1109,7 +1088,7 @@ namespace sema {
                 ), node.loc_);
             }
 
-            node.resolved_type_ = TypeTable::Lookup("f64");
+            node.resolved_type_ = TypeTable::f64_;
             node.resolved_value_.floating_ = x;
             return;
         }
@@ -1120,29 +1099,33 @@ namespace sema {
     }
 
     void Analyzer::Process(BoolConst& node) {
-        node.resolved_type_ = TypeTable::Lookup("bool");
+        node.resolved_type_ = TypeTable::bool_;
     }
 
     void Analyzer::Process(CharConst& node) {
-        node.resolved_type_ = TypeTable::Lookup("char");
+        node.resolved_type_ = TypeTable::char_;
     }
 
     void Analyzer::Process(StringConst& node) {
-        node.resolved_type_ = TypeTable::Lookup("string");
+        node.resolved_type_ = TypeTable::string_;
     }
 
     // └─ Stmt
 
     void Analyzer::Process(ExprStmt& node) {
-        node.resolved_type_ = TypeTable::Lookup("none");
+        node.resolved_type_ = TypeTable::none_;
         Process(*node.expr_);
     }
 
     void Analyzer::Process(AssignStmt& node) {
-        node.resolved_type_ = TypeTable::Lookup("none");
+        node.resolved_type_ = TypeTable::none_;
 
+        // Target
         Process(*node.target_);
-        node.value_->expected_type_ = node.target_->resolved_type_->ReferenceUnwrap();
+        auto target_type = node.target_->resolved_type_->ReferenceUnwrap();
+
+        // Value
+        node.value_->expected_type_ = target_type;
         Process(*node.value_);
 
         if (auto idexpr   = dynamic_cast<IdExpr*>(node.target_.get())) {
@@ -1179,7 +1162,6 @@ namespace sema {
 
         // Assignable Check
         {
-            auto* target_type = node.target_->resolved_type_->ReferenceUnwrap();
             auto* value_type  = node.value_->resolved_type_;
             if (!AssignableCheck(value_type, target_type)) {
                 throw LogErr(LogStage::Sema, std::format(
@@ -1191,8 +1173,9 @@ namespace sema {
     }
 
     void Analyzer::Process(CondStmt& node) {
-        node.resolved_type_ = TypeTable::Lookup("none");
+        node.resolved_type_ = TypeTable::none_;
 
+        // Cond
         if (node.cond_) {
             Process(*node.cond_);
             if (node.cond_->resolved_type_ && !node.cond_->resolved_type_->Is("bool")) {
@@ -1203,22 +1186,26 @@ namespace sema {
             }
         }
 
+        // Then
         Process(*node.then_);
+
+        // Next
         if (node.next_) Process(*node.next_);
     }
 
     void Analyzer::Process(MatchStmt& node) {
-        node.resolved_type_ = TypeTable::Lookup("none");
+        node.resolved_type_ = TypeTable::none_;
         Process(*node.target_);
 
         auto* target_type           = node.target_->resolved_type_->ReferenceUnwrap();
+        auto* target_struct_type    = dynamic_cast<StructType*>(target_type);
         auto* target_enum_type      = dynamic_cast<EnumType*>(target_type);
         bool  is_target_scalar_type =
             target_type->Is("i32")  || target_type->Is("i64") ||
             target_type->Is("bool") || target_type->Is("char");
 
         // Struct Target
-        if (dynamic_cast<StructType*>(target_type)) {
+        if (target_struct_type) {
             bool has_always_match = false;
 
             // Branches
@@ -1247,7 +1234,7 @@ namespace sema {
                     target_type->name()
                 ), node.loc_);
             }
-            
+
             return;
         }
 
@@ -1323,13 +1310,13 @@ namespace sema {
     }
 
     void Analyzer::Process(ReturnSignalStmt& node) {
-        node.resolved_type_ = TypeTable::Lookup("none");
+        node.resolved_type_ = TypeTable::none_;
 
         if (node.value_) Process(*node.value_);
     }
 
     void Analyzer::Process(ForStmt& node) {
-        node.resolved_type_ = TypeTable::Lookup("none");
+        node.resolved_type_ = TypeTable::none_;
         Process(*node.data_);
 
         Type* iter_type = nullptr;
@@ -1343,7 +1330,7 @@ namespace sema {
             }
         }
         if (data_type->Is("string") || data_type->Is("stringview")) {
-            iter_type = TypeTable::Lookup("char");
+            iter_type = TypeTable::char_;
         }
         if (data_type->Is("range")) {
             if (data_type->type_using() == Type::Using::Parametric) {
@@ -1367,7 +1354,7 @@ namespace sema {
     }
 
     void Analyzer::Process(WhileStmt& node) {
-        node.resolved_type_ = TypeTable::Lookup("none");
+        node.resolved_type_ = TypeTable::none_;
 
         if (node.cond_) {
             Process(*node.cond_);
@@ -1384,7 +1371,7 @@ namespace sema {
     // └─ Program
 
     void Analyzer::Process(Program& node) {
-        node.resolved_type_ = TypeTable::Lookup("none");
+        node.resolved_type_ = TypeTable::none_;
 
         var_scope_.Push();
         try {

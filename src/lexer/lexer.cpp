@@ -41,7 +41,7 @@ namespace lexer {
         if (IsNumber(c))    return TokenScanNumber();   // 1...
         if (c == '"')       return TokenScanString();   // "..."
         if (c == '\'')      return TokenScanChar();     // '.'
-        
+
         // Fixed Length
         CharNext();
 
@@ -102,7 +102,7 @@ namespace lexer {
                         CharNext(2);
                         return TokenGen(TT::ModFAssign, "%%=");
                     }
-                    
+
                     CharNext();
                     return TokenGen(TT::ModF, "%%");
                 }
@@ -153,7 +153,7 @@ namespace lexer {
                         CharNext(2);
                         return TokenGen(TT::DotDotEq, "..=");
                     }
-                    
+
                     CharNext();
                     return TokenGen(TT::DotDot, "..");
                 }
@@ -238,7 +238,7 @@ namespace lexer {
 
         while (pos_ + 1 < module_.code().length()) {
             char cn = module_.code()[pos_ + 1];
-            
+
             if (IsNumber(cn)) CharNext();
 
             // 123.
@@ -323,7 +323,7 @@ namespace lexer {
 
             if (c == '\\') {
                 CharNext();
-                
+
                 if (IsScanEnd())
                     throw LogErr(LogStage::Lexer, "unclosed double quotes of string", loc_begin_);
 
