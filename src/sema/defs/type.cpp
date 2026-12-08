@@ -25,7 +25,7 @@ namespace sema {
     }
 
     void Type::BasicTypeCheck(std::optional<Loc> loc) const {
-        if (type_using_ != Using::Basic) {
+        if (kind_ != Kind::Basic) {
             throw LogErr(LogStage::Sema, std::format(
                 "invalid basic type '{}'", name_
             ), loc);
@@ -166,16 +166,16 @@ namespace sema {
     bool            TypeTable::IsContainBindingType(Type* type) {
 
         // T
-        if (type->type_using() == Type::Using::Binding) return true;
+        if (type->kind() == Type::Kind::Binding) return true;
 
         // T&
-        if (type->type_using() == Type::Using::Reference) {
+        if (type->kind() == Type::Kind::Reference) {
             auto* ref = static_cast<ReferenceType*>(type);
             return IsContainBindingType(ref->referred());
         }
 
         // array[=T, T=]
-        if (type->type_using() == Type::Using::Parametric) {
+        if (type->kind() == Type::Kind::Parametric) {
             auto* par = static_cast<ParametricType*>(type);
             for (auto param : par->params()) {
                 if (IsContainBindingType(param)) return true;
@@ -198,7 +198,7 @@ namespace sema {
     Type*           TypeTable::BindingTypeReplace(Type* type, BasicType* owner, const std::vector<Type*>& params_replace) {
         
         // T
-        if (type->type_using() == Type::Using::Binding) {
+        if (type->kind() == Type::Kind::Binding) {
             auto* binding_type   = static_cast<BindingType*>(type);
             auto& params_binding = owner->params_binding();
             for (size_t i = 0; i < params_binding.size(); i++) {
@@ -208,7 +208,7 @@ namespace sema {
         }
 
         // T&
-        if (type->type_using() == Type::Using::Reference) {
+        if (type->kind() == Type::Kind::Reference) {
             auto* reference_type = static_cast<ReferenceType*>(type);
             return ReferenceTypeGet(BindingTypeReplace(
                 reference_type->referred(), owner, params_replace
@@ -216,7 +216,7 @@ namespace sema {
         }
 
         // array[=T, T=]
-        if (type->type_using() == Type::Using::Parametric) {
+        if (type->kind() == Type::Kind::Parametric) {
             auto* parametric_type = static_cast<ParametricType*>(type);
             std::vector<Type*> params = {};
             for (auto param : parametric_type->params()) {
@@ -240,7 +240,7 @@ namespace sema {
 
     Fn*             TypeTable::MethodLookupTry(Type* type, const std::string& name) {
         auto type_unwrap = type->ReferenceUnwrap();
-        if (type_unwrap->type_using() == Type::Using::Parametric) {
+        if (type_unwrap->kind() == Type::Kind::Parametric) {
             auto* parametric_type = static_cast<ParametricType*>(type_unwrap);
             if (auto fn = parametric_type->method_table().LookupTry(name)) return fn;
         }
@@ -250,7 +250,7 @@ namespace sema {
     std::optional<const FnOverload*>
                     TypeTable::ConstructorLookup(Type* type, const std::vector<Type*>& args_type, std::optional<Loc> loc)
     {
-        if (type->type_using() == Type::Using::Reference) return std::nullopt;
+        if (type->kind() == Type::Kind::Reference) return std::nullopt;
         auto* type_unwrap = type->ReferenceUnwrap();
         auto* type_basic = (BasicType*)type_unwrap->BasicTypeGet();
 
@@ -287,7 +287,7 @@ namespace sema {
     }
 
     Type*           TypeTable::ReferenceTypeGet(Type* type) {
-        if (type->type_using() == Type::Using::Reference) return type;
+        if (type->kind() == Type::Kind::Reference) return type;
 
         auto name = type->name() + '&';
         auto [it, is_inserted] = table_.try_emplace(
@@ -308,14 +308,16 @@ namespace sema {
         // Recompute
         for (auto& [type_name, type] : table_) {
             FnScope* method_table = nullptr;
-            if      (auto* basic      = dynamic_cast<BasicType*>(type.get())) {
-                method_table = &basic->method_table();
+            switch (type->kind()) {
+                case Type::Kind::Basic:
+                    method_table = &static_cast<BasicType*>(type.get())->method_table();
+                    break;
+                case Type::Kind::Parametric:
+                    method_table = &static_cast<ParametricType*>(type.get())->method_table();
+                    break;
+                default:
+                    continue;
             }
-            else if (type->type_using() == Type::Using::Parametric) {
-                auto* parametric = static_cast<ParametricType*>(type.get());
-                method_table = &parametric->method_table();
-            }
-            if (!method_table) continue;
 
             for (auto& [method_name, method] : method_table->table()) {
                 for (auto& overload : method.overloads()) {

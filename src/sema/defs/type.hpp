@@ -23,7 +23,7 @@ namespace sema {
 
     class Type {
     public:
-        enum class Using {
+        enum class Kind {
             Basic,          // array
             Parametric,     // array[=T=]
             Reference,      // array&
@@ -32,19 +32,19 @@ namespace sema {
     
     private:
         std::string name_       = "";
-        Using       type_using_ = Using::Basic;
+        Kind        kind_ = Kind::Basic;
 
         std::unordered_map<Type*, const FnOverload*> casts_;            // lossless cast
         std::unordered_map<Type*, const FnOverload*> casts_lossy_;      // lossy cast
 
     public:
-        Type(std::string name, Using type_using)
-        :   name_(name), type_using_(type_using) {}
+        Type(std::string name, Kind kind)
+        :   name_(name), kind_(kind) {}
         
         virtual ~Type() = default;
 
-        const std::string& name()       const { return name_; }
-        Using              type_using() const { return type_using_; }
+        const std::string& name() const { return name_; }
+        Kind               kind() const { return kind_; }
 
         std::unordered_map<Type*, const FnOverload*>& casts()       { return casts_; }
         std::unordered_map<Type*, const FnOverload*>& casts_lossy() { return casts_lossy_; }
@@ -75,7 +75,7 @@ namespace sema {
     class BindingType    : public Type {
     public:
         BindingType(const std::string& name)
-        :   Type(name, Using::Binding) {}
+        :   Type(name, Kind::Binding) {}
 
         Type* BasicTypeGet()    override { return this; }
         Type* ReferenceUnwrap() override { return this; }
@@ -90,7 +90,7 @@ namespace sema {
 
     public:
         BasicType(std::string name, size_t params_cnt = 0)
-        :   Type(name, Using::Basic),
+        :   Type(name, Kind::Basic),
             params_cnt_(params_cnt)
         {
             method_table_.OwnerSet(this);
@@ -142,7 +142,7 @@ namespace sema {
 
     public:
         ParametricType(std::string name, Type* basic_type, const std::vector<Type*>& params)
-        :   Type(name, Using::Parametric),
+        :   Type(name, Kind::Parametric),
             basic_(basic_type),
             params_(params)
         {
@@ -167,7 +167,7 @@ namespace sema {
 
     public:
         ReferenceType(std::string name, Type* referred)
-        :   Type(name, Using::Reference),
+        :   Type(name, Kind::Reference),
             referred_(referred)
         {}
 

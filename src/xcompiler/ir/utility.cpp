@@ -14,11 +14,11 @@ namespace xcompiler {
     // Type
 
     llvm::Type*       IRGen::LlvmType(sema::Type* type) {
-        if (type->type_using() == sema::Type::Using::Reference) {
+        if (type->kind() == sema::Type::Kind::Reference) {
             return llvm::PointerType::get(llvm_context(), 0);
         }
 
-        if (type->type_using() == sema::Type::Using::Binding) {
+        if (type->kind() == sema::Type::Kind::Binding) {
             throw LogErr(LogStage::Xcompiler, std::format(
                 "unresolved binding type '{}'", type->name()
             ));
@@ -459,7 +459,7 @@ namespace xcompiler {
         auto var = slot_scope_.Lookup(node.name_, node.loc_);
 
         // Reference Type
-        if (node.resolved_type_->type_using() == sema::Type::Using::Reference) {
+        if (node.resolved_type_->kind() == sema::Type::Kind::Reference) {
             var = llvm_builder().CreateLoad(
                 llvm::PointerType::get(llvm_context(), 0), var,
                 std::format(".{}.ref", node.name_)
@@ -476,7 +476,7 @@ namespace xcompiler {
         // Non-IdExpr
         if (val &&
             node.resolved_type_ &&
-            node.resolved_type_->type_using() == sema::Type::Using::Reference &&
+            node.resolved_type_->kind() == sema::Type::Kind::Reference &&
             !dynamic_cast<IdExpr*>(&node))
         {
             return llvm_builder().CreateLoad(
@@ -499,7 +499,7 @@ namespace xcompiler {
         if (val->getType()->isVoidTy() || type->Is("none")) return val;
 
         // Reference Type
-        if (type->type_using() == sema::Type::Using::Reference) return val;
+        if (type->kind() == sema::Type::Kind::Reference) return val;
 
         // No block scope to release the value in
         if (state_.release_val_scopes_.empty()) return val;
@@ -525,7 +525,7 @@ namespace xcompiler {
         }
 
         // = s[0], Address
-        if (node.resolved_type_->type_using() == sema::Type::Using::Reference) {
+        if (node.resolved_type_->kind() == sema::Type::Kind::Reference) {
             return TypeImplTable::Lookup(type)->MethodCall(*this, "@copy", {
                 Arg(Process(node), sema::TypeTable::ReferenceTypeGet(type))
             });
@@ -541,14 +541,14 @@ namespace xcompiler {
 
     Arg               IRGen::ArgRefMake(llvm::Value* val, sema::Type* type) {
         // Reference Type
-        if (type->type_using() == sema::Type::Using::Reference) {
+        if (type->kind() == sema::Type::Kind::Reference) {
             return Arg(val, type);
         }
         return Arg(ValBorrow(val, type), sema::TypeTable::ReferenceTypeGet(type));
     }
 
     llvm::Value*      IRGen::ArgValGet(const Arg& arg) {
-        if (arg.type()->type_using() == sema::Type::Using::Reference) {
+        if (arg.type()->kind() == sema::Type::Kind::Reference) {
             auto reference_type = (sema::ReferenceType*)arg.type();
             return llvm_builder().CreateLoad(
                 LlvmType(reference_type->referred()),
@@ -559,7 +559,7 @@ namespace xcompiler {
     }
 
     llvm::Value*      IRGen::ArgAddrGet(const Arg& arg) {
-        if (arg.type()->type_using() == sema::Type::Using::Reference) return arg.val();
+        if (arg.type()->kind() == sema::Type::Kind::Reference) return arg.val();
         return ValBorrow(arg.val(), arg.type());
     }
 }

@@ -131,8 +131,8 @@ namespace xcompiler {
         // Fail to cast parameterizable basic type to parametric type
         // Return val
         // e.g. array -> array[=i32=]
-        if (from->type_using() == sema::Type::Using::Basic &&
-            to->type_using()   == sema::Type::Using::Parametric &&
+        if (from->kind() == sema::Type::Kind::Basic &&
+            to->kind()   == sema::Type::Kind::Parametric &&
             to->BasicTypeGet() == from)
         {
             return val;
@@ -141,7 +141,7 @@ namespace xcompiler {
         auto from_basic = (sema::BasicType*)from->BasicTypeGet();
         const sema::FnOverload* method_overload = nullptr;
 
-        if (from->type_using() == sema::Type::Using::Parametric) {
+        if (from->kind() == sema::Type::Kind::Parametric) {
             auto* from_parametric = static_cast<sema::ParametricType*>(from);
             for (auto* casts : { &from_basic->casts(), &from_basic->casts_lossy() }) {
                 for (auto& [cast_type, overload] : *casts) {

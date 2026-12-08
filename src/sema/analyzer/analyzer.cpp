@@ -389,7 +389,7 @@ namespace sema {
                 {
                     std::vector<size_t> fields = {};
                     for (auto& field : struct_type->fields()) {
-                        if (field.type_->type_using() == Type::Using::Reference) {
+                        if (field.type_->kind() == Type::Kind::Reference) {
                             fields.emplace_back(field.index_);
                         }
                     }
@@ -644,7 +644,7 @@ namespace sema {
             node.resolved_type_ = (
                 node.expected_type_ &&
                 node.expected_type_->Is("array") &&
-                node.expected_type_->type_using() == Type::Using::Parametric
+                node.expected_type_->kind() == Type::Kind::Parametric
             )
                 ? node.expected_type_
                 : TypeTable::ParametricTypeGet(TypeTable::array_, {});
@@ -660,7 +660,7 @@ namespace sema {
                 expr->expected_type_ = (
                     node.expected_type_ &&
                     node.expected_type_->Is("array") &&
-                    node.expected_type_->type_using() == Type::Using::Parametric
+                    node.expected_type_->kind() == Type::Kind::Parametric
                 )
                     ? ((ParametricType*)node.expected_type_)->params()[0]
                     : nullptr;
@@ -843,7 +843,7 @@ namespace sema {
                 }
 
                 for (auto& field : type->fields()) {
-                    if (field.type_->type_using() == Type::Using::Reference) continue;
+                    if (field.type_->kind() == Type::Kind::Reference) continue;
 
                     if (auto* field_struct_type = dynamic_cast<StructType*>(field.type_->BasicTypeGet())) {
                         CycleDefinitionCheck(field_struct_type);
@@ -1323,7 +1323,7 @@ namespace sema {
         auto  data_type = node.data_->resolved_type_->ReferenceUnwrap();
 
         if (data_type->Is("array")  || data_type->Is("arrayview")) {
-            if (data_type->type_using() == Type::Using::Parametric) {
+            if (data_type->kind() == Type::Kind::Parametric) {
                 auto* parametric_type = static_cast<ParametricType*>(data_type);
                 auto params = parametric_type->params();
                 if (!params.empty()) iter_type = params[0];
@@ -1333,7 +1333,7 @@ namespace sema {
             iter_type = TypeTable::char_;
         }
         if (data_type->Is("range")) {
-            if (data_type->type_using() == Type::Using::Parametric) {
+            if (data_type->kind() == Type::Kind::Parametric) {
                 auto* parametric_type = static_cast<ParametricType*>(data_type);
                 auto  params = parametric_type->params();
                 if (!params.empty()) iter_type = params[0];

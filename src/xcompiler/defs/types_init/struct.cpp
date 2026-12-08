@@ -32,7 +32,7 @@ namespace xcompiler {
                 auto field_addr = builder.CreateStructGEP(llvm_type, addr, field.index_);
 
                 // Reference Type
-                if (field_type->type_using() == sema::Type::Using::Reference) {
+                if (field_type->kind() == sema::Type::Kind::Reference) {
                     value = builder.CreateInsertValue(
                         value,
                         builder.CreateLoad(gen.LlvmType(field_type), field_addr),
@@ -58,7 +58,7 @@ namespace xcompiler {
             auto  addr      = gen.ArgAddrGet(args[0]);
 
             for (auto it = type->fields().rbegin(); it != type->fields().rend(); ++it) {
-                if (it->type_->type_using() == sema::Type::Using::Reference) continue;
+                if (it->type_->kind() == sema::Type::Kind::Reference) continue;
 
                 auto field_addr = builder.CreateStructGEP(llvm_type, addr, it->index_);
                 TypeImplTable::Lookup(it->type_)->MethodCall(gen, "@release", {

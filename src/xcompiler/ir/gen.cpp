@@ -195,7 +195,7 @@ namespace xcompiler {
         }
 
         // Reference Type
-        if (node.resolved_type_->type_using() == sema::Type::Using::Reference) {
+        if (node.resolved_type_->kind() == sema::Type::Kind::Reference) {
             auto idexpr = (IdExpr*)(node.value_.get());
             auto addr   = IdAddrGet(*idexpr);
 
@@ -263,7 +263,7 @@ namespace xcompiler {
                 }
                 
                 // Reference Type
-                else if (node.lexpr_->resolved_type_->type_using() == sema::Type::Using::Reference) {
+                else if (node.lexpr_->resolved_type_->kind() == sema::Type::Kind::Reference) {
                     caller_addr = Process(*node.lexpr_);
                 }
                 
@@ -563,7 +563,7 @@ namespace xcompiler {
                 llvm_builder().CreateStore(&arg, var_slot);
 
                 // Copy if not Reference Type
-                if (param_type->type_using() != sema::Type::Using::Reference) {
+                if (param_type->kind() != sema::Type::Kind::Reference) {
                     auto copied = TypeImplTable::Lookup(param_type)->MethodCall(*this, "@copy", {
                         Arg(var_slot, sema::TypeTable::ReferenceTypeGet(param_type))
                     });
@@ -622,7 +622,7 @@ namespace xcompiler {
                     // Reference Type
                     if (i < params_fix.size() &&
                         params_fix[i] &&
-                        params_fix[i]->type_using() == sema::Type::Using::Reference
+                        params_fix[i]->kind() == sema::Type::Kind::Reference
                     ) {
                         llvm::Value* addr = nullptr;
 
@@ -695,7 +695,7 @@ namespace xcompiler {
             }
 
             // Reference Type: str[0].clear()
-            else if (node.caller_->resolved_type_->type_using() == sema::Type::Using::Reference) {
+            else if (node.caller_->resolved_type_->kind() == sema::Type::Kind::Reference) {
                 caller_addr = Process(*node.caller_);
             }
 
@@ -718,7 +718,7 @@ namespace xcompiler {
                 // Reference Type
                 if (i < params_fix.size() &&
                     params_fix[i] &&
-                    params_fix[i]->type_using() == sema::Type::Using::Reference
+                    params_fix[i]->kind() == sema::Type::Kind::Reference
                 ) {
                     llvm::Value* addr = nullptr;
 
@@ -791,7 +791,7 @@ namespace xcompiler {
             auto& field = struct_type->fields()[struct_type->field_indices().at(init.id_->name_)];
 
             // Reference Type
-            if (field.type_->type_using() == sema::Type::Using::Reference) {
+            if (field.type_->kind() == sema::Type::Kind::Reference) {
                 if (auto* idexpr = dynamic_cast<IdExpr*>(init.value_.get())) {
                     value = llvm_builder().CreateInsertValue(
                         value, IdAddrGet(*idexpr), field.index_
@@ -847,7 +847,7 @@ namespace xcompiler {
             }
             
             // Reference Type
-            else if (node.base_->resolved_type_->type_using() == sema::Type::Using::Reference) {
+            else if (node.base_->resolved_type_->kind() == sema::Type::Kind::Reference) {
                 base_addr = Process(*node.base_);
             }
             
@@ -860,7 +860,7 @@ namespace xcompiler {
         // Field
         auto* field_addr = llvm_builder().CreateStructGEP(struct_llvm_type, base_addr, node.field_index_);
         auto& field      = struct_type->fields()[node.field_index_];
-        if (field.type_->type_using() == sema::Type::Using::Reference) {
+        if (field.type_->kind() == sema::Type::Kind::Reference) {
             return llvm_builder().CreateLoad(
                 llvm::PointerType::get(llvm_context(), 0), field_addr
             );
@@ -996,7 +996,7 @@ namespace xcompiler {
             if (auto idexpr = dynamic_cast<IdExpr*>(node.target_.get())) {
                 target_addr = IdAddrGet(*idexpr);
             }
-            else if (node.target_->resolved_type_->type_using() == sema::Type::Using::Reference) {
+            else if (node.target_->resolved_type_->kind() == sema::Type::Kind::Reference) {
                 target_addr = Process(*node.target_);
             }
             else {

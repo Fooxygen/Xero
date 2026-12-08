@@ -46,7 +46,7 @@ namespace xcompiler {
 
             // For ArrayLitExpr, it belongs to BasicType, not ParametricType.
             // So there is no data about elems
-            if (type->type_using() == sema::Type::Using::Parametric) {
+            if (type->kind() == sema::Type::Kind::Parametric) {
                 auto* parametric_type = static_cast<sema::ParametricType*>(type);
                 elem_type      = parametric_type->params()[0];
                 elem_type_impl = TypeImplTable::Lookup(elem_type);
@@ -89,7 +89,7 @@ namespace xcompiler {
             TypeImpl*   elem_type_impl = nullptr;
             size_t      elem_size      = 0;
 
-            if (type->type_using() == sema::Type::Using::Parametric) {
+            if (type->kind() == sema::Type::Kind::Parametric) {
                 auto* parametric_type = static_cast<sema::ParametricType*>(type);
                 elem_type      = parametric_type->params()[0];
                 elem_type_impl = TypeImplTable::Lookup(elem_type);

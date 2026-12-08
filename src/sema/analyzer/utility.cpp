@@ -66,7 +66,7 @@ namespace sema {
 
     bool Analyzer::AssignableCheck(Type* from, Type* to) {
         if (from == to) return true;
-        if (to->type_using() == Type::Using::Reference) return false;
+        if (to->kind() == Type::Kind::Reference) return false;
         return TypeTable::CommonTypeGet({ from->ReferenceUnwrap(), to }) == to;
     }
 
