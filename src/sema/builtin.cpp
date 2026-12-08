@@ -10,10 +10,9 @@ namespace sema {
     // Built-in Function
 
     void Analyzer::BuiltinFnRegister() {
-        
-        auto none_ = TypeTable::Lookup("none");
-        auto f32_  = TypeTable::Lookup("f32");
-        auto f64_  = TypeTable::Lookup("f64");
+        auto* const none_ = TypeTable::none_;
+        auto* const f32_  = TypeTable::f32_;
+        auto* const f64_  = TypeTable::f64_;
 
         // IO
         {

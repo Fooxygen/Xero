@@ -11,12 +11,12 @@
 namespace xcompiler {
 
     void TypeImplTable::Init_range() {
-        using ARGS   = const std::vector<Arg>&;
+        using ARGS          = const std::vector<Arg>&;
 
-        auto  none_  = sema::TypeTable::Lookup("none");
-        auto  range_ = sema::TypeTable::Lookup("range");
+        auto* const none_   = sema::TypeTable::none_;
+        auto* const range_  = sema::TypeTable::range_;
 
-        auto  impl   = TypeImplTable::Set(TypeImpl(range_));
+        auto  impl          = TypeImplTable::Set(TypeImpl(range_));
 
         // @copy and @release
 

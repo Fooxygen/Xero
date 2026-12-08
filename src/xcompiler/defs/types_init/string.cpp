@@ -55,7 +55,7 @@ namespace xcompiler {
             auto  offset    = builder.CreateExtractValue(val, 1);
             auto  len       = builder.CreateExtractValue(val, 2);
 
-            auto  org_val   = builder.CreateLoad(gen.LlvmType(sema::TypeTable::Lookup("string")), org);
+            auto  org_val   = builder.CreateLoad(gen.LlvmType(sema::TypeTable::string_), org);
             auto  data      = builder.CreateExtractValue(org_val, 0);
 
             return StringInfo{
@@ -164,8 +164,8 @@ namespace xcompiler {
         }
 
         llvm::Value* Print(IRGen& gen, const StringInfo& info) {
-            auto& builder = gen.llvm_builder();
-            auto  char_   = sema::TypeTable::Lookup("char");
+            auto& builder     = gen.llvm_builder();
+            auto* const char_ = sema::TypeTable::char_;
 
             // Blocks
             auto  fn          = builder.GetInsertBlock()->getParent();
@@ -220,7 +220,7 @@ namespace xcompiler {
             auto  offset    = builder.CreateAdd(info.offset, left);
 
             return gen.StructTypeValCreate(
-                gen.LlvmType(sema::TypeTable::Lookup("stringview")),
+                gen.LlvmType(sema::TypeTable::stringview_),
                 { info.org, offset, len }
             );
         }
@@ -260,7 +260,7 @@ namespace xcompiler {
             builder.SetInsertPoint(block_end);
 
             return gen.StructTypeValCreate(
-                gen.LlvmType(sema::TypeTable::Lookup("string")),
+                gen.LlvmType(sema::TypeTable::string_),
                 { result_data, info.memory.len }
             );
         }
@@ -281,8 +281,8 @@ namespace xcompiler {
             IRGen& gen,
             const StringInfo& lval, const MemoryInfo& rval
         ) {
-            auto& builder   = gen.llvm_builder();
-            auto  string_   = sema::TypeTable::Lookup("string");
+            auto& builder       = gen.llvm_builder();
+            auto* const string_ = sema::TypeTable::string_;
 
             auto  lval_load = builder.CreateLoad(gen.LlvmType(string_), lval.org);
             auto  lval_data = builder.CreateExtractValue(lval_load, 0);
@@ -366,17 +366,17 @@ namespace xcompiler {
     // string
 
     void TypeImplTable::Init_string() {
-        using ARGS        = const std::vector<Arg>&;
+        using ARGS              = const std::vector<Arg>&;
 
-        auto  none_       = sema::TypeTable::Lookup("none");
-        auto  bool_       = sema::TypeTable::Lookup("bool");
-        auto  char_       = sema::TypeTable::Lookup("char");
-        auto  i64_        = sema::TypeTable::Lookup("i64");
-        auto  string_     = sema::TypeTable::Lookup("string");
-        auto  stringview_ = sema::TypeTable::Lookup("stringview");
-        auto  range_      = sema::TypeTable::Lookup("range");
+        auto* const none_       = sema::TypeTable::none_;
+        auto* const bool_       = sema::TypeTable::bool_;
+        auto* const i64_        = sema::TypeTable::i64_;
+        auto* const char_       = sema::TypeTable::char_;
+        auto* const string_     = sema::TypeTable::string_;
+        auto* const stringview_ = sema::TypeTable::stringview_;
+        auto* const range_      = sema::TypeTable::range_;
 
-        auto  impl        = TypeImplTable::Set(TypeImpl(string_));
+        auto  impl              = TypeImplTable::Set(TypeImpl(string_));
 
         // @make
 
@@ -513,17 +513,17 @@ namespace xcompiler {
     // stringview
 
     void TypeImplTable::Init_stringview() {
-        using ARGS        = const std::vector<Arg>&;
+        using ARGS              = const std::vector<Arg>&;
 
-        auto  none_       = sema::TypeTable::Lookup("none");
-        auto  bool_       = sema::TypeTable::Lookup("bool");
-        auto  char_       = sema::TypeTable::Lookup("char");
-        auto  i64_        = sema::TypeTable::Lookup("i64");
-        auto  string_     = sema::TypeTable::Lookup("string");
-        auto  stringview_ = sema::TypeTable::Lookup("stringview");
-        auto  range_      = sema::TypeTable::Lookup("range");
+        auto* const none_       = sema::TypeTable::none_;
+        auto* const bool_       = sema::TypeTable::bool_;
+        auto* const i64_        = sema::TypeTable::i64_;
+        auto* const char_       = sema::TypeTable::char_;
+        auto* const string_     = sema::TypeTable::string_;
+        auto* const stringview_ = sema::TypeTable::stringview_;
+        auto* const range_      = sema::TypeTable::range_;
 
-        auto  impl        = TypeImplTable::Set(TypeImpl(stringview_));
+        auto  impl              = TypeImplTable::Set(TypeImpl(stringview_));
 
         // @make
 

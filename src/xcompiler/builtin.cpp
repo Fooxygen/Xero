@@ -78,7 +78,7 @@ namespace xcompiler {
     // Built-in Function
 
     void BuiltinFnRegister(sema::FnScope& fn_scope) {
-        auto none_ = sema::TypeTable::Lookup("none");
+        auto* const none_ = sema::TypeTable::none_;
 
         auto Register = [&](sema::FnOverload overload, NativeFnImpl::Impl impl) {
             auto lookup = fn_scope.Lookup(overload.name())->OverloadLookup(overload);
@@ -136,8 +136,8 @@ namespace xcompiler {
 
         // Math
         {
-            auto f32_ = sema::TypeTable::Lookup("f32");
-            auto f64_ = sema::TypeTable::Lookup("f64");
+            auto* const f32_ = sema::TypeTable::f32_;
+            auto* const f64_ = sema::TypeTable::f64_;
 
             auto Impl_intrinsic_unary = [](llvm::Intrinsic::ID intrinsic) -> NativeFnImpl::Impl {
                 return [intrinsic](IRGen& gen, const std::vector<Arg>& args) -> llvm::Value* {

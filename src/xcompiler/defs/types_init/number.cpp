@@ -47,16 +47,16 @@ namespace xcompiler {
     // i32
 
     void TypeImplTable::Init_i32() {
-        using ARGS  = const std::vector<Arg>&;
+        using ARGS          = const std::vector<Arg>&;
 
-        auto  none_ = sema::TypeTable::Lookup("none");
-        auto  bool_ = sema::TypeTable::Lookup("bool");
-        auto  i32_  = sema::TypeTable::Lookup("i32");
-        auto  i64_  = sema::TypeTable::Lookup("i64");
-        auto  f32_  = sema::TypeTable::Lookup("f32");
-        auto  f64_  = sema::TypeTable::Lookup("f64");
+        auto* const none_   = sema::TypeTable::none_;
+        auto* const bool_   = sema::TypeTable::bool_;
+        auto* const i32_    = sema::TypeTable::i32_;
+        auto* const i64_    = sema::TypeTable::i64_;
+        auto* const f32_    = sema::TypeTable::f32_;
+        auto* const f64_    = sema::TypeTable::f64_;
 
-        auto  impl  = TypeImplTable::Set(TypeImpl(i32_));
+        auto  impl          = TypeImplTable::Set(TypeImpl(i32_));
 
         // @make
 
@@ -142,16 +142,16 @@ namespace xcompiler {
     // i64
 
     void TypeImplTable::Init_i64() {
-        using ARGS  = const std::vector<Arg>&;
+        using ARGS          = const std::vector<Arg>&;
 
-        auto  none_ = sema::TypeTable::Lookup("none");
-        auto  bool_ = sema::TypeTable::Lookup("bool");
-        auto  i32_  = sema::TypeTable::Lookup("i32");
-        auto  i64_  = sema::TypeTable::Lookup("i64");
-        auto  f32_  = sema::TypeTable::Lookup("f32");
-        auto  f64_  = sema::TypeTable::Lookup("f64");
+        auto* const none_   = sema::TypeTable::none_;
+        auto* const bool_   = sema::TypeTable::bool_;
+        auto* const i32_    = sema::TypeTable::i32_;
+        auto* const i64_    = sema::TypeTable::i64_;
+        auto* const f32_    = sema::TypeTable::f32_;
+        auto* const f64_    = sema::TypeTable::f64_;
 
-        auto  impl  = TypeImplTable::Set(TypeImpl(i64_));
+        auto  impl          = TypeImplTable::Set(TypeImpl(i64_));
 
         // @make
 
@@ -237,16 +237,16 @@ namespace xcompiler {
     // f32
 
     void TypeImplTable::Init_f32() {
-        using ARGS  = const std::vector<Arg>&;
+        using ARGS          = const std::vector<Arg>&;
 
-        auto  none_ = sema::TypeTable::Lookup("none");
-        auto  bool_ = sema::TypeTable::Lookup("bool");
-        auto  i32_  = sema::TypeTable::Lookup("i32");
-        auto  i64_  = sema::TypeTable::Lookup("i64");
-        auto  f32_  = sema::TypeTable::Lookup("f32");
-        auto  f64_  = sema::TypeTable::Lookup("f64");
+        auto* const none_   = sema::TypeTable::none_;
+        auto* const bool_   = sema::TypeTable::bool_;
+        auto* const i32_    = sema::TypeTable::i32_;
+        auto* const i64_    = sema::TypeTable::i64_;
+        auto* const f32_    = sema::TypeTable::f32_;
+        auto* const f64_    = sema::TypeTable::f64_;
 
-        auto  impl  = TypeImplTable::Set(TypeImpl(f32_));
+        auto  impl          = TypeImplTable::Set(TypeImpl(f32_));
 
         // @make
 
@@ -335,16 +335,16 @@ namespace xcompiler {
     // f64
 
     void TypeImplTable::Init_f64() {
-        using ARGS  = const std::vector<Arg>&;
+        using ARGS          = const std::vector<Arg>&;
 
-        auto  none_ = sema::TypeTable::Lookup("none");
-        auto  bool_ = sema::TypeTable::Lookup("bool");
-        auto  i32_  = sema::TypeTable::Lookup("i32");
-        auto  i64_  = sema::TypeTable::Lookup("i64");
-        auto  f32_  = sema::TypeTable::Lookup("f32");
-        auto  f64_  = sema::TypeTable::Lookup("f64");
+        auto* const none_   = sema::TypeTable::none_;
+        auto* const bool_   = sema::TypeTable::bool_;
+        auto* const i32_    = sema::TypeTable::i32_;
+        auto* const i64_    = sema::TypeTable::i64_;
+        auto* const f32_    = sema::TypeTable::f32_;
+        auto* const f64_    = sema::TypeTable::f64_;
 
-        auto  impl  = TypeImplTable::Set(TypeImpl(f64_));
+        auto  impl          = TypeImplTable::Set(TypeImpl(f64_));
 
         // make
 

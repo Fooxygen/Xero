@@ -42,7 +42,7 @@ namespace sema {
 
     class  FnOverload {
     public:
-        class MatchParams {
+        class LevelSequence {
         public:
             enum Level : int {
                 CastAfterDeref = 0,
@@ -54,40 +54,40 @@ namespace sema {
             };
 
         private:
-            std::vector<Level> levels_ = {};
+            std::vector<Level> sequence_ = {};
 
         public:
             void Add(Level level) {
-                levels_.emplace_back(level);
+                sequence_.emplace_back(level);
             }
 
-            bool operator >(const MatchParams& other) const {
+            bool operator >(const LevelSequence& other) const {
                 bool is_better_strictly = false;
 
-                for (size_t i = 0; i < levels_.size(); i++) {
+                for (size_t i = 0; i < sequence_.size(); i++) {
                     // All params are superior to or equal to those of other
-                    if (levels_[i] < other.levels_[i]) return false;
+                    if (sequence_[i] < other.sequence_[i]) return false;
 
                     // At least one param is superior to the other
-                    if (levels_[i] > other.levels_[i]) is_better_strictly = true;
+                    if (sequence_[i] > other.sequence_[i]) is_better_strictly = true;
                 }
 
                 return is_better_strictly;
             }
         };
 
-        class Match {
+        class LevelCandidate {
         private:
             const FnOverload* overload_ = nullptr;
-            MatchParams       match_params_;
+            LevelSequence     level_sequence_;
 
         public:
-            Match(const FnOverload* overload) : overload_(overload) {}
+            LevelCandidate(const FnOverload* overload) : overload_(overload) {}
 
         public:
-            const FnOverload*  overload()     const { return overload_; }
-            MatchParams&       match_params()       { return match_params_; }
-            const MatchParams& match_params() const { return match_params_; }
+            const FnOverload*    overload()       const { return overload_; }
+            LevelSequence&       level_sequence()       { return level_sequence_; }
+            const LevelSequence& level_sequence() const { return level_sequence_; }
         };
 
     private:
@@ -125,19 +125,25 @@ namespace sema {
     public:
         void NameSet(const std::string& name) { name_ = name; }
 
+        // Print
+
         static std::string ParamsPrint(
             const std::vector<Type*>& params_type_fix,
             std::optional<Type*>      params_type_var = std::nullopt
         );
         std::string        ParamsPrint() const;
 
+        // Overload
+
         bool IsOverloadEqual(const FnOverload& overload);
-        std::optional<FnOverload::Match> OverloadMatch(const std::vector<Type*>& args_type);
+        std::optional<FnOverload::LevelCandidate>
+             OverloadCandidateGet(const std::vector<Type*>& args_type);
 
-        // As Method
-
+    public:
         bool IsCallerMatch(Type* type) const;
         void CallerSet(Type* type) { caller_type_ = type; }
+
+        // Overload
 
         void TemplateOverloadSet(const FnOverload* overload) { template_overload_ = overload; }
     };
@@ -153,26 +159,23 @@ namespace sema {
         std::vector<std::unique_ptr<FnOverload>>& overloads() { return overloads_; }
 
     public:
-
         // Lookup
         // nullopt: empty
         // nullptr: ambiguity
 
-        const FnOverload*                OverloadLookup(const FnOverload& overload, std::optional<Loc> loc = std::nullopt) const;
-        const FnOverload*                OverloadLookup(const std::vector<Type*>& args_type, std::optional<Loc> loc = std::nullopt);
-        const FnOverload*                OverloadLookup(Type* caller_type, const std::vector<Type*>& args_type, std::optional<Loc> loc = std::nullopt);
-        const FnOverload*                OverloadLookupTry(const FnOverload& overload) const;
-        std::optional<const FnOverload*> OverloadLookupTry(const std::vector<Type*>& args_type, Type* caller_type = nullptr);
+        const FnOverload*                   OverloadLookup(const FnOverload& overload, std::optional<Loc> loc = std::nullopt) const;
+        const FnOverload*                   OverloadLookup(const std::vector<Type*>& args_type, std::optional<Loc> loc = std::nullopt);
+        const FnOverload*                   OverloadLookup(Type* caller_type, const std::vector<Type*>& args_type, std::optional<Loc> loc = std::nullopt);
+        const FnOverload*                   OverloadLookupTry(const FnOverload& overload) const;
+        std::optional<const FnOverload*>    OverloadLookupTry(const std::vector<Type*>& args_type, Type* caller_type = nullptr);
 
-        // Add
-
-        const FnOverload* OverloadAdd(const std::string& name, const FnOverload& overload);
+        const FnOverload*                   OverloadAdd(const std::string& name, const FnOverload& overload);
     };
 
     class  FnScope {
     private:
         Namespace<Fn> scope_;
-        Type*         owner_             = nullptr;    // owner should be recorded when used in a type table
+        Type*         owner_             = nullptr;    // owner should be recorded when used in type table
         Type*         constructor_owner_ = nullptr;    // expected return type of constructors
 
     public:
@@ -182,7 +185,7 @@ namespace sema {
         void Enter(const Path& path) { scope_.Enter(path); }
         void EnterRoot()             { scope_.EnterRoot(); }
 
-        // call fn, only callee
+        // Call fn, only callee
 
         Fn*  Lookup(const std::string& name, std::optional<Loc> loc = std::nullopt) {
             auto fn = LookupTry(name);
@@ -197,7 +200,7 @@ namespace sema {
             return scope_.LookupTry(name);
         }
         
-        // call a::b::fn, path + callee
+        // Call a::b::fn, path + callee
 
         Fn*  Lookup(const Path& path, std::optional<Loc> loc = std::nullopt) {
             auto fn = LookupTry(path);

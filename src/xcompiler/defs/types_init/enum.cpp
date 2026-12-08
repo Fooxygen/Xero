@@ -17,14 +17,14 @@
 namespace xcompiler {
 
     void TypeImplTable::Init_enum(sema::EnumType* type) {
-        using ARGS  = const std::vector<Arg>&;
+        using ARGS          = const std::vector<Arg>&;
 
-        auto  none_ = sema::TypeTable::Lookup("none");
-        auto  bool_ = sema::TypeTable::Lookup("bool");
-        auto  i32_  = sema::TypeTable::Lookup("i32");
-        auto  i64_  = sema::TypeTable::Lookup("i64");
+        auto* const none_   = sema::TypeTable::none_;
+        auto* const bool_   = sema::TypeTable::bool_;
+        auto* const i32_    = sema::TypeTable::i32_;
+        auto* const i64_    = sema::TypeTable::i64_;
 
-        auto  impl  = TypeImplTable::Set(TypeImpl(type));
+        auto  impl          = TypeImplTable::Set(TypeImpl(type));
 
         // @copy and @release
 

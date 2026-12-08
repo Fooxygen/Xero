@@ -11,14 +11,14 @@
 namespace xcompiler {
 
     void TypeImplTable::Init_char() {
-        using ARGS    = const std::vector<Arg>&;
+        using ARGS          = const std::vector<Arg>&;
 
-        auto  none_   = sema::TypeTable::Lookup("none");
-        auto  bool_   = sema::TypeTable::Lookup("bool");
-        auto  char_   = sema::TypeTable::Lookup("char");
-        auto  string_ = sema::TypeTable::Lookup("string");
+        auto* const none_   = sema::TypeTable::none_;
+        auto* const bool_   = sema::TypeTable::bool_;
+        auto* const char_   = sema::TypeTable::char_;
+        auto* const string_ = sema::TypeTable::string_;
 
-        auto  impl    = TypeImplTable::Set(TypeImpl(char_));
+        auto  impl          = TypeImplTable::Set(TypeImpl(char_));
 
         // @make
 

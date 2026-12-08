@@ -82,7 +82,7 @@ namespace xcompiler {
             auto  offset    = builder.CreateExtractValue(val, 1);
             auto  len       = builder.CreateExtractValue(val, 2);
 
-            auto  org_val   = builder.CreateLoad(gen.LlvmType(sema::TypeTable::Lookup("array")), org);
+            auto  org_val   = builder.CreateLoad(gen.LlvmType(sema::TypeTable::array_), org);
             auto  data      = builder.CreateExtractValue(org_val, 0);
 
             sema::Type* elem_type      = nullptr;
@@ -180,7 +180,7 @@ namespace xcompiler {
 
             // Package
             return gen.StructTypeValCreate(
-                gen.LlvmType(sema::TypeTable::Lookup("array")),
+                gen.LlvmType(sema::TypeTable::array_),
                 { result_data, info.memory.len }
             );
         }
@@ -284,7 +284,7 @@ namespace xcompiler {
             auto  offset    = builder.CreateAdd(info.offset, left);
 
             return gen.StructTypeValCreate(
-                gen.LlvmType(sema::TypeTable::Lookup("arrayview")),
+                gen.LlvmType(sema::TypeTable::arrayview_),
                 { info.org, offset, len }
             );
         }
@@ -295,7 +295,7 @@ namespace xcompiler {
             const MemoryInfo& rval
         ) {
             auto& builder         = gen.llvm_builder();
-            auto  array_llvm_type = gen.LlvmType(sema::TypeTable::Lookup("array"));
+            auto  array_llvm_type = gen.LlvmType(sema::TypeTable::array_);
 
             auto  elem_type       = lval.elem_type;
             auto  elem_type_impl  = lval.elem_type_impl;
@@ -503,16 +503,16 @@ namespace xcompiler {
     // array
 
     void TypeImplTable::Init_array() {
-        using ARGS       = const std::vector<Arg>&;
+        using ARGS              = const std::vector<Arg>&;
 
-        auto  none_      = sema::TypeTable::Lookup("none");
-        auto  i64_       = sema::TypeTable::Lookup("i64");
-        auto  array_     = sema::TypeTable::Lookup("array");
-        auto  arrayview_ = sema::TypeTable::Lookup("arrayview");
-        auto  range_     = sema::TypeTable::Lookup("range");
+        auto* const none_       = sema::TypeTable::none_;
+        auto* const i64_        = sema::TypeTable::i64_;
+        auto* const array_      = sema::TypeTable::array_;
+        auto* const arrayview_  = sema::TypeTable::arrayview_;
+        auto* const range_      = sema::TypeTable::range_;
 
-        auto  impl       = TypeImplTable::Set(TypeImpl(array_));
-        auto  T          = ((sema::BasicType*)array_)->params_binding()[0].get();
+        auto  impl              = TypeImplTable::Set(TypeImpl(array_));
+        auto  T                 = ((sema::BasicType*)array_)->params_binding()[0].get();
 
         // @make
 
@@ -845,16 +845,16 @@ namespace xcompiler {
     // arrayview
 
     void TypeImplTable::Init_arrayview() {
-        using ARGS       = const std::vector<Arg>&;
+        using ARGS              = const std::vector<Arg>&;
 
-        auto  none_      = sema::TypeTable::Lookup("none");
-        auto  i64_       = sema::TypeTable::Lookup("i64");
-        auto  array_     = sema::TypeTable::Lookup("array");
-        auto  arrayview_ = sema::TypeTable::Lookup("arrayview");
-        auto  range_     = sema::TypeTable::Lookup("range");
+        auto* const none_       = sema::TypeTable::none_;
+        auto* const i64_        = sema::TypeTable::i64_;
+        auto* const array_      = sema::TypeTable::array_;
+        auto* const arrayview_  = sema::TypeTable::arrayview_;
+        auto* const range_      = sema::TypeTable::range_;
 
-        auto  impl       = TypeImplTable::Set(TypeImpl(arrayview_));
-        auto  T          = ((sema::BasicType*)arrayview_)->params_binding()[0].get();
+        auto  impl              = TypeImplTable::Set(TypeImpl(arrayview_));
+        auto  T                 = ((sema::BasicType*)arrayview_)->params_binding()[0].get();
 
         // @make
 

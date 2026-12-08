@@ -13,10 +13,11 @@
 namespace xcompiler {
 
     void TypeImplTable::Init_struct(sema::StructType* type) {
-        using ARGS  = const std::vector<Arg>&;
+        using ARGS          = const std::vector<Arg>&;
 
-        auto  none_ = sema::TypeTable::Lookup("none");
-        auto  impl  = TypeImplTable::Set(TypeImpl(type));
+        auto* const none_   = sema::TypeTable::none_;
+        
+        auto  impl          = TypeImplTable::Set(TypeImpl(type));
 
         // @copy and @release
 

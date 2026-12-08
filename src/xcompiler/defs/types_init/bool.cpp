@@ -11,12 +11,12 @@
 namespace xcompiler {
 
     void TypeImplTable::Init_bool() {
-        using ARGS  = const std::vector<Arg>&;
+        using ARGS          = const std::vector<Arg>&;
 
-        auto  none_ = sema::TypeTable::Lookup("none");
-        auto  bool_ = sema::TypeTable::Lookup("bool");
+        auto* const none_   = sema::TypeTable::none_;
+        auto* const bool_   = sema::TypeTable::bool_;
 
-        auto  impl  = TypeImplTable::Set(TypeImpl(bool_));
+        auto impl           = TypeImplTable::Set(TypeImpl(bool_));
 
         // @make
 

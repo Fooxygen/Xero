@@ -33,7 +33,6 @@ namespace sema {
     }
 
     bool        FnOverload::IsOverloadEqual(const FnOverload& method_overload) {
-
         // Return Type
         if (method_overload.return_type_ != return_type_) return false;
 
@@ -52,23 +51,23 @@ namespace sema {
         return true;
     }
 
-    std::optional<FnOverload::Match>
-                FnOverload::OverloadMatch(const std::vector<Type*>& args_type)
+    std::optional<FnOverload::LevelCandidate>
+                FnOverload::OverloadCandidateGet(const std::vector<Type*>& args_type)
     {
-        Match match(this);
+        LevelCandidate candidate(this);
 
-        auto ParamLevelGet = [](sema::Type* param, sema::Type* arg, Match& match) -> bool {
+        auto LevelSequenceUpdate = [](sema::Type* param_type, sema::Type* arg, LevelCandidate& candidate) -> bool {
             // Unconstrained: any type
-            if (!param) {
-                match.match_params().Add(MatchParams::Level::Unconstrained);
+            if (!param_type) {
+                candidate.level_sequence().Add(LevelSequence::Level::Unconstrained);
             }
 
             else {
                 // Reference Param
-                if (param->kind() == Type::Kind::Reference) {
+                if (param_type->kind() == Type::Kind::Reference) {
                     // Exact: i32& -> i32&
-                    if (arg != param) return false;
-                    match.match_params().Add(MatchParams::Level::Exact);
+                    if (arg != param_type) return false;
+                    candidate.level_sequence().Add(LevelSequence::Level::Exact);
                 }
                 
                 // Non-Reference Param
@@ -76,30 +75,30 @@ namespace sema {
                     auto arg_unwrap = arg->ReferenceUnwrap();
 
                     // Exact: i32 -> i32
-                    if (arg == param) {
-                        match.match_params().Add(MatchParams::Exact);
+                    if (arg == param_type) {
+                        candidate.level_sequence().Add(LevelSequence::Exact);
                     }
 
                     // Deref: i32& -> i32
-                    else if (arg_unwrap == param) {
-                        match.match_params().Add(MatchParams::Deref);
+                    else if (arg_unwrap == param_type) {
+                        candidate.level_sequence().Add(LevelSequence::Deref);
                     }
 
                     // EqBase: range[=i32=] -> range
-                    else if (arg_unwrap->Is(param->name())) {
-                        match.match_params().Add(MatchParams::EqBase);
+                    else if (arg_unwrap->Is(param_type->name())) {
+                        candidate.level_sequence().Add(LevelSequence::EqBase);
                     }
 
                     // Cast
-                    else if (arg_unwrap->casts().contains(param)) {
+                    else if (arg_unwrap->casts().contains(param_type)) {
                         // Cast After Deref: i32& -> f64
                         if (arg->kind() == Type::Kind::Reference) {
-                            match.match_params().Add(MatchParams::CastAfterDeref);
+                            candidate.level_sequence().Add(LevelSequence::CastAfterDeref);
                         }
 
                         // Cast: i32 -> f64
                         else {
-                            match.match_params().Add(MatchParams::Cast);
+                            candidate.level_sequence().Add(LevelSequence::Cast);
                         }
                     }
 
@@ -113,20 +112,20 @@ namespace sema {
         // Fixed Params
         if (args_type.size() < params_type_fix_.size()) return {};
         for (size_t i = 0; i < params_type_fix_.size(); i++) {
-            auto param = params_type_fix_[i];
-            auto arg   = args_type[i];
-            if (!ParamLevelGet(param, arg, match)) return std::nullopt;
+            auto param_type = params_type_fix_[i];
+            auto arg_type   = args_type[i];
+            if (!LevelSequenceUpdate(param_type, arg_type, candidate)) return std::nullopt;
         }
 
         // Variable Params
         if (!params_type_var_ && args_type.size() > params_type_fix_.size()) return std::nullopt;
         for (size_t i = params_type_fix_.size(); i < args_type.size(); i++) {
-            auto param = *params_type_var_;
-            auto arg   = args_type[i];
-            if (!ParamLevelGet(param, arg, match)) return std::nullopt;
+            auto param_type = *params_type_var_;
+            auto arg_type   = args_type[i];
+            if (!LevelSequenceUpdate(param_type, arg_type, candidate)) return std::nullopt;
         }
 
-        return match;
+        return candidate;
     }
 
     bool        FnOverload::IsCallerMatch(Type* type) const {
@@ -191,27 +190,27 @@ namespace sema {
     std::optional<const FnOverload*>
                       Fn::OverloadLookupTry(const std::vector<Type*>& args_type, Type* caller_type)
     {
-        std::vector<FnOverload::Match> matches = {};
+        std::vector<FnOverload::LevelCandidate> candidates = {};
         for (auto& o : overloads_) {
             if (caller_type && !o->IsCallerMatch(caller_type)) continue;
-            if (auto match = o->OverloadMatch(args_type)) {
-                matches.emplace_back(std::move(*match));
+            if (auto candidate = o->OverloadCandidateGet(args_type)) {
+                candidates.emplace_back(std::move(*candidate));
             }
         }
-        if (matches.empty())     return std::nullopt;
-        if (matches.size() == 1) return matches[0].overload();
+        if (candidates.empty())     return std::nullopt;
+        if (candidates.size() == 1) return candidates[0].overload();
 
         // Best
-        for (size_t i = 0; i < matches.size(); i++) {
+        for (size_t i = 0; i < candidates.size(); i++) {
             bool is_best = true;
-            for (size_t j = 0; j < matches.size(); j++) {
+            for (size_t j = 0; j < candidates.size(); j++) {
                 if (i == j) continue;
-                if (!(matches[i].match_params() > matches[j].match_params())) {
+                if (!(candidates[i].level_sequence() > candidates[j].level_sequence())) {
                     is_best = false;
                     break;
                 }
             }
-            if (is_best) return matches[i].overload();
+            if (is_best) return candidates[i].overload();
         }
 
         return nullptr;

@@ -283,8 +283,8 @@ namespace xcompiler {
                 }, node.loc_);
             }
             else {
-                auto i64_    = sema::TypeTable::Lookup("i64");
-                auto idx_val = TypeImplTable::Cast(*this, ExprValGet(*node.rexpr_), idx_type, i64_, node.loc_);
+                auto* const i64_ = sema::TypeTable::i64_;
+                auto  idx_val    = TypeImplTable::Cast(*this, ExprValGet(*node.rexpr_), idx_type, i64_, node.loc_);
                 return caller_type_impl->MethodCall(*this, "@pick", {
                     caller_arg, Arg(idx_val, i64_)
                 }, node.loc_);
@@ -1386,7 +1386,7 @@ namespace xcompiler {
         else if (node.data_->resolved_type_->Is("arrayview")) {
             auto view_type = (sema::ParametricType*)node.data_->resolved_type_->ReferenceUnwrap();
             auto elem_type = view_type->params_type()[0];
-            auto arr_val   = llvm_builder().CreateLoad(LlvmType(sema::TypeTable::Lookup("array")), llvm_builder().CreateExtractValue(data, 0));
+            auto arr_val   = llvm_builder().CreateLoad(LlvmType(sema::TypeTable::array_), llvm_builder().CreateExtractValue(data, 0));
             Iterate(
                 llvm_builder().CreateExtractValue(arr_val, 0),
                 llvm_builder().CreateExtractValue(data, 1),
@@ -1407,7 +1407,7 @@ namespace xcompiler {
 
         // stringview
         else if (node.data_->resolved_type_->Is("stringview")) {
-            auto str_val = llvm_builder().CreateLoad(LlvmType(sema::TypeTable::Lookup("string")), llvm_builder().CreateExtractValue(data, 0));
+            auto str_val = llvm_builder().CreateLoad(LlvmType(sema::TypeTable::string_), llvm_builder().CreateExtractValue(data, 0));
             Iterate(
                 llvm_builder().CreateExtractValue(str_val, 0),
                 llvm_builder().CreateExtractValue(data, 1),
