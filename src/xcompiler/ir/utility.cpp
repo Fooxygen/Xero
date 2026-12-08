@@ -62,7 +62,7 @@ namespace xcompiler {
         }
         if (type->Is("range")) {
             auto parametric_type = (sema::ParametricType*)type;
-            auto elem_type       = LlvmType(parametric_type->params()[0]);
+            auto elem_type       = LlvmType(parametric_type->params_type()[0]);
             return llvm::StructType::get(llvm_context(),
                 { elem_type, elem_type, elem_type, llvm_builder().getInt1Ty() }
             );
@@ -551,7 +551,7 @@ namespace xcompiler {
         if (arg.type()->kind() == sema::Type::Kind::Reference) {
             auto reference_type = (sema::ReferenceType*)arg.type();
             return llvm_builder().CreateLoad(
-                LlvmType(reference_type->referred()),
+                LlvmType(reference_type->referred_type()),
                 arg.val()
             );
         }

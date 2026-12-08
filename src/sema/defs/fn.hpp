@@ -19,18 +19,16 @@
 namespace sema {
     class Type;
     
-    // Modifier
-
     enum   FnModifier : int {
         None      = 0,
         Cast      = 1 << 0,
         CastLossy = 1 << 1,
     };
 
-    inline FnModifier operator |(FnModifier a, FnModifier b) {
+    inline FnModifier operator | (FnModifier a, FnModifier b) {
         return FnModifier((int)a | (int)b);
     }
-    inline FnModifier operator &(FnModifier a, FnModifier b) {
+    inline FnModifier operator & (FnModifier a, FnModifier b) {
         return FnModifier((int)a & (int)b);
     }
     inline FnModifier operator |=(FnModifier& a, FnModifier b) {
@@ -42,7 +40,6 @@ namespace sema {
         return a;
     }
 
-    // Overload
     class  FnOverload {
     public:
         class MatchParams {
@@ -68,7 +65,6 @@ namespace sema {
                 bool is_better_strictly = false;
 
                 for (size_t i = 0; i < levels_.size(); i++) {
-
                     // All params are superior to or equal to those of other
                     if (levels_[i] < other.levels_[i]) return false;
 
@@ -146,8 +142,6 @@ namespace sema {
         void TemplateOverloadSet(const FnOverload* overload) { template_overload_ = overload; }
     };
 
-    // Obj
-
     class  Fn {
     private:
         std::string name_ = "";
@@ -174,8 +168,6 @@ namespace sema {
 
         const FnOverload* OverloadAdd(const std::string& name, const FnOverload& overload);
     };
-
-    // Scope
 
     class  FnScope {
     private:

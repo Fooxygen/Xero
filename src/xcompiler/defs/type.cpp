@@ -145,7 +145,7 @@ namespace xcompiler {
             auto* from_parametric = static_cast<sema::ParametricType*>(from);
             for (auto* casts : { &from_basic->casts(), &from_basic->casts_lossy() }) {
                 for (auto& [cast_type, overload] : *casts) {
-                    auto resolved = sema::TypeTable::BindingTypeReplace(cast_type, from_basic, from_parametric->params());
+                    auto resolved = sema::TypeTable::BindingTypeReplace(cast_type, from_basic, from_parametric->params_type());
                     if (resolved == to) {
                         method_overload = overload;
                         break;

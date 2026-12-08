@@ -644,7 +644,7 @@ namespace sema {
                     node.expected_type_->Is("array") &&
                     node.expected_type_->kind() == Type::Kind::Parametric
                 )
-                    ? ((ParametricType*)node.expected_type_)->params()[0]
+                    ? ((ParametricType*)node.expected_type_)->params_type()[0]
                     : nullptr;
 
                 Process(*expr);
@@ -1307,8 +1307,8 @@ namespace sema {
         if (data_type->Is("array")  || data_type->Is("arrayview")) {
             if (data_type->kind() == Type::Kind::Parametric) {
                 auto* parametric_type = static_cast<ParametricType*>(data_type);
-                auto params = parametric_type->params();
-                if (!params.empty()) iter_type = params[0];
+                auto  params_type     = parametric_type->params_type();
+                if (!params_type.empty()) iter_type = params_type[0];
             }
         }
         if (data_type->Is("string") || data_type->Is("stringview")) {
@@ -1317,8 +1317,8 @@ namespace sema {
         if (data_type->Is("range")) {
             if (data_type->kind() == Type::Kind::Parametric) {
                 auto* parametric_type = static_cast<ParametricType*>(data_type);
-                auto  params = parametric_type->params();
-                if (!params.empty()) iter_type = params[0];
+                auto  params_type     = parametric_type->params_type();
+                if (!params_type.empty()) iter_type = params_type[0];
             }
         }
 

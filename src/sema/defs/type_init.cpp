@@ -10,7 +10,6 @@ namespace sema {
     // TypeTable
 
     void  TypeTable::Init() {
-
         none_       = TypeTable::BasicTypeSet("none");
         bool_       = TypeTable::BasicTypeSet("bool");
         i32_        = TypeTable::BasicTypeSet("i32");

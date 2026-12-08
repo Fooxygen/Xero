@@ -138,26 +138,26 @@ namespace sema {
 
     class ParametricType : public Type {
     private:
-        Type*              basic_  = nullptr;
-        std::vector<Type*> params_ = {};
+        Type*              basic_       = nullptr;
+        std::vector<Type*> params_type_ = {};
         FnScope            method_table_;
 
     public:
-        ParametricType(std::string name, Type* basic_type, const std::vector<Type*>& params)
+        ParametricType(std::string name, Type* basic_type, const std::vector<Type*>& params_type)
         :   Type(name, Kind::Parametric),
             basic_(basic_type),
-            params_(params)
+            params_type_(params_type)
         {
             method_table_.OwnerSet(this);
         }
 
-        Type*                     basic()  const { return basic_; }
-        std::vector<Type*>&       params()       { return params_; }
-        const std::vector<Type*>& params() const { return params_; }
-        FnScope&                  method_table() { return method_table_; }
+        Type*                     basic()       const { return basic_; }
+        std::vector<Type*>&       params_type()       { return params_type_; }
+        const std::vector<Type*>& params_type() const { return params_type_; }
+        FnScope&                  method_table()      { return method_table_; }
 
     public:
-        static std::string ParamsPrint(Type* basic_type, const std::vector<Type*>& params);
+        static std::string ParamsPrint(Type* basic_type, const std::vector<Type*>& params_type);
 
         Type* BasicTypeGet()    override { return basic_; }
         Type* ReferenceUnwrap() override { return this; }
@@ -165,19 +165,19 @@ namespace sema {
 
     class ReferenceType  : public Type {
     private:
-        Type* referred_  = nullptr;
+        Type* referred_type_  = nullptr;
 
     public:
-        ReferenceType(std::string name, Type* referred)
+        ReferenceType(std::string name, Type* referred_type)
         :   Type(name, Kind::Reference),
-            referred_(referred)
+            referred_type_(referred_type)
         {}
 
-        Type* referred() const { return referred_; }
+        Type* referred_type() const { return referred_type_; }
 
     public:
-        Type* BasicTypeGet()    override { return referred_->BasicTypeGet(); }
-        Type* ReferenceUnwrap() override { return referred_; }
+        Type* BasicTypeGet()    override { return referred_type_->BasicTypeGet(); }
+        Type* ReferenceUnwrap() override { return referred_type_; }
     };
 
     class TypeScope {
@@ -254,7 +254,7 @@ namespace sema {
         static Type*            Lookup(std::string_view name, std::optional<Loc> loc = std::nullopt);
         static Type*            LookupTry(std::string_view name);
         
-        static Type*            ParametricTypeGet(Type* type, const std::vector<Type*>& params, std::optional<Loc> loc = std::nullopt);
+        static Type*            ParametricTypeGet(Type* type, const std::vector<Type*>& params_type, std::optional<Loc> loc = std::nullopt);
         static Type*            ReferenceTypeGet(Type* type);
 
         static bool             IsContainBindingType(Type* type);

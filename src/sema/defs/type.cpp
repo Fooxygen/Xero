@@ -34,9 +34,9 @@ namespace sema {
 
     // ParametricType
 
-    std::string ParametricType::ParamsPrint(Type* basic_type, const std::vector<Type*>& params) {
+    std::string ParametricType::ParamsPrint(Type* basic_type, const std::vector<Type*>& params_type) {
         basic_type->BasicTypeCheck();
-        return basic_type->name() + format::JoinWithBoundary(params, [](Type* type) {
+        return basic_type->name() + format::JoinWithBoundary(params_type, [](Type* type) {
             return type->name();
         }, "[=", "=]");
     }
@@ -102,38 +102,40 @@ namespace sema {
         return it == table_.end() ? nullptr : it->second.get();
     }
 
-    Type*           TypeTable::ParametricTypeGet(Type* type, const std::vector<Type*>& params, std::optional<Loc> loc) {
+    Type*           TypeTable::ParametricTypeGet(Type* type, const std::vector<Type*>& params_type, std::optional<Loc> loc) {
         type->BasicTypeCheck(loc);
-        if (params.empty()) return Lookup(type->name(), loc);
+        if (params_type.empty()) return Lookup(type->name(), loc);
 
+        // Basic Type
         auto basic_type = (BasicType*)type;
-        if (basic_type->params_binding().size() != params.size()) {
+        if (basic_type->params_binding().size() != params_type.size()) {
             throw LogErr(LogStage::Sema, std::format(
                 "type '{}' expects {} type parameters, got {}",
-                basic_type->name(), basic_type->params_binding().size(), params.size()
+                basic_type->name(), basic_type->params_binding().size(), params_type.size()
             ), loc);
         }
         
-        auto name = ParametricType::ParamsPrint(basic_type, params);
+        // Parametric Type
+        auto name = ParametricType::ParamsPrint(basic_type, params_type);
         auto [it, is_inserted] = table_.try_emplace(
             name,
-            std::make_unique<ParametricType>(name, basic_type, params)
+            std::make_unique<ParametricType>(name, basic_type, params_type)
         );
         if (!is_inserted) return it->second.get();
-
         auto* parametric_type = (ParametricType*)it->second.get();
 
+        // Method Overload Instantiate
         for (auto& [method_name, method] : basic_type->method_table().table()) {
             for (auto& overload : method.overloads()) {
                 if (!IsContainBindingType(*overload)) continue;
                 parametric_type->method_table().Add(
                     method_name,
-                    MethodOverloadInstantiate(*overload, basic_type, params)
+                    MethodOverloadInstantiate(*overload, basic_type, params_type)
                 );
             }
         }
-
         CastRecompute();
+        
         return parametric_type;
     }
 
@@ -145,27 +147,33 @@ namespace sema {
         // T&
         if (type->kind() == Type::Kind::Reference) {
             auto* ref = static_cast<ReferenceType*>(type);
-            return IsContainBindingType(ref->referred());
+            return IsContainBindingType(ref->referred_type());
         }
 
         // array[=T, T=]
         if (type->kind() == Type::Kind::Parametric) {
-            auto* par = static_cast<ParametricType*>(type);
-            for (auto param : par->params()) {
-                if (IsContainBindingType(param)) return true;
+            auto* parametric_type = static_cast<ParametricType*>(type);
+            for (auto param_type : parametric_type->params_type()) {
+                if (IsContainBindingType(param_type)) return true;
             }
         }
         return false;
     }
 
     bool            TypeTable::IsContainBindingType(const FnOverload& overload) {
+        // Return Type
         if (overload.return_type() && IsContainBindingType(overload.return_type())) return true;
-        for (auto param : overload.params_type_fix()) {
-            if (param && IsContainBindingType(param)) return true;
+
+        // Fixed Params Type
+        for (auto param_type : overload.params_type_fix()) {
+            if (param_type && IsContainBindingType(param_type)) return true;
         }
+
+        // Variable Params Type
         if (overload.params_type_var() && *overload.params_type_var()) {
             if (IsContainBindingType(*overload.params_type_var())) return true;
         }
+
         return false;
     }
 
@@ -185,18 +193,18 @@ namespace sema {
         if (type->kind() == Type::Kind::Reference) {
             auto* reference_type = static_cast<ReferenceType*>(type);
             return ReferenceTypeGet(BindingTypeReplace(
-                reference_type->referred(), owner, params_replace
+                reference_type->referred_type(), owner, params_replace
             ));
         }
 
         // array[=T, T=]
         if (type->kind() == Type::Kind::Parametric) {
             auto* parametric_type = static_cast<ParametricType*>(type);
-            std::vector<Type*> params = {};
-            for (auto param : parametric_type->params()) {
-                params.emplace_back(BindingTypeReplace(param, owner, params_replace));
+            std::vector<Type*> params_type = {};
+            for (auto param_type : parametric_type->params_type()) {
+                params_type.emplace_back(BindingTypeReplace(param_type, owner, params_replace));
             }
-            return ParametricTypeGet(parametric_type->basic(), params);
+            return ParametricTypeGet(parametric_type->basic(), params_type);
         }
         
         return type;
@@ -245,8 +253,8 @@ namespace sema {
 
     FnOverload      TypeTable::MethodOverloadInstantiate(const FnOverload& overload, BasicType* owner, const std::vector<Type*>& params_replace) {
         std::vector<Type*> params_type_fix = {};
-        for (auto param : overload.params_type_fix())
-            params_type_fix.emplace_back(param ? BindingTypeReplace(param, owner, params_replace) : nullptr);
+        for (auto param_type : overload.params_type_fix())
+            params_type_fix.emplace_back(param_type ? BindingTypeReplace(param_type, owner, params_replace) : nullptr);
 
         std::optional<Type*> params_type_var = std::nullopt;
         if (overload.params_type_var())

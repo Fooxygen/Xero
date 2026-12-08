@@ -48,7 +48,7 @@ namespace xcompiler {
             // So there is no data about elems
             if (type->kind() == sema::Type::Kind::Parametric) {
                 auto* parametric_type = static_cast<sema::ParametricType*>(type);
-                elem_type      = parametric_type->params()[0];
+                elem_type      = parametric_type->params_type()[0];
                 elem_type_impl = TypeImplTable::Lookup(elem_type);
                 elem_size      = module.getDataLayout().getTypeAllocSize(gen.LlvmType(elem_type));
             }
@@ -91,7 +91,7 @@ namespace xcompiler {
 
             if (type->kind() == sema::Type::Kind::Parametric) {
                 auto* parametric_type = static_cast<sema::ParametricType*>(type);
-                elem_type      = parametric_type->params()[0];
+                elem_type      = parametric_type->params_type()[0];
                 elem_type_impl = TypeImplTable::Lookup(elem_type);
                 elem_size      = module.getDataLayout().getTypeAllocSize(gen.LlvmType(elem_type));
             }

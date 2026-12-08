@@ -1299,7 +1299,7 @@ namespace xcompiler {
         // range
         if      (node.data_->resolved_type_->Is("range")) {
             auto range_type     = (sema::ParametricType*)node.data_->resolved_type_->ReferenceUnwrap();
-            auto iter_type      = range_type->params()[0];
+            auto iter_type      = range_type->params_type()[0];
             auto iter_type_impl = TypeImplTable::Lookup(iter_type, node.loc_);
             auto left_val       = llvm_builder().CreateExtractValue(data, 0);
             auto right_val      = llvm_builder().CreateExtractValue(data, 1);
@@ -1373,7 +1373,7 @@ namespace xcompiler {
         // array
         else if (node.data_->resolved_type_->Is("array")) {
             auto array_type = (sema::ParametricType*)node.data_->resolved_type_->ReferenceUnwrap();
-            auto elem_type  = array_type->params()[0];
+            auto elem_type  = array_type->params_type()[0];
             Iterate(
                 llvm_builder().CreateExtractValue(data, 0),
                 llvm_builder().getInt64(0),
@@ -1385,7 +1385,7 @@ namespace xcompiler {
         // arrayview
         else if (node.data_->resolved_type_->Is("arrayview")) {
             auto view_type = (sema::ParametricType*)node.data_->resolved_type_->ReferenceUnwrap();
-            auto elem_type = view_type->params()[0];
+            auto elem_type = view_type->params_type()[0];
             auto arr_val   = llvm_builder().CreateLoad(LlvmType(sema::TypeTable::Lookup("array")), llvm_builder().CreateExtractValue(data, 0));
             Iterate(
                 llvm_builder().CreateExtractValue(arr_val, 0),
