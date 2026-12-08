@@ -73,48 +73,22 @@ namespace sema {
 
     // TypeTable
 
-    BasicType*      TypeTable::Set(const BasicType& type) {
-        auto [it, is_inserted] = table_.try_emplace(
-            type.name(),
-            std::make_unique<BasicType>(type.name(), type.params_cnt())
-        );
-        if (!is_inserted) {
-            throw LogErr(LogStage::Sema, std::format("redefinition of type '{}'", type.name()));
-        }
-        return (BasicType*)it->second.get();
+    BasicType*      TypeTable::BasicTypeSet(
+        std::string name,
+        std::initializer_list<std::string> params_binding_name,
+        std::optional<Loc> loc
+    ) {
+        return TypeSet<BasicType>(std::move(name), loc, params_binding_name);
     }
 
-    ParametricType* TypeTable::Set(const ParametricType& type) {
-        auto [it, is_inserted] = table_.try_emplace(
-            type.name(),
-            std::make_unique<ParametricType>(type.name(), type.basic(), type.params())
-        );
-        if (!is_inserted) {
-            throw LogErr(LogStage::Sema, std::format("redefinition of type '{}'", type.name()));
-        }
-        return (ParametricType*)it->second.get();
+    StructType*     TypeTable::StructTypeSet(std::string name, std::optional<Loc> loc) {
+        return TypeSet<StructType>(std::move(name), loc);
     }
 
-    ReferenceType*  TypeTable::Set(const ReferenceType& type) {
-        auto [it, is_inserted] = table_.try_emplace(
-            type.name(),
-            std::make_unique<ReferenceType>(type.name(), type.referred())
-        );
-        if (!is_inserted) {
-            throw LogErr(LogStage::Sema, std::format("redefinition of type '{}'", type.name()));
-        }
-        return (ReferenceType*)it->second.get();
+    EnumType*       TypeTable::EnumTypeSet(std::string name, std::optional<Loc> loc) {
+        return TypeSet<EnumType>(std::move(name), loc);
     }
 
-    Type*           TypeTable::Set(std::unique_ptr<Type> type) {
-        auto name = type->name();
-        auto [it, is_inserted] = table_.try_emplace(name, std::move(type));
-        if (!is_inserted) {
-            throw LogErr(LogStage::Sema, std::format("redefinition of type '{}'", name));
-        }
-        return it->second.get();
-    }
-    
     Type*           TypeTable::Lookup(std::string_view name, std::optional<Loc> loc) {
         auto type = LookupTry(name);
         if (!type) {
@@ -133,10 +107,10 @@ namespace sema {
         if (params.empty()) return Lookup(type->name(), loc);
 
         auto basic_type = (BasicType*)type;
-        if (basic_type->params_cnt() != params.size()) {
+        if (basic_type->params_binding().size() != params.size()) {
             throw LogErr(LogStage::Sema, std::format(
                 "type '{}' expects {} type parameters, got {}",
-                basic_type->name(), basic_type->params_cnt(), params.size()
+                basic_type->name(), basic_type->params_binding().size(), params.size()
             ), loc);
         }
         
@@ -202,7 +176,7 @@ namespace sema {
             auto* binding_type   = static_cast<BindingType*>(type);
             auto& params_binding = owner->params_binding();
             for (size_t i = 0; i < params_binding.size(); i++) {
-                if (params_binding[i] == binding_type) return params_replace[i];
+                if (params_binding[i].get() == binding_type) return params_replace[i];
             }
             return binding_type;
         }

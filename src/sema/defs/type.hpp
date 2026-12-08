@@ -83,24 +83,26 @@ namespace sema {
 
     class BasicType      : public Type {
     private:
-        size_t                    params_cnt_     = 0;     // number of parameters in parametric type
-        std::vector<BindingType*> params_binding_ = {};    // binding types
-        FnScope                   method_table_;
-        FnScope                   constructor_table_;
+        std::vector<std::unique_ptr<BindingType>> params_binding_ = {};    // type parameters, e.g. T of array[=T=]
+        FnScope method_table_;
+        FnScope constructor_table_;
 
     public:
-        BasicType(std::string name, size_t params_cnt = 0)
-        :   Type(name, Kind::Basic),
-            params_cnt_(params_cnt)
+        BasicType(std::string name, std::initializer_list<std::string> params_binding_name = {})
+        :   Type(name, Kind::Basic)
         {
+            for (auto& name : params_binding_name) {
+                params_binding_.emplace_back(std::make_unique<BindingType>(name));
+            }
+
             method_table_.OwnerSet(this);
             constructor_table_.ConstructorOwnerSet(this);
         }
 
-        size_t                     params_cnt()     const { return params_cnt_; }
-        std::vector<BindingType*>& params_binding()       { return params_binding_; }
-        FnScope&                   method_table()         { return method_table_; }
-        FnScope&                   constructor_table()    { return constructor_table_; }
+        std::vector<std::unique_ptr<BindingType>>&       params_binding()       { return params_binding_; }
+        const std::vector<std::unique_ptr<BindingType>>& params_binding() const { return params_binding_; }
+        FnScope& method_table()      { return method_table_; }
+        FnScope& constructor_table() { return constructor_table_; }
     
     public:
         Type* BasicTypeGet()    override { return this; }
@@ -223,13 +225,31 @@ namespace sema {
         static inline BasicType* arrayview_  = nullptr;
         static inline BasicType* range_      = nullptr;
 
+    private:
+        template <typename T, typename... Args>
+        static T* TypeSet(std::string name, std::optional<Loc> loc, Args&&... args) {
+            if (table_.contains(name)) {
+                throw LogErr(LogStage::Sema, std::format(
+                    "redefinition of type '{}'", name
+                ), loc);
+            }
+
+            auto  type     = std::make_unique<T>(name, std::forward<Args>(args)...);
+            auto* type_raw = type.get();
+            table_.emplace(std::move(name), std::move(type));
+            return type_raw;
+        }
+
     public:
         static void             Init();
 
-        static BasicType*       Set(const BasicType& type);
-        static ParametricType*  Set(const ParametricType& type);
-        static ReferenceType*   Set(const ReferenceType& type);
-        static Type*            Set(std::unique_ptr<Type> type);
+        static BasicType*       BasicTypeSet(
+            std::string name,
+            std::initializer_list<std::string> params_binding_name = {},
+            std::optional<Loc> loc = std::nullopt
+        );
+        static StructType*      StructTypeSet(std::string name, std::optional<Loc> loc = std::nullopt);
+        static EnumType*        EnumTypeSet(std::string name, std::optional<Loc> loc = std::nullopt);
 
         static Type*            Lookup(std::string_view name, std::optional<Loc> loc = std::nullopt);
         static Type*            LookupTry(std::string_view name);

@@ -11,24 +11,18 @@ namespace sema {
 
     void  TypeTable::Init() {
 
-        none_       = TypeTable::Set(BasicType("none"));
-        bool_       = TypeTable::Set(BasicType("bool"));
-        i32_        = TypeTable::Set(BasicType("i32"));
-        i64_        = TypeTable::Set(BasicType("i64"));
-        f32_        = TypeTable::Set(BasicType("f32"));
-        f64_        = TypeTable::Set(BasicType("f64"));
-        char_       = TypeTable::Set(BasicType("char"));
-        string_     = TypeTable::Set(BasicType("string"));
-        stringview_ = TypeTable::Set(BasicType("stringview"));
-        array_      = TypeTable::Set(BasicType("array", 1));
-        {
-            array_->params_binding().emplace_back(new BindingType("array.T"));
-        }
-        arrayview_  = TypeTable::Set(BasicType("arrayview", 1));
-        {
-            arrayview_->params_binding().emplace_back(new BindingType("arrayview.T"));
-        }
-        range_      = TypeTable::Set(BasicType("range", 1));
+        none_       = TypeTable::BasicTypeSet("none");
+        bool_       = TypeTable::BasicTypeSet("bool");
+        i32_        = TypeTable::BasicTypeSet("i32");
+        i64_        = TypeTable::BasicTypeSet("i64");
+        f32_        = TypeTable::BasicTypeSet("f32");
+        f64_        = TypeTable::BasicTypeSet("f64");
+        char_       = TypeTable::BasicTypeSet("char");
+        string_     = TypeTable::BasicTypeSet("string");
+        stringview_ = TypeTable::BasicTypeSet("stringview");
+        array_      = TypeTable::BasicTypeSet("array",     { "array.T" });
+        arrayview_  = TypeTable::BasicTypeSet("arrayview", { "arrayview.T" });
+        range_      = TypeTable::BasicTypeSet("range",     { "range.T" });
 
         // @make
         {
@@ -67,7 +61,7 @@ namespace sema {
             stringview_->method_table().Add("@cast",    FnOverload(string_, {}, std::nullopt, FnModifier::Cast));
             
             arrayview_->method_table().Add("@cast",     FnOverload(
-                ParametricTypeGet(array_, { arrayview_->params_binding()[0] }), {}, std::nullopt, FnModifier::Cast
+                ParametricTypeGet(array_, { arrayview_->params_binding()[0].get() }), {}, std::nullopt, FnModifier::Cast
             ));
 
             TypeTable::CastRecompute();
@@ -83,7 +77,7 @@ namespace sema {
             char_->method_table().Add("@copy",          FnOverload(char_));
             string_->method_table().Add("@copy",        FnOverload(string_));
             stringview_->method_table().Add("@copy",    FnOverload(stringview_));
-            array_->method_table().Add("@copy",         FnOverload(ParametricTypeGet(array_, { array_->params_binding()[0] })));
+            array_->method_table().Add("@copy",         FnOverload(ParametricTypeGet(array_, { array_->params_binding()[0].get() })));
             arrayview_->method_table().Add("@copy",     FnOverload(arrayview_));
             range_->method_table().Add("@copy",         FnOverload(range_));
         }
@@ -108,9 +102,9 @@ namespace sema {
             stringview_->method_table().Add("@assign",  FnOverload(none_, { char_ }));
             stringview_->method_table().Add("@assign",  FnOverload(none_, { stringview_ }));
             stringview_->method_table().Add("@assign",  FnOverload(none_, { string_ }));
-            arrayview_->method_table().Add("@assign",   FnOverload(none_, { ParametricTypeGet(array_,     { arrayview_->params_binding()[0] }) }));
-            arrayview_->method_table().Add("@assign",   FnOverload(none_, { ParametricTypeGet(arrayview_, { arrayview_->params_binding()[0] }) }));
-            arrayview_->method_table().Add("@assign",   FnOverload(none_, { arrayview_->params_binding()[0] }));
+            arrayview_->method_table().Add("@assign",   FnOverload(none_, { ParametricTypeGet(array_,     { arrayview_->params_binding()[0].get() }) }));
+            arrayview_->method_table().Add("@assign",   FnOverload(none_, { ParametricTypeGet(arrayview_, { arrayview_->params_binding()[0].get() }) }));
+            arrayview_->method_table().Add("@assign",   FnOverload(none_, { arrayview_->params_binding()[0].get() }));
         }
 
         // Other
@@ -242,7 +236,7 @@ namespace sema {
             
             // array
             {
-                auto T = array_->params_binding()[0];
+                auto T = array_->params_binding()[0].get();
 
                 array_->method_table().Add("@print",        FnOverload(none_));
                 array_->method_table().Add("@pick",         FnOverload(ReferenceTypeGet(T), { i64_ }));
@@ -261,7 +255,7 @@ namespace sema {
 
             // arrayview
             {
-                auto T = arrayview_->params_binding()[0];
+                auto T = arrayview_->params_binding()[0].get();
 
                 arrayview_->method_table().Add("@print",    FnOverload(none_));
                 arrayview_->method_table().Add("@pick",     FnOverload(ReferenceTypeGet(T), { i64_ }));

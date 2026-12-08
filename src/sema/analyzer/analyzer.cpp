@@ -52,21 +52,12 @@ namespace sema {
         path.Add(node.name_);
         auto path_print = path.Print();
 
-        if (TypeTable::LookupTry(path_print)) {
-            throw LogErr(LogStage::Sema, std::format(
-                "redefinition of type '{}'", path_print
-            ), node.loc_);
-        }
-
         // Type
-        auto type     = std::make_unique<StructType>(path_print);
-        auto type_raw = type.get();
+        auto* type_raw = TypeTable::StructTypeSet(path_print, node.loc_);
+        type_scope_.Declare(node.name_, type_raw);
         {
             type_raw->method_table().Add("@copy",    FnOverload(type_raw));
             type_raw->method_table().Add("@release", FnOverload(TypeTable::none_));
-
-            TypeTable::Set(std::move(type));
-            type_scope_.Declare(node.name_, type_raw);
         }
         node.resolved_type_ = type_raw;
     }
@@ -77,21 +68,12 @@ namespace sema {
         path.Add(node.name_);
         auto path_print = path.Print();
 
-        if (TypeTable::LookupTry(path_print)) {
-            throw LogErr(LogStage::Sema, std::format(
-                "redefinition of type '{}'", path_print
-            ), node.loc_);
-        }
-
         // Type
-        auto type     = std::make_unique<EnumType>(path_print);
-        auto type_raw = type.get();
+        auto* type_raw = TypeTable::EnumTypeSet(path_print, node.loc_);
+        type_scope_.Declare(node.name_, type_raw);
         {
             type_raw->method_table().Add("@copy",    FnOverload(type_raw));
             type_raw->method_table().Add("@release", FnOverload(TypeTable::none_));
-
-            TypeTable::Set(std::move(type));
-            type_scope_.Declare(node.name_, type_raw);
         }
         node.resolved_type_ = type_raw;
     }
