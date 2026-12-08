@@ -8,11 +8,13 @@
 #include <string_view>
 
 // Extension
-inline constexpr std::string_view XERO_EXT_SOURCE           = ".xe";
-inline constexpr std::string_view XERO_EXT_IR               = ".ll";
-inline constexpr std::string_view XERO_EXT_OBJ              = ".o";
-inline constexpr std::string_view XERO_EXT_EXECUTABLE       = ".exe";
+
+inline constexpr std::string_view Xero_Ext_Source           = ".xe";
+inline constexpr std::string_view Xero_Ext_IR               = ".ll";
+inline constexpr std::string_view Xero_Ext_Obj              = ".o";
+inline constexpr std::string_view Xero_Ext_Executable       = ".exe";
 
 // File
-inline constexpr std::string_view XERO_FILE_CONFIG_PROJECT  = "xero.project.toml";
-inline constexpr std::string_view XERO_FILE_CONFIG_PACKAGE  = "xero.package.toml";
+
+inline constexpr std::string_view Xero_File_Config_Project  = "xero.project.toml";
+inline constexpr std::string_view Xero_File_Config_Package  = "xero.package.toml";
