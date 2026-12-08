@@ -380,12 +380,9 @@ namespace xcompiler {
 
         // @make
 
-        impl->ConstructorAdd("@make",
-            [string_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
-                return llvm::Constant::getNullValue(gen.LlvmType(string_));
-            },
-            sema::FnOverload(string_)
-        );
+        impl->ConstructorAdd("@make", [string_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+            return llvm::Constant::getNullValue(gen.LlvmType(string_));
+        }, sema::FnOverload(string_));
 
         // @copy and @release
 
@@ -527,12 +524,9 @@ namespace xcompiler {
 
         // @make
 
-        impl->ConstructorAdd("@make",
-            [stringview_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
-                return llvm::Constant::getNullValue(gen.LlvmType(stringview_));
-            },
-            sema::FnOverload(stringview_)
-        );
+        impl->ConstructorAdd("@make", [stringview_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+            return llvm::Constant::getNullValue(gen.LlvmType(stringview_));
+        }, sema::FnOverload(stringview_));
 
         // @copy and @release
 

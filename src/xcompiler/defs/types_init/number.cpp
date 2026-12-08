@@ -60,12 +60,9 @@ namespace xcompiler {
 
         // @make
 
-        impl->ConstructorAdd("@make",
-            [i32_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
-                return llvm::Constant::getNullValue(gen.LlvmType(i32_));
-            },
-            sema::FnOverload(i32_)
-        );
+        impl->ConstructorAdd("@make", [i32_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+            return llvm::Constant::getNullValue(gen.LlvmType(i32_));
+        }, sema::FnOverload(i32_));
 
         // @copy and @release
 
@@ -155,12 +152,9 @@ namespace xcompiler {
 
         // @make
 
-        impl->ConstructorAdd("@make",
-            [i64_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
-                return llvm::Constant::getNullValue(gen.LlvmType(i64_));
-            },
-            sema::FnOverload(i64_)
-        );
+        impl->ConstructorAdd("@make", [i64_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+            return llvm::Constant::getNullValue(gen.LlvmType(i64_));
+        }, sema::FnOverload(i64_));
 
         // @copy and @release
 
@@ -250,12 +244,9 @@ namespace xcompiler {
 
         // @make
 
-        impl->ConstructorAdd("@make",
-            [f32_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
-                return llvm::Constant::getNullValue(gen.LlvmType(f32_));
-            },
-            sema::FnOverload(f32_)
-        );
+        impl->ConstructorAdd("@make", [f32_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+            return llvm::Constant::getNullValue(gen.LlvmType(f32_));
+        }, sema::FnOverload(f32_));
 
         // @copy and @release
 
@@ -348,12 +339,9 @@ namespace xcompiler {
 
         // make
 
-        impl->ConstructorAdd("@make",
-            [f64_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
-                return llvm::Constant::getNullValue(gen.LlvmType(f64_));
-            },
-            sema::FnOverload(f64_)
-        );
+        impl->ConstructorAdd("@make", [f64_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+            return llvm::Constant::getNullValue(gen.LlvmType(f64_));
+        }, sema::FnOverload(f64_));
 
         // @copy and @release
 

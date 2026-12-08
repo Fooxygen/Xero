@@ -23,7 +23,6 @@ namespace xcompiler {
         sema::Type* def_  = nullptr;
         std::string name_ = "";
 
-        // FnOverload: Registered in Sema Stage, Linked to the unique implementation
         std::unordered_map<const sema::FnOverload*, std::unique_ptr<FnImpl>> methods_;
 
     public:
@@ -34,19 +33,19 @@ namespace xcompiler {
         const std::string& name() const { return name_; }
 
     public:
-        void    MethodAdd(const std::string& name, NativeFnImpl::Impl impl, const sema::FnOverload& overload);
-        void    MethodAdd(const std::string& name, LangFnImpl::Impl   impl, const sema::FnOverload& overload);
+        void            MethodAdd(const std::string& name, NativeFnImpl::Impl impl, const sema::FnOverload& overload);
+        void            MethodAdd(const std::string& name, LangFnImpl::Impl   impl, const sema::FnOverload& overload);
         
-        FnImpl* MethodLookup(const sema::FnOverload* overload, std::optional<Loc> loc = std::nullopt);
-        FnImpl* MethodLookupTry(const sema::FnOverload* overload);
+        FnImpl*         MethodLookup(const sema::FnOverload* overload, std::optional<Loc> loc = std::nullopt);
+        FnImpl*         MethodLookupTry(const sema::FnOverload* overload);
     
-        llvm::Value* MethodCall(
+        llvm::Value*    MethodCall(
             IRGen& gen, const std::string& name, const std::vector<Arg>& args,
             std::optional<Loc> loc = std::nullopt
         );
 
-        void    ConstructorAdd(const std::string& name, NativeFnImpl::Impl impl, const sema::FnOverload& overload);
-        void    ConstructorAdd(const std::string& name, LangFnImpl::Impl   impl, const sema::FnOverload& overload);
+        void            ConstructorAdd(const std::string& name, NativeFnImpl::Impl impl, const sema::FnOverload& overload);
+        void            ConstructorAdd(const std::string& name, LangFnImpl::Impl   impl, const sema::FnOverload& overload);
     };
 
     class TypeImplTable {
@@ -69,30 +68,12 @@ namespace xcompiler {
         static void Init_range();
 
     public:
-        // Init
-
         static void Init_struct(sema::StructType* type);
         static void Init_enum(sema::EnumType* type);
         static void Init();
 
-        // Other
-
-        static TypeImpl*    Set(TypeImpl&& type_impl) {
-            auto def  = type_impl.def();
-            auto impl = table_.emplace(
-                def, std::make_unique<TypeImpl>(std::move(type_impl))
-            ).first->second.get();
-            return impl;
-        }
-        static TypeImpl*    Lookup(sema::Type* type, std::optional<Loc> loc = std::nullopt) {
-            auto it = table_.find(type->BasicTypeGet());
-            if (it == table_.end()) {
-                throw LogErr(LogStage::Xcompiler, std::format(
-                    "undefined implementation of type '{}'", type->name()
-                ), loc);
-            }
-            return it->second.get();
-        }
+        static TypeImpl*    Set(TypeImpl&& type_impl);
+        static TypeImpl*    Lookup(sema::Type* type, std::optional<Loc> loc = std::nullopt);
     
         static llvm::Value* Cast(
             IRGen& gen, llvm::Value* val,

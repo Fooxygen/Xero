@@ -63,18 +63,21 @@ namespace xcompiler {
     ) {
         auto method = sema::TypeTable::MethodLookup(args[0].type(), name, loc);
 
+        // Args
         std::vector<sema::Type*> args_type = {};
         for (size_t i = 1; i < args.size(); i++) {      // elem[0] is caller
             args_type.emplace_back(args[i].type());
         }
         
+        // Overload
         auto method_overload = method->OverloadLookup(args[0].type(), args_type, loc);
         auto method_impl     = MethodLookup(method_overload, loc);
 
+        // Call
         if (auto native = dynamic_cast<NativeFnImpl*>(method_impl)) {
             return native->impl()(gen, args);
         }
-        if (auto lang = dynamic_cast<LangFnImpl*>(method_impl)) {
+        if (auto lang   = dynamic_cast<LangFnImpl*>(method_impl)) {
             std::vector<llvm::Value*> vals = {};
             for (auto& arg : args) {
                 vals.emplace_back(arg.val());
@@ -89,19 +92,19 @@ namespace xcompiler {
     }
 
     void         TypeImpl::ConstructorAdd(const std::string& name, NativeFnImpl::Impl impl, const sema::FnOverload& overload) {
-        auto* basic  = (sema::BasicType*)def_;
-        auto* fn     = basic->constructor_table().Lookup(name);
-        auto* lookup = fn->OverloadLookup(overload);
+        auto* basic                = (sema::BasicType*)def_;
+        auto* constructor          = basic->constructor_table().Lookup(name);
+        auto* constructor_overload = constructor->OverloadLookup(overload);
 
-        FnImplTable::Add(name, lookup, std::make_unique<NativeFnImpl>(impl));
+        FnImplTable::Add(name, constructor_overload, std::make_unique<NativeFnImpl>(impl));
     }
 
     void         TypeImpl::ConstructorAdd(const std::string& name, LangFnImpl::Impl impl, const sema::FnOverload& overload) {
-        auto* basic  = (sema::BasicType*)def_;
-        auto* fn     = basic->constructor_table().Lookup(name);
-        auto* lookup = fn->OverloadLookup(overload);
+        auto* basic                = (sema::BasicType*)def_;
+        auto* constructor          = basic->constructor_table().Lookup(name);
+        auto* constructor_overload = constructor->OverloadLookup(overload);
 
-        FnImplTable::Add(name, lookup, std::make_unique<LangFnImpl>(impl));
+        FnImplTable::Add(name, constructor_overload, std::make_unique<LangFnImpl>(impl));
     }
 
 
@@ -121,6 +124,24 @@ namespace xcompiler {
         Init_range();
     }
 
+    TypeImpl*    TypeImplTable::Set(TypeImpl&& type_impl) {
+        auto def  = type_impl.def();
+        auto impl = table_.emplace(
+            def, std::make_unique<TypeImpl>(std::move(type_impl))
+        ).first->second.get();
+        return impl;
+    }
+    
+    TypeImpl*    TypeImplTable::Lookup(sema::Type* type, std::optional<Loc> loc) {
+        auto it = table_.find(type->BasicTypeGet());
+        if (it == table_.end()) {
+            throw LogErr(LogStage::Xcompiler, std::format(
+                "undefined implementation of type '{}'", type->name()
+            ), loc);
+        }
+        return it->second.get();
+    }
+
     llvm::Value* TypeImplTable::Cast(
         IRGen& gen, llvm::Value* val,
         sema::Type* from, sema::Type* to,
@@ -128,7 +149,7 @@ namespace xcompiler {
     ) {
         if (from == to) return val;
 
-        // Fail to cast parameterizable basic type to parametric type
+        // Fail to cast parameterizable Basic Type to Parametric Type
         // Return val
         // e.g. array -> array[=i32=]
         if (from->kind() == sema::Type::Kind::Basic &&
@@ -138,7 +159,7 @@ namespace xcompiler {
             return val;
         }
 
-        auto from_basic = (sema::BasicType*)from->BasicTypeGet();
+        auto  from_basic = (sema::BasicType*)from->BasicTypeGet();
         const sema::FnOverload* method_overload = nullptr;
 
         if (from->kind() == sema::Type::Kind::Parametric) {

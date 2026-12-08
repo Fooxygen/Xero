@@ -22,12 +22,9 @@ namespace xcompiler {
 
         // @make
 
-        impl->ConstructorAdd("@make",
-            [char_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
-                return llvm::Constant::getNullValue(gen.LlvmType(char_));
-            },
-            sema::FnOverload(char_)
-        );
+        impl->ConstructorAdd("@make", [char_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+            return llvm::Constant::getNullValue(gen.LlvmType(char_));
+        }, sema::FnOverload(char_));
 
         // @copy and @release
 

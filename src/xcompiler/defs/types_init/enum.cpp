@@ -49,12 +49,12 @@ namespace xcompiler {
         // Other
 
         impl->MethodAdd("@print",   [](IRGen& gen, ARGS& args) -> llvm::Value* {
-            auto& builder    = gen.llvm_builder();
+            auto& builder       = gen.llvm_builder();
 
             auto* enum_type     = (sema::EnumType*)args[0].type()->ReferenceUnwrap();
             auto& enum_variants = enum_type->variants();
-            auto* ptr_type   = llvm::PointerType::get(gen.llvm_context(), 0);
-            auto* table_type = llvm::ArrayType::get(ptr_type, enum_variants.size());
+            auto* ptr_type      = llvm::PointerType::get(gen.llvm_context(), 0);
+            auto* table_type    = llvm::ArrayType::get(ptr_type, enum_variants.size());
 
             std::string table_name = ".enum.names." + enum_type->name();
             auto* table = gen.llvm_module()->getNamedGlobal(table_name);
