@@ -20,6 +20,9 @@ namespace xcompiler {
     llvm::Function* LibC_realloc(IRGen& gen);
     llvm::Function* LibC_free(IRGen& gen);
     llvm::Function* LibC_memmove(IRGen& gen);
+    llvm::Function* LibC_read(IRGen& gen);
+    llvm::Function* LibC_write(IRGen& gen);
+    llvm::Function* LibC_exit(IRGen& gen);
 
     // Built-in Function
 

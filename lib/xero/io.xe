@@ -1,0 +1,210 @@
+
+#   Xero
+#   Copyright (c) 2026 Fooxygen.
+#   Licensed under the MIT License.
+
+use xero::ascii;
+
+# Error
+
+enum error {
+    none;
+    eof;
+    invalid;
+    full;
+    failed;
+}
+
+# Endpoint
+
+struct handle {
+    source: i32;
+}
+
+fn stdin()  -> handle { return handle { 0 }; }
+fn stdout() -> handle { return handle { 1 }; }
+fn stderr() -> handle { return handle { 2 }; }
+
+# Reader
+
+struct reader {
+    source:    handle;
+    buf:       mem;
+    buf_begin: i64;
+    buf_end:   i64;
+    is_eof:    bool;
+    err:       error;
+
+    fn @make(source: handle) -> reader {
+        return reader { source, mem(65536), 0, 0, false, error::none };
+    }
+    fn @make(source: handle, cap: i64) -> reader {
+        return reader { source, mem(cap), 0, 0, false, error::none };
+    }
+
+    # Status
+
+    fn cursor() -> memview {
+        return self.buf.slice(self.buf_begin, self.buf_end);
+    }
+
+    # Process
+
+    fn fill() -> i64 {
+        if (self.is_eof) return 0;
+
+        # Compact unconsumed data
+        if (self.buf_begin > 0) {
+            view: memview = self.buf.view();
+            len:  i64     = self.buf_end - self.buf_begin;
+
+            for (i in 0..len) {
+                view[i] = view[self.buf_begin + i];
+            }
+            self.buf_begin = 0;
+            self.buf_end   = len;
+        }
+
+        # Full
+        if (self.buf_end == self.buf.cap()) {
+            self.err = error::full;
+            return 0;
+        }
+
+        # Fill
+        fill_space: memview = self.buf.slice(self.buf_end, self.buf.cap());
+        fill_cnt:   i64     = __read(self.source.source, fill_space);
+
+        if (fill_cnt <  0) {
+            self.err = error::failed;
+            return 0;
+        }
+        if (fill_cnt == 0) {
+            self.is_eof = true;
+            self.err = error::eof;
+            return 0;
+        }
+
+        self.buf_end += fill_cnt;
+        return fill_cnt;
+    }
+
+    fn consume(n: i64) {
+        self.buf_begin += n;
+    }
+
+    fn peek() -> byte {
+        while (self.buf_begin == self.buf_end) {
+            if (self.fill() == 0) return byte(0);
+        }
+        return self.buf.view()[self.buf_begin];
+    }
+
+    fn space_skip() {
+        while (true) {
+            b: byte = self.peek();
+            if (self.buf_begin == self.buf_end) return;
+            if (!ascii::is_space(char(b))) return;
+            self.buf_begin += 1;
+        }
+    }
+
+    # Read
+
+    fn read_byte() -> byte {
+        b: byte = self.peek();
+        if (self.buf_begin < self.buf_end) {
+            self.buf_begin += 1;
+        }
+        return b;
+    }
+
+    fn read_i64() -> i64 {
+        self.space_skip();
+        if (self.buf_begin == self.buf_end) {
+            if (self.err == error::none) self.err = error::eof;
+            return 0;
+        }
+
+        # Negative Symbol
+        is_neg: bool = false;
+        if (self.peek() == byte('-')) {
+            is_neg = true;
+            self.buf_begin += 1;
+        }
+
+        # Digit
+        result: i64 = 0;
+        has_digit: bool = false;
+        while (true) {
+            b: byte = self.peek();
+            if (self.buf_begin == self.buf_end) break;
+            if (ascii::is_space(char(b))) break;
+
+            d: i64 = i64(b) - 48;
+            if (d < 0 || d > 9) {
+                self.err = error::invalid;
+                return 0;
+            }
+
+            result = result * 10 + d;
+            has_digit = true;
+            self.buf_begin += 1;
+        }
+        if (!has_digit) {
+            self.err = error::invalid;
+            return 0;
+        }
+
+        # Result
+        if (is_neg) return -result;
+        return result;
+    }
+
+    fn read_token() -> string {
+        self.space_skip();
+        if (self.buf_begin == self.buf_end) {
+            if (self.err == error::none) self.err = error::eof;
+            return "";
+        }
+
+        token: string = "";
+        while (true) {
+            b: byte = self.peek();
+            if (self.buf_begin == self.buf_end) break;
+            if (ascii::is_space(char(b))) break;
+
+            token = token + string(char(b));
+            self.buf_begin += 1;
+        }
+
+        return token;
+    }
+}
+
+# Writer
+
+struct writer {
+    sink: handle;
+    err:  error;
+
+    fn @make(sink: handle) -> writer {
+        return writer { sink, error::none };
+    }
+
+    # Process
+
+    fn write(v: memview) -> i64 {
+        write_cnt: i64 = __write(self.sink.source, v);
+        if (write_cnt < 0) self.err = error::failed;
+        return write_cnt;
+    }
+
+    # Write
+
+    fn write_byte(b: byte) -> i64 {
+        m: mem = mem(1);
+        m[0] = b;
+        return self.write(m.view());
+    }
+}

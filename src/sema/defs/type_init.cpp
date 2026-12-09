@@ -50,6 +50,7 @@ namespace sema {
             byte_->method_table().Add(type_protocol::Cast,          FnOverload(i64_,    {}, std::nullopt, FnModifier::Cast));
             byte_->method_table().Add(type_protocol::Cast,          FnOverload(f32_,    {}, std::nullopt, FnModifier::Cast));
             byte_->method_table().Add(type_protocol::Cast,          FnOverload(f64_,    {}, std::nullopt, FnModifier::Cast));
+            byte_->method_table().Add(type_protocol::Cast,          FnOverload(char_,   {}, std::nullopt, FnModifier::CastLossy));
 
             i32_->method_table().Add(type_protocol::Cast,           FnOverload(byte_,   {}, std::nullopt, FnModifier::CastLossy));
             i32_->method_table().Add(type_protocol::Cast,           FnOverload(i64_,    {}, std::nullopt, FnModifier::Cast));
@@ -71,6 +72,7 @@ namespace sema {
             f64_->method_table().Add(type_protocol::Cast,           FnOverload(i32_,    {}, std::nullopt, FnModifier::CastLossy));
             f64_->method_table().Add(type_protocol::Cast,           FnOverload(i64_,    {}, std::nullopt, FnModifier::CastLossy));
             
+            char_->method_table().Add(type_protocol::Cast,          FnOverload(byte_,   {}, std::nullopt, FnModifier::CastLossy));
             char_->method_table().Add(type_protocol::Cast,          FnOverload(string_, {}, std::nullopt, FnModifier::Cast));
             
             stringview_->method_table().Add(type_protocol::Cast,    FnOverload(string_, {}, std::nullopt, FnModifier::Cast));
@@ -313,16 +315,20 @@ namespace sema {
 
             // mem
             {
-                mem_->method_table().Add("alloc",   FnOverload(none_, { i64_ }));
-                mem_->method_table().Add("cap",     FnOverload(i64_));
-                mem_->method_table().Add("view",    FnOverload(memview_));
-                mem_->method_table().Add("slice",   FnOverload(memview_, { i64_, i64_ }));
+                mem_->method_table().Add(type_protocol::Pick,   FnOverload(ReferenceTypeGet(byte_), { i64_ }));
+                
+                mem_->method_table().Add("alloc",               FnOverload(none_, { i64_ }));
+                mem_->method_table().Add("cap",                 FnOverload(i64_));
+                mem_->method_table().Add("view",                FnOverload(memview_));
+                mem_->method_table().Add("slice",               FnOverload(memview_, { i64_, i64_ }));
             }
 
             // memview
             {
-                memview_->method_table().Add("len",     FnOverload(i64_));
-                memview_->method_table().Add("slice",   FnOverload(memview_, { i64_, i64_ }));
+                memview_->method_table().Add(type_protocol::Pick,   FnOverload(ReferenceTypeGet(byte_), { i64_ }));
+
+                memview_->method_table().Add("len",                 FnOverload(i64_));
+                memview_->method_table().Add("slice",               FnOverload(memview_, { i64_, i64_ }));
             }
         }
     }

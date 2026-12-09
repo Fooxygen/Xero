@@ -1,0 +1,9 @@
+
+use xero::io;
+
+fn main() {
+    r: io::reader = io::reader(io::stdin(), 8);
+    a: i64 = r.read_i64();
+    b: i64 = r.read_i64();
+    println(a + b);
+}

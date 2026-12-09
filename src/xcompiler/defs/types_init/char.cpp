@@ -16,6 +16,7 @@ namespace xcompiler {
 
         auto* const none_   = sema::TypeTable::none_;
         auto* const bool_   = sema::TypeTable::bool_;
+        auto* const byte_   = sema::TypeTable::byte_;
         auto* const char_   = sema::TypeTable::char_;
         auto* const string_ = sema::TypeTable::string_;
 
@@ -49,6 +50,11 @@ namespace xcompiler {
                 gen.LlvmType(string_), { data, builder.getInt64(1) }
             );
         }, sema::FnOverload(string_, {}, std::nullopt, sema::FnModifier::Cast));
+        impl->MethodAdd(sema::type_protocol::Cast,      [byte_](IRGen& gen, ARGS& args) -> llvm::Value* {
+            return gen.llvm_builder().CreateTrunc(
+                gen.ArgValGet(args[0]), gen.llvm_builder().getInt8Ty()
+            );
+        }, sema::FnOverload(byte_, {}, std::nullopt, sema::FnModifier::CastLossy));
 
         // Other
 

@@ -51,14 +51,21 @@ def run_animated(
     total: int,
     action: str,
     case_name: str,
+    stdin_text: str | None = None,
 ) -> tuple[int, str, str]:
     process = subprocess.Popen(
         command,
+        stdin=subprocess.PIPE if stdin_text is not None else subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
         encoding="utf-8",
     )
+
+    if stdin_text is not None:
+        process.stdin.write(stdin_text)
+        process.stdin.flush()
+        process.stdin.close()
 
     while process.poll() is None:
         draw(completed, total, action, case_name)
@@ -119,6 +126,8 @@ for number, case_directory in enumerate(case_directories, start=1):
     case_name    = case_directory.name
     completed    = number - 1
     golden_lines = (case_directory / "main.golden").read_text(encoding="utf-8").splitlines()
+    stdin_path   = case_directory / "main.stdin"
+    stdin_text   = stdin_path.read_text(encoding="utf-8") if stdin_path.exists() else None
 
     # Compile
     returncode, _, stderr = run_animated(
@@ -134,7 +143,7 @@ for number, case_directory in enumerate(case_directories, start=1):
         executable = case_directory / "build" / "debug" / "test.exe"
         returncode, stdout, stderr = run_animated(
             [executable],
-            completed, total, "running", case_name,
+            completed, total, "running", case_name, stdin_text,
         )
 
         if returncode != 0:

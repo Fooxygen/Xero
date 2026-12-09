@@ -101,6 +101,13 @@ namespace xcompiler {
             );
             return nullptr;
         }, sema::FnOverload(none_, { i64_ }));
+        impl->MethodAdd(sema::type_protocol::Pick,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
+            auto& builder = gen.llvm_builder();
+            auto  mem     = MemLoad(gen, args[0]);
+            return builder.CreateInBoundsGEP(
+                builder.getInt8Ty(), mem.data, { gen.ArgValGet(args[1]) }
+            );
+        }, sema::FnOverload(sema::TypeTable::ReferenceTypeGet(sema::TypeTable::byte_), { i64_ }));
         impl->MethodAdd("cap",                          [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return MemLoad(gen, args[0]).len;
         }, sema::FnOverload(i64_));
@@ -144,6 +151,13 @@ namespace xcompiler {
 
         // Methods
 
+        impl->MethodAdd(sema::type_protocol::Pick,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
+            auto& builder = gen.llvm_builder();
+            auto  view    = MemLoad(gen, args[0]);
+            return builder.CreateInBoundsGEP(
+                builder.getInt8Ty(), view.data, { gen.ArgValGet(args[1]) }
+            );
+        }, sema::FnOverload(sema::TypeTable::ReferenceTypeGet(sema::TypeTable::byte_), { i64_ }));
         impl->MethodAdd("len",                          [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return MemLoad(gen, args[0]).len;
         }, sema::FnOverload(i64_));

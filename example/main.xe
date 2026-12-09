@@ -1,15 +1,38 @@
 
+#   Tiny Calculator
+#   reads "<number> <operator> <number>" from stdin.
+
+use xero::io;
+
 fn main() {
-    m: mem;
-    m.alloc(16);
-    println(m.cap());
+    r: io::reader = io::reader(io::stdin());
 
-    n: mem = mem(64);
-    println(n.cap());
+    a:  i64    = r.read_i64();
+    op: string = r.read_token();
+    b:  i64    = r.read_i64();
 
-    mview: memview = m.view();
-    println(mview.len());
+    if (r.err != io::error::none) {
+        println("input error");
+        return;
+    }
 
-    nview: memview = n.slice(16, 48);
-    println(nview.len());
+    result: i64 = 0;
+    if (op == "+") {
+        result = a + b;
+    }
+    elif (op == "-") {
+        result = a - b;
+    }
+    elif (op == "*") {
+        result = a * b;
+    }
+    elif (op == "/") {
+        result = a / b;
+    }
+    else {
+        println("unknown operator:", op);
+        return;
+    }
+
+    println(a, op, b, "=", result);
 }

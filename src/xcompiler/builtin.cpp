@@ -76,6 +76,51 @@ namespace xcompiler {
         ));
     }
 
+    llvm::Function* LibC_read(IRGen& gen) {
+        auto context = &gen.llvm_module()->getContext();
+#ifdef _WIN32
+        auto name = "_read";
+#else
+        auto name = "read";
+#endif
+        return LibCLookup(gen, name, llvm::FunctionType::get(
+            llvm::Type::getInt32Ty(*context),
+            {
+                llvm::Type::getInt32Ty(*context),           // fd
+                llvm::PointerType::getUnqual(*context),     // dst
+                llvm::Type::getInt64Ty(*context)            // size
+            },
+            false
+        ));
+    }
+
+    llvm::Function* LibC_write(IRGen& gen) {
+        auto context = &gen.llvm_module()->getContext();
+#ifdef _WIN32
+        auto name = "_write";
+#else
+        auto name = "write";
+#endif
+        return LibCLookup(gen, name, llvm::FunctionType::get(
+            llvm::Type::getInt32Ty(*context),
+            {
+                llvm::Type::getInt32Ty(*context),           // fd
+                llvm::PointerType::getUnqual(*context),     // src
+                llvm::Type::getInt64Ty(*context)            // size
+            },
+            false
+        ));
+    }
+
+    llvm::Function* LibC_exit(IRGen& gen) {
+        auto context = &gen.llvm_module()->getContext();
+        return LibCLookup(gen, "exit", llvm::FunctionType::get(
+            llvm::Type::getVoidTy(*context),
+            { llvm::Type::getInt32Ty(*context) },
+            false
+        ));
+    }
+
     // Built-in Function
 
     void BuiltinFnRegister(sema::FnScope& fn_scope) {
@@ -86,7 +131,7 @@ namespace xcompiler {
             FnImplTable::Add(overload.name(), lookup, std::make_unique<NativeFnImpl>(impl));
         };
 
-        // print and println
+        // Print
         {
             auto Impl_print_one = [](IRGen& gen, const Arg& arg) {
                 auto caller          = gen.ArgRefMake(arg.val(), arg.type());  // x -> &x, &x -> &x
@@ -133,6 +178,44 @@ namespace xcompiler {
 
             Register(sema::FnOverload(none_, {}, nullptr, {}, "print"),   Impl_print);
             Register(sema::FnOverload(none_, {}, nullptr, {}, "println"), Impl_println);
+        }
+
+        // IO
+        {
+            auto* const i32_     = sema::TypeTable::i32_;
+            auto* const i64_     = sema::TypeTable::i64_;
+            auto* const memview_ = sema::TypeTable::memview_;
+
+            auto Impl_read  = [](IRGen& gen, const std::vector<Arg>& args) -> llvm::Value* {
+                auto& builder = gen.llvm_builder();
+                auto  view    = gen.ArgValGet(args[1]);
+                auto  data    = builder.CreateExtractValue(view, 0);
+                auto  len     = builder.CreateExtractValue(view, 1);
+                auto  n       = builder.CreateCall(LibC_read(gen), {
+                    gen.ArgValGet(args[0]), data, len
+                });
+                return builder.CreateSExt(n, builder.getInt64Ty());
+            };
+            auto Impl_write = [](IRGen& gen, const std::vector<Arg>& args) -> llvm::Value* {
+                auto& builder = gen.llvm_builder();
+                auto  view    = gen.ArgValGet(args[1]);
+                auto  data    = builder.CreateExtractValue(view, 0);
+                auto  len     = builder.CreateExtractValue(view, 1);
+                auto  n       = builder.CreateCall(LibC_write(gen), {
+                    gen.ArgValGet(args[0]), data, len
+                });
+                return builder.CreateSExt(n, builder.getInt64Ty());
+            };
+            auto Impl_exit  = [](IRGen& gen, const std::vector<Arg>& args) -> llvm::Value* {
+                gen.llvm_builder().CreateCall(LibC_exit(gen), {
+                    gen.ArgValGet(args[0])
+                });
+                return nullptr;
+            };
+
+            Register(sema::FnOverload(i64_,  { i32_, memview_ }, std::nullopt, {}, "__read"),  Impl_read);
+            Register(sema::FnOverload(i64_,  { i32_, memview_ }, std::nullopt, {}, "__write"), Impl_write);
+            Register(sema::FnOverload(none_, { i32_ },           std::nullopt, {}, "__exit"),  Impl_exit);
         }
 
         // Math

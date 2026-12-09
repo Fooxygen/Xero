@@ -10,14 +10,21 @@ namespace sema {
     // Built-in Function
 
     void Analyzer::BuiltinFnRegister() {
-        auto* const none_ = TypeTable::none_;
-        auto* const f32_  = TypeTable::f32_;
-        auto* const f64_  = TypeTable::f64_;
+        auto* const none_    = TypeTable::none_;
+        auto* const i32_     = TypeTable::i32_;
+        auto* const i64_     = TypeTable::i64_;
+        auto* const f32_     = TypeTable::f32_;
+        auto* const f64_     = TypeTable::f64_;
+        auto* const memview_ = TypeTable::memview_;
 
         // IO
         {
             fn_scope_.Add("print",   FnOverload(none_, {}, nullptr));
             fn_scope_.Add("println", FnOverload(none_, {}, nullptr));
+
+            fn_scope_.Add("__read",  FnOverload(i64_,  { i32_, memview_ }));
+            fn_scope_.Add("__write", FnOverload(i64_,  { i32_, memview_ }));
+            fn_scope_.Add("__exit",  FnOverload(none_, { i32_ }));
         }
 
         // Math

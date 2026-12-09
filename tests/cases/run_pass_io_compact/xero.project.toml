@@ -1,0 +1,9 @@
+name     = "test"
+profile  = "debug"
+packages = ["../../../lib/xero"]
+modules  = ["main.xe"]
+
+[profiles.debug]
+
+[build]
+emit_ir = false

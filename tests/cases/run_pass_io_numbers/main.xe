@@ -1,0 +1,15 @@
+
+use xero::io;
+
+fn main() {
+    r: io::reader = io::reader(io::stdin());
+
+    n: i64 = r.read_i64();
+
+    sum: i64 = 0;
+    for (i in 0..n) {
+        sum += r.read_i64();
+    }
+
+    println(sum);
+}
