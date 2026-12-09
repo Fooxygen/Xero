@@ -3,6 +3,7 @@
 //  Copyright (c) 2026 Fooxygen.
 //  Licensed under the MIT License.
 
+#include "sema/defs/const.hpp"
 #include "llvm/ADT/APSInt.h"
 
 #include "xcompiler/defs/fn.hpp"
@@ -128,7 +129,7 @@ namespace xcompiler {
             {
                 auto& scope = state_.release_var_scopes_[depth - 1];
                 for (auto scope_it = scope.rbegin(); scope_it != scope.rend(); ++scope_it) {
-                    TypeImplTable::Lookup(scope_it->type)->MethodCall(*this, "@release", {
+                    TypeImplTable::Lookup(scope_it->type)->MethodCall(*this, sema::type_protocol::Release, {
                         Arg(scope_it->slot, sema::TypeTable::ReferenceTypeGet(scope_it->type))
                     });
                 }
@@ -138,7 +139,7 @@ namespace xcompiler {
             {
                 auto& scope = state_.release_val_scopes_[depth - 1];
                 for (auto scope_it = scope.rbegin(); scope_it != scope.rend(); ++scope_it) {
-                    TypeImplTable::Lookup(scope_it->type)->MethodCall(*this, "@release", {
+                    TypeImplTable::Lookup(scope_it->type)->MethodCall(*this, sema::type_protocol::Release, {
                         Arg(scope_it->slot, sema::TypeTable::ReferenceTypeGet(scope_it->type))
                     });
                 }
@@ -519,14 +520,14 @@ namespace xcompiler {
                 return ModuleConstantValueGet(idexpr->module_const_decl_);
             }
 
-            return TypeImplTable::Lookup(type)->MethodCall(*this, "@copy", {
+            return TypeImplTable::Lookup(type)->MethodCall(*this, sema::type_protocol::Copy, {
                 Arg(IdAddrGet(*idexpr), sema::TypeTable::ReferenceTypeGet(type))
             });
         }
 
         // = s[0], Address
         if (node.resolved_type_->kind() == sema::Type::Kind::Reference) {
-            return TypeImplTable::Lookup(type)->MethodCall(*this, "@copy", {
+            return TypeImplTable::Lookup(type)->MethodCall(*this, sema::type_protocol::Copy, {
                 Arg(Process(node), sema::TypeTable::ReferenceTypeGet(type))
             });
         }
@@ -534,7 +535,7 @@ namespace xcompiler {
         // = 1 + 2, Value
         // The value is owned by its producer, so borrow its address for copy
         auto addr = ValBorrow(ExprValGet(node), type);
-        return TypeImplTable::Lookup(type)->MethodCall(*this, "@copy", {
+        return TypeImplTable::Lookup(type)->MethodCall(*this, sema::type_protocol::Copy, {
             Arg(addr, sema::TypeTable::ReferenceTypeGet(type))
         });
     }

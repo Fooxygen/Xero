@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "common/utils/format.hpp"
+#include "sema/defs/const.hpp"
 #include "sema/defs/fn.hpp"
 #include "sema/defs/type.hpp"
 
@@ -210,7 +211,7 @@ namespace sema {
         return type;
     }
 
-    Fn*             TypeTable::MethodLookup(Type* type, const std::string& name, std::optional<Loc> loc) {
+    Fn*             TypeTable::MethodLookup(Type* type, std::string_view name, std::optional<Loc> loc) {
         auto method = MethodLookupTry(type, name);
         if (!method) {
             throw LogErr(LogStage::Sema, std::format(
@@ -220,7 +221,7 @@ namespace sema {
         return method;
     }
 
-    Fn*             TypeTable::MethodLookupTry(Type* type, const std::string& name) {
+    Fn*             TypeTable::MethodLookupTry(Type* type, std::string_view name) {
         auto type_unwrap = type->ReferenceUnwrap();
         if (type_unwrap->kind() == Type::Kind::Parametric) {
             auto* parametric_type = static_cast<ParametricType*>(type_unwrap);
@@ -236,7 +237,7 @@ namespace sema {
         auto* type_unwrap = type->ReferenceUnwrap();
         auto* type_basic = (BasicType*)type_unwrap->BasicTypeGet();
 
-        if (auto* fn = type_basic->constructor_table().LookupTry("@make")) {
+        if (auto* fn = type_basic->constructor_table().LookupTry(type_protocol::Make)) {
             auto overload = fn->OverloadLookupTry(args_type);
             if (overload) {
                 if (!*overload) {

@@ -5,6 +5,7 @@
 
 #include <optional>
 
+#include "sema/defs/const.hpp"
 #include "llvm/IR/Function.h"
 #include "llvm/IR/Intrinsics.h"
 
@@ -90,7 +91,7 @@ namespace xcompiler {
             auto Impl_print_one = [](IRGen& gen, const Arg& arg) {
                 auto caller          = gen.ArgRefMake(arg.val(), arg.type());  // x -> &x, &x -> &x
                 auto type            = arg.type();
-                auto method          = ((sema::BasicType*)type->BasicTypeGet())->method_table().Lookup("@print");
+                auto method          = ((sema::BasicType*)type->BasicTypeGet())->method_table().Lookup(sema::type_protocol::Print);
                 auto method_overload = method->OverloadLookup(caller.type(), {});
                 auto method_impl     = TypeImplTable::Lookup(type)->MethodLookup(method_overload);
 

@@ -3,6 +3,7 @@
 //  Copyright (c) 2026 Fooxygen.
 //  Licensed under the MIT License.
 
+#include "sema/defs/const.hpp"
 #include "sema/defs/type.hpp"
 
 namespace sema {
@@ -25,41 +26,41 @@ namespace sema {
 
         // @make
         {
-            bool_->constructor_table().Add("@make",         FnOverload(bool_));
-            i32_->constructor_table().Add("@make",          FnOverload(i32_));
-            i64_->constructor_table().Add("@make",          FnOverload(i64_));
-            f32_->constructor_table().Add("@make",          FnOverload(f32_));
-            f64_->constructor_table().Add("@make",          FnOverload(f64_));
-            char_->constructor_table().Add("@make",         FnOverload(char_));
-            string_->constructor_table().Add("@make",       FnOverload(string_));
-            stringview_->constructor_table().Add("@make",   FnOverload(stringview_));
-            array_->constructor_table().Add("@make",        FnOverload(array_));
-            arrayview_->constructor_table().Add("@make",    FnOverload(arrayview_));
+            bool_->constructor_table().Add(type_protocol::Make,         FnOverload(bool_));
+            i32_->constructor_table().Add(type_protocol::Make,          FnOverload(i32_));
+            i64_->constructor_table().Add(type_protocol::Make,          FnOverload(i64_));
+            f32_->constructor_table().Add(type_protocol::Make,          FnOverload(f32_));
+            f64_->constructor_table().Add(type_protocol::Make,          FnOverload(f64_));
+            char_->constructor_table().Add(type_protocol::Make,         FnOverload(char_));
+            string_->constructor_table().Add(type_protocol::Make,       FnOverload(string_));
+            stringview_->constructor_table().Add(type_protocol::Make,   FnOverload(stringview_));
+            array_->constructor_table().Add(type_protocol::Make,        FnOverload(array_));
+            arrayview_->constructor_table().Add(type_protocol::Make,    FnOverload(arrayview_));
         }
 
         // @cast
         {
-            i32_->method_table().Add("@cast",           FnOverload(i64_, {}, std::nullopt, FnModifier::Cast));
-            i32_->method_table().Add("@cast",           FnOverload(f32_, {}, std::nullopt, FnModifier::CastLossy));
-            i32_->method_table().Add("@cast",           FnOverload(f64_, {}, std::nullopt, FnModifier::Cast));
+            i32_->method_table().Add(type_protocol::Cast,           FnOverload(i64_, {}, std::nullopt, FnModifier::Cast));
+            i32_->method_table().Add(type_protocol::Cast,           FnOverload(f32_, {}, std::nullopt, FnModifier::CastLossy));
+            i32_->method_table().Add(type_protocol::Cast,           FnOverload(f64_, {}, std::nullopt, FnModifier::Cast));
             
-            i64_->method_table().Add("@cast",           FnOverload(i32_, {}, std::nullopt, FnModifier::CastLossy));
-            i64_->method_table().Add("@cast",           FnOverload(f32_, {}, std::nullopt, FnModifier::CastLossy));
-            i64_->method_table().Add("@cast",           FnOverload(f64_, {}, std::nullopt, FnModifier::CastLossy));
+            i64_->method_table().Add(type_protocol::Cast,           FnOverload(i32_, {}, std::nullopt, FnModifier::CastLossy));
+            i64_->method_table().Add(type_protocol::Cast,           FnOverload(f32_, {}, std::nullopt, FnModifier::CastLossy));
+            i64_->method_table().Add(type_protocol::Cast,           FnOverload(f64_, {}, std::nullopt, FnModifier::CastLossy));
             
-            f32_->method_table().Add("@cast",           FnOverload(i32_, {}, std::nullopt, FnModifier::CastLossy));
-            f32_->method_table().Add("@cast",           FnOverload(i64_, {}, std::nullopt, FnModifier::CastLossy));
-            f32_->method_table().Add("@cast",           FnOverload(f64_, {}, std::nullopt, FnModifier::Cast));
+            f32_->method_table().Add(type_protocol::Cast,           FnOverload(i32_, {}, std::nullopt, FnModifier::CastLossy));
+            f32_->method_table().Add(type_protocol::Cast,           FnOverload(i64_, {}, std::nullopt, FnModifier::CastLossy));
+            f32_->method_table().Add(type_protocol::Cast,           FnOverload(f64_, {}, std::nullopt, FnModifier::Cast));
             
-            f64_->method_table().Add("@cast",           FnOverload(f32_, {}, std::nullopt, FnModifier::CastLossy));
-            f64_->method_table().Add("@cast",           FnOverload(i32_, {}, std::nullopt, FnModifier::CastLossy));
-            f64_->method_table().Add("@cast",           FnOverload(i64_, {}, std::nullopt, FnModifier::CastLossy));
+            f64_->method_table().Add(type_protocol::Cast,           FnOverload(f32_, {}, std::nullopt, FnModifier::CastLossy));
+            f64_->method_table().Add(type_protocol::Cast,           FnOverload(i32_, {}, std::nullopt, FnModifier::CastLossy));
+            f64_->method_table().Add(type_protocol::Cast,           FnOverload(i64_, {}, std::nullopt, FnModifier::CastLossy));
             
-            char_->method_table().Add("@cast",          FnOverload(string_, {}, std::nullopt, FnModifier::Cast));
+            char_->method_table().Add(type_protocol::Cast,          FnOverload(string_, {}, std::nullopt, FnModifier::Cast));
             
-            stringview_->method_table().Add("@cast",    FnOverload(string_, {}, std::nullopt, FnModifier::Cast));
+            stringview_->method_table().Add(type_protocol::Cast,    FnOverload(string_, {}, std::nullopt, FnModifier::Cast));
             
-            arrayview_->method_table().Add("@cast",     FnOverload(
+            arrayview_->method_table().Add(type_protocol::Cast,     FnOverload(
                 ParametricTypeGet(array_, { arrayview_->params_binding()[0].get() }), {}, std::nullopt, FnModifier::Cast
             ));
 
@@ -68,204 +69,208 @@ namespace sema {
 
         // @copy
         {
-            bool_->method_table().Add("@copy",          FnOverload(bool_));
-            i32_->method_table().Add("@copy",           FnOverload(i32_));
-            i64_->method_table().Add("@copy",           FnOverload(i64_));
-            f32_->method_table().Add("@copy",           FnOverload(f32_));
-            f64_->method_table().Add("@copy",           FnOverload(f64_));
-            char_->method_table().Add("@copy",          FnOverload(char_));
-            string_->method_table().Add("@copy",        FnOverload(string_));
-            stringview_->method_table().Add("@copy",    FnOverload(stringview_));
-            array_->method_table().Add("@copy",         FnOverload(ParametricTypeGet(array_, { array_->params_binding()[0].get() })));
-            arrayview_->method_table().Add("@copy",     FnOverload(arrayview_));
-            range_->method_table().Add("@copy",         FnOverload(range_));
+            bool_->method_table().Add(type_protocol::Copy,          FnOverload(bool_));
+            i32_->method_table().Add(type_protocol::Copy,           FnOverload(i32_));
+            i64_->method_table().Add(type_protocol::Copy,           FnOverload(i64_));
+            f32_->method_table().Add(type_protocol::Copy,           FnOverload(f32_));
+            f64_->method_table().Add(type_protocol::Copy,           FnOverload(f64_));
+            char_->method_table().Add(type_protocol::Copy,          FnOverload(char_));
+            string_->method_table().Add(type_protocol::Copy,        FnOverload(string_));
+            stringview_->method_table().Add(type_protocol::Copy,    FnOverload(stringview_));
+            array_->method_table().Add(type_protocol::Copy,         FnOverload(ParametricTypeGet(array_, { array_->params_binding()[0].get() })));
+            arrayview_->method_table().Add(type_protocol::Copy,     FnOverload(arrayview_));
+            range_->method_table().Add(type_protocol::Copy,         FnOverload(range_));
         }
 
         // @release
         {
-            bool_->method_table().Add("@release",       FnOverload(none_));
-            i32_->method_table().Add("@release",        FnOverload(none_));
-            i64_->method_table().Add("@release",        FnOverload(none_));
-            f32_->method_table().Add("@release",        FnOverload(none_));
-            f64_->method_table().Add("@release",        FnOverload(none_));
-            char_->method_table().Add("@release",       FnOverload(none_));
-            string_->method_table().Add("@release",     FnOverload(none_));
-            stringview_->method_table().Add("@release", FnOverload(none_));
-            array_->method_table().Add("@release",      FnOverload(none_));
-            arrayview_->method_table().Add("@release",  FnOverload(none_));
-            range_->method_table().Add("@release",      FnOverload(none_));
+            bool_->method_table().Add(type_protocol::Release,       FnOverload(none_));
+            i32_->method_table().Add(type_protocol::Release,        FnOverload(none_));
+            i64_->method_table().Add(type_protocol::Release,        FnOverload(none_));
+            f32_->method_table().Add(type_protocol::Release,        FnOverload(none_));
+            f64_->method_table().Add(type_protocol::Release,        FnOverload(none_));
+            char_->method_table().Add(type_protocol::Release,       FnOverload(none_));
+            string_->method_table().Add(type_protocol::Release,     FnOverload(none_));
+            stringview_->method_table().Add(type_protocol::Release, FnOverload(none_));
+            array_->method_table().Add(type_protocol::Release,      FnOverload(none_));
+            arrayview_->method_table().Add(type_protocol::Release,  FnOverload(none_));
+            range_->method_table().Add(type_protocol::Release,      FnOverload(none_));
         }
 
         // @assign
         {
-            stringview_->method_table().Add("@assign",  FnOverload(none_, { char_ }));
-            stringview_->method_table().Add("@assign",  FnOverload(none_, { stringview_ }));
-            stringview_->method_table().Add("@assign",  FnOverload(none_, { string_ }));
-            arrayview_->method_table().Add("@assign",   FnOverload(none_, { ParametricTypeGet(array_,     { arrayview_->params_binding()[0].get() }) }));
-            arrayview_->method_table().Add("@assign",   FnOverload(none_, { ParametricTypeGet(arrayview_, { arrayview_->params_binding()[0].get() }) }));
-            arrayview_->method_table().Add("@assign",   FnOverload(none_, { arrayview_->params_binding()[0].get() }));
+            stringview_->method_table().Add(type_protocol::Assign,  FnOverload(none_, { char_ }));
+            stringview_->method_table().Add(type_protocol::Assign,  FnOverload(none_, { stringview_ }));
+            stringview_->method_table().Add(type_protocol::Assign,  FnOverload(none_, { string_ }));
+            arrayview_->method_table().Add(type_protocol::Assign,   FnOverload(none_, { ParametricTypeGet(array_,     { arrayview_->params_binding()[0].get() }) }));
+            arrayview_->method_table().Add(type_protocol::Assign,   FnOverload(none_, { ParametricTypeGet(arrayview_, { arrayview_->params_binding()[0].get() }) }));
+            arrayview_->method_table().Add(type_protocol::Assign,   FnOverload(none_, { arrayview_->params_binding()[0].get() }));
         }
 
         // Other
         {
             // bool
             {
-                bool_->method_table().Add("@print", FnOverload(none_));
-                bool_->method_table().Add("@eq",    FnOverload(bool_, { bool_ }));
-                bool_->method_table().Add("@neq",   FnOverload(bool_, { bool_ }));
-                bool_->method_table().Add("@and",   FnOverload(bool_, { bool_ }));
-                bool_->method_table().Add("@or",    FnOverload(bool_, { bool_ }));
-                bool_->method_table().Add("@not",   FnOverload(bool_));
+                bool_->method_table().Add(type_protocol::Print, FnOverload(none_));
+                bool_->method_table().Add(type_protocol::Eq,    FnOverload(bool_, { bool_ }));
+                bool_->method_table().Add(type_protocol::Neq,   FnOverload(bool_, { bool_ }));
+                bool_->method_table().Add(type_protocol::And,   FnOverload(bool_, { bool_ }));
+                bool_->method_table().Add(type_protocol::Or,    FnOverload(bool_, { bool_ }));
+                bool_->method_table().Add(type_protocol::Not,   FnOverload(bool_));
             }
 
             // i32
             {
-                i32_->method_table().Add("@print",  FnOverload(none_));
-                i32_->method_table().Add("@plus",   FnOverload(i32_,  { i32_ }));
-                i32_->method_table().Add("@minus",  FnOverload(i32_,  { i32_ }));
-                i32_->method_table().Add("@star",   FnOverload(i32_,  { i32_ }));
-                i32_->method_table().Add("@slash",  FnOverload(i32_,  { i32_ }));
-                i32_->method_table().Add("@neg",    FnOverload(i32_));
-                i32_->method_table().Add("@modt",   FnOverload(i32_,  { i32_ }));
-                i32_->method_table().Add("@modf",   FnOverload(i32_,  { i32_ }));
-                i32_->method_table().Add("@gt",     FnOverload(bool_, { i32_ }));
-                i32_->method_table().Add("@lt",     FnOverload(bool_, { i32_ }));
-                i32_->method_table().Add("@ge",     FnOverload(bool_, { i32_ }));
-                i32_->method_table().Add("@le",     FnOverload(bool_, { i32_ }));
-                i32_->method_table().Add("@eq",     FnOverload(bool_, { i32_ }));
-                i32_->method_table().Add("@neq",    FnOverload(bool_, { i32_ }));
+                i32_->method_table().Add(type_protocol::Print,  FnOverload(none_));
+                i32_->method_table().Add(type_protocol::Plus,   FnOverload(i32_,  { i32_ }));
+                i32_->method_table().Add(type_protocol::Minus,  FnOverload(i32_,  { i32_ }));
+                i32_->method_table().Add(type_protocol::Star,   FnOverload(i32_,  { i32_ }));
+                i32_->method_table().Add(type_protocol::Slash,  FnOverload(i32_,  { i32_ }));
+                i32_->method_table().Add(type_protocol::Neg,    FnOverload(i32_));
+                i32_->method_table().Add(type_protocol::Modt,   FnOverload(i32_,  { i32_ }));
+                i32_->method_table().Add(type_protocol::Modf,   FnOverload(i32_,  { i32_ }));
+                i32_->method_table().Add(type_protocol::Gt,     FnOverload(bool_, { i32_ }));
+                i32_->method_table().Add(type_protocol::Lt,     FnOverload(bool_, { i32_ }));
+                i32_->method_table().Add(type_protocol::Ge,     FnOverload(bool_, { i32_ }));
+                i32_->method_table().Add(type_protocol::Le,     FnOverload(bool_, { i32_ }));
+                i32_->method_table().Add(type_protocol::Eq,     FnOverload(bool_, { i32_ }));
+                i32_->method_table().Add(type_protocol::Neq,    FnOverload(bool_, { i32_ }));
             }
 
             // i64
             {
-                i64_->method_table().Add("@print",  FnOverload(none_));
-                i64_->method_table().Add("@plus",   FnOverload(i64_,  { i64_ }));
-                i64_->method_table().Add("@minus",  FnOverload(i64_,  { i64_ }));
-                i64_->method_table().Add("@star",   FnOverload(i64_,  { i64_ }));
-                i64_->method_table().Add("@slash",  FnOverload(i64_,  { i64_ }));
-                i64_->method_table().Add("@neg",    FnOverload(i64_));
-                i64_->method_table().Add("@modt",   FnOverload(i64_,  { i64_ }));
-                i64_->method_table().Add("@modf",   FnOverload(i64_,  { i64_ }));
-                i64_->method_table().Add("@gt",     FnOverload(bool_, { i64_ }));
-                i64_->method_table().Add("@lt",     FnOverload(bool_, { i64_ }));
-                i64_->method_table().Add("@ge",     FnOverload(bool_, { i64_ }));
-                i64_->method_table().Add("@le",     FnOverload(bool_, { i64_ }));
-                i64_->method_table().Add("@eq",     FnOverload(bool_, { i64_ }));
-                i64_->method_table().Add("@neq",    FnOverload(bool_, { i64_ }));
+                i64_->method_table().Add(type_protocol::Print,  FnOverload(none_));
+                i64_->method_table().Add(type_protocol::Plus,   FnOverload(i64_,  { i64_ }));
+                i64_->method_table().Add(type_protocol::Minus,  FnOverload(i64_,  { i64_ }));
+                i64_->method_table().Add(type_protocol::Star,   FnOverload(i64_,  { i64_ }));
+                i64_->method_table().Add(type_protocol::Slash,  FnOverload(i64_,  { i64_ }));
+                i64_->method_table().Add(type_protocol::Neg,    FnOverload(i64_));
+                i64_->method_table().Add(type_protocol::Modt,   FnOverload(i64_,  { i64_ }));
+                i64_->method_table().Add(type_protocol::Modf,   FnOverload(i64_,  { i64_ }));
+                i64_->method_table().Add(type_protocol::Gt,     FnOverload(bool_, { i64_ }));
+                i64_->method_table().Add(type_protocol::Lt,     FnOverload(bool_, { i64_ }));
+                i64_->method_table().Add(type_protocol::Ge,     FnOverload(bool_, { i64_ }));
+                i64_->method_table().Add(type_protocol::Le,     FnOverload(bool_, { i64_ }));
+                i64_->method_table().Add(type_protocol::Eq,     FnOverload(bool_, { i64_ }));
+                i64_->method_table().Add(type_protocol::Neq,    FnOverload(bool_, { i64_ }));
             }
 
             // f32
             {
-                f32_->method_table().Add("@print",  FnOverload(none_));
-                f32_->method_table().Add("@plus",   FnOverload(f32_,  { f32_ }));
-                f32_->method_table().Add("@minus",  FnOverload(f32_,  { f32_ }));
-                f32_->method_table().Add("@star",   FnOverload(f32_,  { f32_ }));
-                f32_->method_table().Add("@slash",  FnOverload(f32_,  { f32_ }));
-                f32_->method_table().Add("@neg",    FnOverload(f32_));
-                f32_->method_table().Add("@modt",   FnOverload(f32_,  { f32_ }));
-                f32_->method_table().Add("@modf",   FnOverload(f32_,  { f32_ }));
-                f32_->method_table().Add("@gt",     FnOverload(bool_, { f32_ }));
-                f32_->method_table().Add("@lt",     FnOverload(bool_, { f32_ }));
-                f32_->method_table().Add("@ge",     FnOverload(bool_, { f32_ }));
-                f32_->method_table().Add("@le",     FnOverload(bool_, { f32_ }));
-                f32_->method_table().Add("@eq",     FnOverload(bool_, { f32_ }));
-                f32_->method_table().Add("@neq",    FnOverload(bool_, { f32_ }));
+                f32_->method_table().Add(type_protocol::Print,  FnOverload(none_));
+                f32_->method_table().Add(type_protocol::Plus,   FnOverload(f32_,  { f32_ }));
+                f32_->method_table().Add(type_protocol::Minus,  FnOverload(f32_,  { f32_ }));
+                f32_->method_table().Add(type_protocol::Star,   FnOverload(f32_,  { f32_ }));
+                f32_->method_table().Add(type_protocol::Slash,  FnOverload(f32_,  { f32_ }));
+                f32_->method_table().Add(type_protocol::Neg,    FnOverload(f32_));
+                f32_->method_table().Add(type_protocol::Modt,   FnOverload(f32_,  { f32_ }));
+                f32_->method_table().Add(type_protocol::Modf,   FnOverload(f32_,  { f32_ }));
+                f32_->method_table().Add(type_protocol::Gt,     FnOverload(bool_, { f32_ }));
+                f32_->method_table().Add(type_protocol::Lt,     FnOverload(bool_, { f32_ }));
+                f32_->method_table().Add(type_protocol::Ge,     FnOverload(bool_, { f32_ }));
+                f32_->method_table().Add(type_protocol::Le,     FnOverload(bool_, { f32_ }));
+                f32_->method_table().Add(type_protocol::Eq,     FnOverload(bool_, { f32_ }));
+                f32_->method_table().Add(type_protocol::Neq,    FnOverload(bool_, { f32_ }));
             }
 
             // f64
             {
-                f64_->method_table().Add("@print",  FnOverload(none_));
-                f64_->method_table().Add("@plus",   FnOverload(f64_,  { f64_ }));
-                f64_->method_table().Add("@minus",  FnOverload(f64_,  { f64_ }));
-                f64_->method_table().Add("@star",   FnOverload(f64_,  { f64_ }));
-                f64_->method_table().Add("@slash",  FnOverload(f64_,  { f64_ }));
-                f64_->method_table().Add("@neg",    FnOverload(f64_));
-                f64_->method_table().Add("@modt",   FnOverload(f64_,  { f64_ }));
-                f64_->method_table().Add("@modf",   FnOverload(f64_,  { f64_ }));
-                f64_->method_table().Add("@gt",     FnOverload(bool_, { f64_ }));
-                f64_->method_table().Add("@lt",     FnOverload(bool_, { f64_ }));
-                f64_->method_table().Add("@ge",     FnOverload(bool_, { f64_ }));
-                f64_->method_table().Add("@le",     FnOverload(bool_, { f64_ }));
-                f64_->method_table().Add("@eq",     FnOverload(bool_, { f64_ }));
-                f64_->method_table().Add("@neq",    FnOverload(bool_, { f64_ }));
+                f64_->method_table().Add(type_protocol::Print,  FnOverload(none_));
+                f64_->method_table().Add(type_protocol::Plus,   FnOverload(f64_,  { f64_ }));
+                f64_->method_table().Add(type_protocol::Minus,  FnOverload(f64_,  { f64_ }));
+                f64_->method_table().Add(type_protocol::Star,   FnOverload(f64_,  { f64_ }));
+                f64_->method_table().Add(type_protocol::Slash,  FnOverload(f64_,  { f64_ }));
+                f64_->method_table().Add(type_protocol::Neg,    FnOverload(f64_));
+                f64_->method_table().Add(type_protocol::Modt,   FnOverload(f64_,  { f64_ }));
+                f64_->method_table().Add(type_protocol::Modf,   FnOverload(f64_,  { f64_ }));
+                f64_->method_table().Add(type_protocol::Gt,     FnOverload(bool_, { f64_ }));
+                f64_->method_table().Add(type_protocol::Lt,     FnOverload(bool_, { f64_ }));
+                f64_->method_table().Add(type_protocol::Ge,     FnOverload(bool_, { f64_ }));
+                f64_->method_table().Add(type_protocol::Le,     FnOverload(bool_, { f64_ }));
+                f64_->method_table().Add(type_protocol::Eq,     FnOverload(bool_, { f64_ }));
+                f64_->method_table().Add(type_protocol::Neq,    FnOverload(bool_, { f64_ }));
             }
 
             // char
             {
-                char_->method_table().Add("@print", FnOverload(none_));
-                char_->method_table().Add("@gt",    FnOverload(bool_, { char_ }));
-                char_->method_table().Add("@lt",    FnOverload(bool_, { char_ }));
-                char_->method_table().Add("@ge",    FnOverload(bool_, { char_ }));
-                char_->method_table().Add("@le",    FnOverload(bool_, { char_ }));
-                char_->method_table().Add("@eq",    FnOverload(bool_, { char_ }));
-                char_->method_table().Add("@neq",   FnOverload(bool_, { char_ }));
+                char_->method_table().Add(type_protocol::Print, FnOverload(none_));
+                char_->method_table().Add(type_protocol::Gt,    FnOverload(bool_, { char_ }));
+                char_->method_table().Add(type_protocol::Lt,    FnOverload(bool_, { char_ }));
+                char_->method_table().Add(type_protocol::Ge,    FnOverload(bool_, { char_ }));
+                char_->method_table().Add(type_protocol::Le,    FnOverload(bool_, { char_ }));
+                char_->method_table().Add(type_protocol::Eq,    FnOverload(bool_, { char_ }));
+                char_->method_table().Add(type_protocol::Neq,   FnOverload(bool_, { char_ }));
             }
             
             // string
             {
-                string_->method_table().Add("@print",   FnOverload(none_));
-                string_->method_table().Add("@pick",    FnOverload(ReferenceTypeGet(char_), { i64_ }));
-                string_->method_table().Add("@pick",    FnOverload(stringview_, { range_ }));
-                string_->method_table().Add("@plus",    FnOverload(string_, { string_ }));
-                string_->method_table().Add("@neg",     FnOverload(string_));
-                string_->method_table().Add("@gt",      FnOverload(bool_, { string_ }));
-                string_->method_table().Add("@lt",      FnOverload(bool_, { string_ }));
-                string_->method_table().Add("@ge",      FnOverload(bool_, { string_ }));
-                string_->method_table().Add("@le",      FnOverload(bool_, { string_ }));
-                string_->method_table().Add("@eq",      FnOverload(bool_, { string_ }));
-                string_->method_table().Add("@neq",     FnOverload(bool_, { string_ }));
-                string_->method_table().Add("len",      FnOverload(i64_));
-                string_->method_table().Add("clear",    FnOverload(none_));
+                string_->method_table().Add(type_protocol::Print,   FnOverload(none_));
+                string_->method_table().Add(type_protocol::Pick,    FnOverload(ReferenceTypeGet(char_), { i64_ }));
+                string_->method_table().Add(type_protocol::Pick,    FnOverload(stringview_, { range_ }));
+                string_->method_table().Add(type_protocol::Plus,    FnOverload(string_, { string_ }));
+                string_->method_table().Add(type_protocol::Neg,     FnOverload(string_));
+                string_->method_table().Add(type_protocol::Gt,      FnOverload(bool_, { string_ }));
+                string_->method_table().Add(type_protocol::Lt,      FnOverload(bool_, { string_ }));
+                string_->method_table().Add(type_protocol::Ge,      FnOverload(bool_, { string_ }));
+                string_->method_table().Add(type_protocol::Le,      FnOverload(bool_, { string_ }));
+                string_->method_table().Add(type_protocol::Eq,      FnOverload(bool_, { string_ }));
+                string_->method_table().Add(type_protocol::Neq,     FnOverload(bool_, { string_ }));
+               
+                string_->method_table().Add("len",                  FnOverload(i64_));
+                string_->method_table().Add("clear",                FnOverload(none_));
             }
 
             // stringview
             {
-                stringview_->method_table().Add("@print",   FnOverload(none_));
-                stringview_->method_table().Add("@pick",    FnOverload(ReferenceTypeGet(char_), { i64_ }));
-                stringview_->method_table().Add("@pick",    FnOverload(stringview_, { range_ }));
-                stringview_->method_table().Add("@neg",     FnOverload(string_));
-                stringview_->method_table().Add("@gt",      FnOverload(bool_, { stringview_ }));
-                stringview_->method_table().Add("@lt",      FnOverload(bool_, { stringview_ }));
-                stringview_->method_table().Add("@ge",      FnOverload(bool_, { stringview_ }));
-                stringview_->method_table().Add("@le",      FnOverload(bool_, { stringview_ }));
-                stringview_->method_table().Add("@eq",      FnOverload(bool_, { stringview_ }));
-                stringview_->method_table().Add("@neq",     FnOverload(bool_, { stringview_ }));
-                stringview_->method_table().Add("len",      FnOverload(i64_));
+                stringview_->method_table().Add(type_protocol::Print,   FnOverload(none_));
+                stringview_->method_table().Add(type_protocol::Pick,    FnOverload(ReferenceTypeGet(char_), { i64_ }));
+                stringview_->method_table().Add(type_protocol::Pick,    FnOverload(stringview_, { range_ }));
+                stringview_->method_table().Add(type_protocol::Neg,     FnOverload(string_));
+                stringview_->method_table().Add(type_protocol::Gt,      FnOverload(bool_, { stringview_ }));
+                stringview_->method_table().Add(type_protocol::Lt,      FnOverload(bool_, { stringview_ }));
+                stringview_->method_table().Add(type_protocol::Ge,      FnOverload(bool_, { stringview_ }));
+                stringview_->method_table().Add(type_protocol::Le,      FnOverload(bool_, { stringview_ }));
+                stringview_->method_table().Add(type_protocol::Eq,      FnOverload(bool_, { stringview_ }));
+                stringview_->method_table().Add(type_protocol::Neq,     FnOverload(bool_, { stringview_ }));
+                
+                stringview_->method_table().Add("len",                  FnOverload(i64_));
             }
             
             // array
             {
                 auto T = array_->params_binding()[0].get();
 
-                array_->method_table().Add("@print",        FnOverload(none_));
-                array_->method_table().Add("@pick",         FnOverload(ReferenceTypeGet(T), { i64_ }));
-                array_->method_table().Add("@pick",         FnOverload(ParametricTypeGet(arrayview_, { T }), { range_ }));
-                array_->method_table().Add("@neg",          FnOverload(ParametricTypeGet(array_, { T })));
-                array_->method_table().Add("@plus",         FnOverload(ParametricTypeGet(array_, { T }), { ParametricTypeGet(array_, { T }) }));
-                array_->method_table().Add("len",           FnOverload(i64_));
-                array_->method_table().Add("clear",         FnOverload(none_));
-                array_->method_table().Add("insert",        FnOverload(none_, { i64_, T }));
-                array_->method_table().Add("remove",        FnOverload(none_, { i64_ }));
-                array_->method_table().Add("push_front",    FnOverload(none_, { T }));
-                array_->method_table().Add("pop_front",     FnOverload(none_));
-                array_->method_table().Add("push_back",     FnOverload(none_, { T }));
-                array_->method_table().Add("pop_back",      FnOverload(none_));
+                array_->method_table().Add(type_protocol::Print,        FnOverload(none_));
+                array_->method_table().Add(type_protocol::Pick,         FnOverload(ReferenceTypeGet(T), { i64_ }));
+                array_->method_table().Add(type_protocol::Pick,         FnOverload(ParametricTypeGet(arrayview_, { T }), { range_ }));
+                array_->method_table().Add(type_protocol::Neg,          FnOverload(ParametricTypeGet(array_, { T })));
+                array_->method_table().Add(type_protocol::Plus,         FnOverload(ParametricTypeGet(array_, { T }), { ParametricTypeGet(array_, { T }) }));
+                
+                array_->method_table().Add("len",                       FnOverload(i64_));
+                array_->method_table().Add("clear",                     FnOverload(none_));
+                array_->method_table().Add("insert",                    FnOverload(none_, { i64_, T }));
+                array_->method_table().Add("remove",                    FnOverload(none_, { i64_ }));
+                array_->method_table().Add("push_front",                FnOverload(none_, { T }));
+                array_->method_table().Add("pop_front",                 FnOverload(none_));
+                array_->method_table().Add("push_back",                 FnOverload(none_, { T }));
+                array_->method_table().Add("pop_back",                  FnOverload(none_));
             }
 
             // arrayview
             {
                 auto T = arrayview_->params_binding()[0].get();
 
-                arrayview_->method_table().Add("@print",    FnOverload(none_));
-                arrayview_->method_table().Add("@pick",     FnOverload(ReferenceTypeGet(T), { i64_ }));
-                arrayview_->method_table().Add("@pick",     FnOverload(ParametricTypeGet(arrayview_, { T }), { range_ }));
-                arrayview_->method_table().Add("@neg",      FnOverload(ParametricTypeGet(array_, { T })));
-                arrayview_->method_table().Add("len",       FnOverload(i64_));
+                arrayview_->method_table().Add(type_protocol::Print,    FnOverload(none_));
+                arrayview_->method_table().Add(type_protocol::Pick,     FnOverload(ReferenceTypeGet(T), { i64_ }));
+                arrayview_->method_table().Add(type_protocol::Pick,     FnOverload(ParametricTypeGet(arrayview_, { T }), { range_ }));
+                arrayview_->method_table().Add(type_protocol::Neg,      FnOverload(ParametricTypeGet(array_, { T })));
+                
+                arrayview_->method_table().Add("len",                   FnOverload(i64_));
             }
 
             // range
             {
-                range_->method_table().Add("@print", FnOverload(none_));
+                range_->method_table().Add(type_protocol::Print, FnOverload(none_));
             }
         }
     }

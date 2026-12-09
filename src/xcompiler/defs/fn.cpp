@@ -12,7 +12,7 @@ namespace xcompiler {
     
     // FnImplTable
 
-    void    FnImplTable::Add(const std::string& name, const sema::FnOverload* overload, std::unique_ptr<FnImpl>&& impl) {
+    void    FnImplTable::Add(std::string_view name, const sema::FnOverload* overload, std::unique_ptr<FnImpl>&& impl) {
         if (!table_.try_emplace(overload, std::move(impl)).second) {
             throw LogErr(LogStage::Xcompiler, std::format(
                 "redefinition implementation of function '{}', overload is {}",

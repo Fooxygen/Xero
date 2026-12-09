@@ -68,7 +68,7 @@ namespace xcompiler {
         static inline std::unordered_map<const sema::FnOverload*, std::unique_ptr<FnImpl>> table_;
 
     public:
-        static void    Add(const std::string& name, const sema::FnOverload* overload, std::unique_ptr<FnImpl>&& impl);
+        static void    Add(std::string_view name, const sema::FnOverload* overload, std::unique_ptr<FnImpl>&& impl);
         static FnImpl* Lookup(const sema::FnOverload* overload);
         static FnImpl* LookupTry(const sema::FnOverload* overload);
     };

@@ -6,6 +6,7 @@
 #pragma once
 
 #include <memory>
+#include <string_view>
 #include <vector>
 #include <unordered_map>
 
@@ -33,19 +34,19 @@ namespace xcompiler {
         const std::string& name() const { return name_; }
 
     public:
-        void            MethodAdd(const std::string& name, NativeFnImpl::Impl impl, const sema::FnOverload& overload);
-        void            MethodAdd(const std::string& name, LangFnImpl::Impl   impl, const sema::FnOverload& overload);
+        void            MethodAdd(std::string_view name, NativeFnImpl::Impl impl, const sema::FnOverload& overload);
+        void            MethodAdd(std::string_view name, LangFnImpl::Impl   impl, const sema::FnOverload& overload);
         
         FnImpl*         MethodLookup(const sema::FnOverload* overload, std::optional<Loc> loc = std::nullopt);
         FnImpl*         MethodLookupTry(const sema::FnOverload* overload);
     
         llvm::Value*    MethodCall(
-            IRGen& gen, const std::string& name, const std::vector<Arg>& args,
+            IRGen& gen, std::string_view name, const std::vector<Arg>& args,
             std::optional<Loc> loc = std::nullopt
         );
 
-        void            ConstructorAdd(const std::string& name, NativeFnImpl::Impl impl, const sema::FnOverload& overload);
-        void            ConstructorAdd(const std::string& name, LangFnImpl::Impl   impl, const sema::FnOverload& overload);
+        void            ConstructorAdd(std::string_view name, NativeFnImpl::Impl impl, const sema::FnOverload& overload);
+        void            ConstructorAdd(std::string_view name, LangFnImpl::Impl   impl, const sema::FnOverload& overload);
     };
 
     class TypeImplTable {

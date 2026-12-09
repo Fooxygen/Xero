@@ -216,7 +216,7 @@ namespace sema {
         return nullptr;
     }
 
-    const FnOverload* Fn::OverloadAdd(const std::string& name, const FnOverload& overload) {
+    const FnOverload* Fn::OverloadAdd(std::string_view name, const FnOverload& overload) {
         if (auto lookup = OverloadLookupTry(overload)) return lookup;
 
         auto add = overloads_.emplace_back(std::make_unique<FnOverload>(overload)).get();
@@ -226,9 +226,10 @@ namespace sema {
 
     // FnScope
 
-    const FnOverload* FnScope::Add(const std::string& name, const FnOverload& overload, std::optional<Loc> loc) {
-        auto& fn           = *scope_.GetOrCreate(name, Fn(name));
-        auto  overload_add = overload;
+    const FnOverload* FnScope::Add(std::string_view name, const FnOverload& overload, std::optional<Loc> loc) {
+        std::string name_owned(name);
+        auto&       fn           = *scope_.GetOrCreate(name_owned, Fn(name_owned));
+        auto        overload_add = overload;
 
         if (constructor_owner_ && overload_add.return_type() != constructor_owner_) {
             throw LogErr(LogStage::Sema, std::format(
@@ -238,6 +239,6 @@ namespace sema {
         }
 
         if (owner_) overload_add.CallerSet(owner_);
-        return fn.OverloadAdd(name, overload_add);
+        return fn.OverloadAdd(name_owned, overload_add);
     }
 }

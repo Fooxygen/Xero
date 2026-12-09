@@ -7,6 +7,7 @@
 
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 #include <set>
 #include <map>
@@ -261,8 +262,8 @@ namespace sema {
         static bool             IsContainBindingType(const FnOverload& overload);
         static Type*            BindingTypeReplace(Type* type, BasicType* owner, const std::vector<Type*>& params_replace);
         
-        static Fn*              MethodLookup(Type* type, const std::string& name, std::optional<Loc> loc = std::nullopt);
-        static Fn*              MethodLookupTry(Type* type, const std::string& name);
+        static Fn*              MethodLookup(Type* type, std::string_view name, std::optional<Loc> loc = std::nullopt);
+        static Fn*              MethodLookupTry(Type* type, std::string_view name);
         static FnOverload       MethodOverloadInstantiate(const FnOverload& overload, BasicType* owner, const std::vector<Type*>& params_replace);
 
         static std::optional<const FnOverload*>

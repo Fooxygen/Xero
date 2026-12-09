@@ -15,7 +15,7 @@ namespace xcompiler {
 
     // TypeImpl
 
-    void         TypeImpl::MethodAdd(const std::string& name, NativeFnImpl::Impl impl, const sema::FnOverload& overload) {
+    void         TypeImpl::MethodAdd(std::string_view name, NativeFnImpl::Impl impl, const sema::FnOverload& overload) {
         auto def_basic       = (sema::BasicType*)def_;
         auto method          = def_basic->method_table().Lookup(name);
         auto method_overload = method->OverloadLookup(overload);
@@ -28,7 +28,7 @@ namespace xcompiler {
         }
     }
     
-    void         TypeImpl::MethodAdd(const std::string& name, LangFnImpl::Impl impl, const sema::FnOverload& overload) {
+    void         TypeImpl::MethodAdd(std::string_view name, LangFnImpl::Impl impl, const sema::FnOverload& overload) {
         auto def_basic       = (sema::BasicType*)def_;
         auto method          = def_basic->method_table().Lookup(name);
         auto method_overload = method->OverloadLookup(overload);
@@ -58,7 +58,7 @@ namespace xcompiler {
     }
 
     llvm::Value* TypeImpl::MethodCall(
-        IRGen& gen, const std::string& name, const std::vector<Arg>& args,
+        IRGen& gen, std::string_view name, const std::vector<Arg>& args,
         std::optional<Loc> loc
     ) {
         auto method = sema::TypeTable::MethodLookup(args[0].type(), name, loc);
@@ -91,7 +91,7 @@ namespace xcompiler {
         ), loc);
     }
 
-    void         TypeImpl::ConstructorAdd(const std::string& name, NativeFnImpl::Impl impl, const sema::FnOverload& overload) {
+    void         TypeImpl::ConstructorAdd(std::string_view name, NativeFnImpl::Impl impl, const sema::FnOverload& overload) {
         auto* basic                = (sema::BasicType*)def_;
         auto* constructor          = basic->constructor_table().Lookup(name);
         auto* constructor_overload = constructor->OverloadLookup(overload);
@@ -99,7 +99,7 @@ namespace xcompiler {
         FnImplTable::Add(name, constructor_overload, std::make_unique<NativeFnImpl>(impl));
     }
 
-    void         TypeImpl::ConstructorAdd(const std::string& name, LangFnImpl::Impl impl, const sema::FnOverload& overload) {
+    void         TypeImpl::ConstructorAdd(std::string_view name, LangFnImpl::Impl impl, const sema::FnOverload& overload) {
         auto* basic                = (sema::BasicType*)def_;
         auto* constructor          = basic->constructor_table().Lookup(name);
         auto* constructor_overload = constructor->OverloadLookup(overload);

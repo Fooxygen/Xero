@@ -8,6 +8,7 @@
 #include <memory>
 #include <vector>
 #include <string>
+#include <string_view>
 #include <optional>
 #include <unordered_map>
 
@@ -123,7 +124,7 @@ namespace sema {
         const FnOverload*           template_overload() const { return template_overload_ ? template_overload_ : this; }
 
     public:
-        void NameSet(const std::string& name) { name_ = name; }
+        void NameSet(std::string_view name) { name_.assign(name); }
 
         // Print
 
@@ -169,7 +170,7 @@ namespace sema {
         const FnOverload*                   OverloadLookupTry(const FnOverload& overload) const;
         std::optional<const FnOverload*>    OverloadLookupTry(const std::vector<Type*>& args_type, Type* caller_type = nullptr);
 
-        const FnOverload*                   OverloadAdd(const std::string& name, const FnOverload& overload);
+        const FnOverload*                   OverloadAdd(std::string_view name, const FnOverload& overload);
     };
 
     class  FnScope {
@@ -187,7 +188,7 @@ namespace sema {
 
         // Call fn, only callee
 
-        Fn*  Lookup(const std::string& name, std::optional<Loc> loc = std::nullopt) {
+        Fn*  Lookup(std::string_view name, std::optional<Loc> loc = std::nullopt) {
             auto fn = LookupTry(name);
             if (!fn) {
                 throw LogErr(LogStage::Sema, std::format(
@@ -196,8 +197,8 @@ namespace sema {
             }
             return fn;
         }
-        Fn*  LookupTry(const std::string& name) {
-            return scope_.LookupTry(name);
+        Fn*  LookupTry(std::string_view name) {
+            return scope_.LookupTry(std::string(name));
         }
         
         // Call a::b::fn, path + callee
@@ -215,7 +216,7 @@ namespace sema {
             return scope_.LookupTry(path);
         }
 
-        const FnOverload* Add(const std::string& name, const FnOverload& overload, std::optional<Loc> loc = std::nullopt);
+        const FnOverload* Add(std::string_view name, const FnOverload& overload, std::optional<Loc> loc = std::nullopt);
 
         void OwnerSet(Type* type)             { owner_             = type; }
         void ConstructorOwnerSet(Type* type)  { constructor_owner_ = type; }

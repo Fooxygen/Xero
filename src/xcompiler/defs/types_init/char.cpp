@@ -3,6 +3,7 @@
 //  Copyright (c) 2026 Fooxygen.
 //  Licensed under the MIT License.
 
+#include "sema/defs/const.hpp"
 #include "sema/defs/type.hpp"
 #include "xcompiler/defs/type.hpp"
 #include "xcompiler/builtin.hpp"
@@ -22,22 +23,22 @@ namespace xcompiler {
 
         // @make
 
-        impl->ConstructorAdd("@make", [char_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+        impl->ConstructorAdd(sema::type_protocol::Make, [char_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
             return llvm::Constant::getNullValue(gen.LlvmType(char_));
         }, sema::FnOverload(char_));
 
         // @copy and @release
 
-        impl->MethodAdd("@copy",    [](IRGen& gen, ARGS& args) {
+        impl->MethodAdd(sema::type_protocol::Copy,      [](IRGen& gen, ARGS& args) {
             return gen.ArgValGet(args[0]);
         }, sema::FnOverload(char_));
-        impl->MethodAdd("@release", [](IRGen&, ARGS&) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::Release,   [](IRGen&, ARGS&) -> llvm::Value* {
             return nullptr;
         }, sema::FnOverload(none_));
 
         // @cast
 
-        impl->MethodAdd("@cast",    [string_](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::Cast,      [string_](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder   = gen.llvm_builder();
             auto  codepoint = gen.ArgValGet(args[0]);
 
@@ -51,7 +52,7 @@ namespace xcompiler {
 
         // Other
 
-        impl->MethodAdd("@print",   [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::Print,     [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder   = gen.llvm_builder();
             auto  codepoint = gen.ArgValGet(args[0]);
 
@@ -139,22 +140,22 @@ namespace xcompiler {
             return nullptr;                    
         }, sema::FnOverload(none_));
 
-        impl->MethodAdd("@gt",      [](IRGen& gen, ARGS& args) {
+        impl->MethodAdd(sema::type_protocol::Gt,        [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpSGT(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
         }, sema::FnOverload(bool_, { char_ }));
-        impl->MethodAdd("@lt",      [](IRGen& gen, ARGS& args) {
+        impl->MethodAdd(sema::type_protocol::Lt,        [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpSLT(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
         }, sema::FnOverload(bool_, { char_ }));
-        impl->MethodAdd("@ge",      [](IRGen& gen, ARGS& args) {
+        impl->MethodAdd(sema::type_protocol::Ge,        [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpSGE(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
         }, sema::FnOverload(bool_, { char_ }));
-        impl->MethodAdd("@le",      [](IRGen& gen, ARGS& args) {
+        impl->MethodAdd(sema::type_protocol::Le,        [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpSLE(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
         }, sema::FnOverload(bool_, { char_ }));
-        impl->MethodAdd("@eq",      [](IRGen& gen, ARGS& args) {
+        impl->MethodAdd(sema::type_protocol::Eq,        [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpEQ(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
         }, sema::FnOverload(bool_, { char_ }));
-        impl->MethodAdd("@neq",     [](IRGen& gen, ARGS& args) {
+        impl->MethodAdd(sema::type_protocol::Neq,       [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpNE(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
         }, sema::FnOverload(bool_, { char_ }));
     }

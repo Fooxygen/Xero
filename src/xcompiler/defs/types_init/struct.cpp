@@ -3,6 +3,7 @@
 //  Copyright (c) 2026 Fooxygen.
 //  Licensed under the MIT License.
 
+#include "sema/defs/const.hpp"
 #include "llvm/IR/Constants.h"
 
 #include "sema/defs/type.hpp"
@@ -21,7 +22,7 @@ namespace xcompiler {
 
         // @copy and @release
 
-        impl->MethodAdd("@copy", [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::Copy,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder   = gen.llvm_builder();
             auto* type      = (sema::StructType*)args[0].type()->ReferenceUnwrap();
             auto  llvm_type = gen.StructTypeGet(type);
@@ -43,7 +44,7 @@ namespace xcompiler {
 
                 // Non-Reference Type                
                 else {
-                    auto field_val = TypeImplTable::Lookup(field_type)->MethodCall(gen, "@copy", {
+                    auto field_val = TypeImplTable::Lookup(field_type)->MethodCall(gen, sema::type_protocol::Copy, {
                         Arg(field_addr, sema::TypeTable::ReferenceTypeGet(field_type))
                     });
                     value = builder.CreateInsertValue(value, field_val, field.index_);
@@ -52,7 +53,7 @@ namespace xcompiler {
 
             return value;
         }, sema::FnOverload(type));
-        impl->MethodAdd("@release", [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::Release,   [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder   = gen.llvm_builder();
             auto* type      = (sema::StructType*)args[0].type()->ReferenceUnwrap();
             auto  llvm_type = gen.StructTypeGet(type);
@@ -62,7 +63,7 @@ namespace xcompiler {
                 if (it->type_->kind() == sema::Type::Kind::Reference) continue;
 
                 auto field_addr = builder.CreateStructGEP(llvm_type, addr, it->index_);
-                TypeImplTable::Lookup(it->type_)->MethodCall(gen, "@release", {
+                TypeImplTable::Lookup(it->type_)->MethodCall(gen, sema::type_protocol::Release, {
                     Arg(field_addr, sema::TypeTable::ReferenceTypeGet(it->type_))
                 });
             }
