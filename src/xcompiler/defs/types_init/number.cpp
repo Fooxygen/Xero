@@ -45,6 +45,100 @@ namespace xcompiler {
         }
     }
 
+    // byte
+
+    void TypeImplTable::Init_byte() {
+        using ARGS          = const std::vector<Arg>&;
+
+        auto* const none_   = sema::TypeTable::none_;
+        auto* const bool_   = sema::TypeTable::bool_;
+        auto* const byte_   = sema::TypeTable::byte_;
+        auto* const i32_    = sema::TypeTable::i32_;
+        auto* const i64_    = sema::TypeTable::i64_;
+        auto* const f32_    = sema::TypeTable::f32_;
+        auto* const f64_    = sema::TypeTable::f64_;
+
+        auto  impl          = TypeImplTable::Set(TypeImpl(byte_));
+
+        // @make
+
+        impl->ConstructorAdd(sema::type_protocol::Make, [byte_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+            return llvm::Constant::getNullValue(gen.LlvmType(byte_));
+        }, sema::FnOverload(byte_));
+
+        // @copy and @release
+
+        impl->MethodAdd(sema::type_protocol::Copy,      [](IRGen& gen, ARGS& args) {
+            return gen.ArgValGet(args[0]);
+        }, sema::FnOverload(byte_));
+        impl->MethodAdd(sema::type_protocol::Release,   [](IRGen&, ARGS&) -> llvm::Value* {
+            return nullptr;
+        }, sema::FnOverload(none_));
+
+        // @cast
+
+        impl->MethodAdd(sema::type_protocol::Cast,      [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateZExt(gen.ArgValGet(args[0]), gen.llvm_builder().getInt32Ty());
+        }, sema::FnOverload(i32_, {}, std::nullopt, sema::FnModifier::Cast));
+        impl->MethodAdd(sema::type_protocol::Cast,      [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateZExt(gen.ArgValGet(args[0]), gen.llvm_builder().getInt64Ty());
+        }, sema::FnOverload(i64_, {}, std::nullopt, sema::FnModifier::Cast));
+        impl->MethodAdd(sema::type_protocol::Cast,      [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateUIToFP(gen.ArgValGet(args[0]), gen.llvm_builder().getFloatTy());
+        }, sema::FnOverload(f32_, {}, std::nullopt, sema::FnModifier::Cast));
+        impl->MethodAdd(sema::type_protocol::Cast,      [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateUIToFP(gen.ArgValGet(args[0]), gen.llvm_builder().getDoubleTy());
+        }, sema::FnOverload(f64_, {}, std::nullopt, sema::FnModifier::Cast));
+
+        // Other
+
+        impl->MethodAdd(sema::type_protocol::Print,     [](IRGen& gen, ARGS& args) -> llvm::Value* {
+            auto& builder = gen.llvm_builder();
+            auto  str_fmt = builder.CreateGlobalString("%u", ".fmt.byte");
+            auto  val     = builder.CreateZExt(gen.ArgValGet(args[0]), builder.getInt32Ty());
+            builder.CreateCall(LibC_printf(gen), { str_fmt, val });
+            return nullptr;
+        }, sema::FnOverload(none_));
+        
+        impl->MethodAdd(sema::type_protocol::Plus,      [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateAdd(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
+        }, sema::FnOverload(byte_,  { byte_ }));
+        impl->MethodAdd(sema::type_protocol::Minus,     [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateSub(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
+        }, sema::FnOverload(byte_,  { byte_ }));
+        impl->MethodAdd(sema::type_protocol::Star,      [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateMul(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
+        }, sema::FnOverload(byte_,  { byte_ }));
+        impl->MethodAdd(sema::type_protocol::Slash,     [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateUDiv(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
+        }, sema::FnOverload(byte_,  { byte_ }));
+        impl->MethodAdd(sema::type_protocol::Modt,      [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateURem(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
+        }, sema::FnOverload(byte_,  { byte_ }));
+        impl->MethodAdd(sema::type_protocol::Modf,      [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateURem(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
+        }, sema::FnOverload(byte_,  { byte_ }));
+        
+        impl->MethodAdd(sema::type_protocol::Gt,        [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateICmpUGT(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
+        }, sema::FnOverload(bool_, { byte_ }));
+        impl->MethodAdd(sema::type_protocol::Lt,        [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateICmpULT(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
+        }, sema::FnOverload(bool_, { byte_ }));
+        impl->MethodAdd(sema::type_protocol::Ge,        [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateICmpUGE(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
+        }, sema::FnOverload(bool_, { byte_ }));
+        impl->MethodAdd(sema::type_protocol::Le,        [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateICmpULE(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
+        }, sema::FnOverload(bool_, { byte_ }));
+        impl->MethodAdd(sema::type_protocol::Eq,        [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateICmpEQ(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
+        }, sema::FnOverload(bool_, { byte_ }));
+        impl->MethodAdd(sema::type_protocol::Neq,       [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateICmpNE(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
+        }, sema::FnOverload(bool_, { byte_ }));
+    }
+
     // i32
 
     void TypeImplTable::Init_i32() {
@@ -52,6 +146,7 @@ namespace xcompiler {
 
         auto* const none_   = sema::TypeTable::none_;
         auto* const bool_   = sema::TypeTable::bool_;
+        auto* const byte_   = sema::TypeTable::byte_;
         auto* const i32_    = sema::TypeTable::i32_;
         auto* const i64_    = sema::TypeTable::i64_;
         auto* const f32_    = sema::TypeTable::f32_;
@@ -76,6 +171,9 @@ namespace xcompiler {
 
         // @cast
 
+        impl->MethodAdd(sema::type_protocol::Cast,      [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateTrunc(gen.ArgValGet(args[0]), gen.llvm_builder().getInt8Ty());
+        }, sema::FnOverload(byte_, {}, std::nullopt, sema::FnModifier::CastLossy));
         impl->MethodAdd(sema::type_protocol::Cast,      [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateSExt(gen.ArgValGet(args[0]), gen.llvm_builder().getInt64Ty());
         }, sema::FnOverload(i64_, {}, std::nullopt, sema::FnModifier::Cast));
@@ -144,6 +242,7 @@ namespace xcompiler {
 
         auto* const none_   = sema::TypeTable::none_;
         auto* const bool_   = sema::TypeTable::bool_;
+        auto* const byte_   = sema::TypeTable::byte_;
         auto* const i32_    = sema::TypeTable::i32_;
         auto* const i64_    = sema::TypeTable::i64_;
         auto* const f32_    = sema::TypeTable::f32_;
@@ -168,6 +267,9 @@ namespace xcompiler {
 
         // @cast
 
+        impl->MethodAdd(sema::type_protocol::Cast,      [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateTrunc(gen.ArgValGet(args[0]), gen.llvm_builder().getInt8Ty());
+        }, sema::FnOverload(byte_, {}, std::nullopt, sema::FnModifier::CastLossy));
         impl->MethodAdd(sema::type_protocol::Cast,      [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateTrunc(gen.ArgValGet(args[0]), gen.llvm_builder().getInt32Ty());
         }, sema::FnOverload(i32_, {}, std::nullopt, sema::FnModifier::CastLossy));
@@ -236,6 +338,7 @@ namespace xcompiler {
 
         auto* const none_   = sema::TypeTable::none_;
         auto* const bool_   = sema::TypeTable::bool_;
+        auto* const byte_   = sema::TypeTable::byte_;
         auto* const i32_    = sema::TypeTable::i32_;
         auto* const i64_    = sema::TypeTable::i64_;
         auto* const f32_    = sema::TypeTable::f32_;
@@ -260,6 +363,9 @@ namespace xcompiler {
 
         // @cast
 
+        impl->MethodAdd(sema::type_protocol::Cast,      [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateFPToUI(gen.ArgValGet(args[0]), gen.llvm_builder().getInt8Ty());
+        }, sema::FnOverload(byte_, {}, std::nullopt, sema::FnModifier::CastLossy));
         impl->MethodAdd(sema::type_protocol::Cast,      [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateFPToSI(gen.ArgValGet(args[0]), gen.llvm_builder().getInt32Ty());
         }, sema::FnOverload(i32_, {}, std::nullopt, sema::FnModifier::CastLossy));
@@ -331,6 +437,7 @@ namespace xcompiler {
 
         auto* const none_   = sema::TypeTable::none_;
         auto* const bool_   = sema::TypeTable::bool_;
+        auto* const byte_   = sema::TypeTable::byte_;
         auto* const i32_    = sema::TypeTable::i32_;
         auto* const i64_    = sema::TypeTable::i64_;
         auto* const f32_    = sema::TypeTable::f32_;
@@ -355,6 +462,9 @@ namespace xcompiler {
 
         // @cast
 
+        impl->MethodAdd(sema::type_protocol::Cast,      [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateFPToUI(gen.ArgValGet(args[0]), gen.llvm_builder().getInt8Ty());
+        }, sema::FnOverload(byte_, {}, std::nullopt, sema::FnModifier::CastLossy));
         impl->MethodAdd(sema::type_protocol::Cast,      [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateFPTrunc(gen.ArgValGet(args[0]), gen.llvm_builder().getFloatTy());
         }, sema::FnOverload(f32_, {}, std::nullopt, sema::FnModifier::CastLossy));

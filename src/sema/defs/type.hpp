@@ -215,6 +215,7 @@ namespace sema {
     public:
         static inline BasicType* none_       = nullptr;
         static inline BasicType* bool_       = nullptr;
+        static inline BasicType* byte_       = nullptr;
         static inline BasicType* i32_        = nullptr;
         static inline BasicType* i64_        = nullptr;
         static inline BasicType* f32_        = nullptr;

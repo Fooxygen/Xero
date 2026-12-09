@@ -24,5 +24,11 @@ fn main() {
     count /= 4;
     count %= 4;
     println(count);
+
+    println(byte(200) + byte(55));
+    println(byte(200) / byte(3));
+    println(byte(200) % byte(3));
+    println(byte(255) > byte(1));
+    println(i32(byte(7)));
 }
 

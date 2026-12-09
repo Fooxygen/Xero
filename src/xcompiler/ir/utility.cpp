@@ -31,6 +31,9 @@ namespace xcompiler {
         if (type->Is("bool")) {
             return llvm::Type::getInt1Ty(llvm_context());
         }
+        if (type->Is("byte")) {
+            return llvm::Type::getInt8Ty(llvm_context());
+        }
         if (type->Is("i32")) {
             return llvm::Type::getInt32Ty(llvm_context());
         }

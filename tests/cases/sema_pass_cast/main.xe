@@ -7,5 +7,7 @@ fn main() {
     number: i32 = 7;
     half:   f64 = f64(number) / 2.0;
     println(half);
+
+    println(byte(300));
 }
 

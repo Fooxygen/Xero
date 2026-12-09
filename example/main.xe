@@ -1,19 +1,5 @@
 
-struct point {
-    x: i32;
-    y: i32;
-
-    fn @make() -> point {
-        return point { 0, 0 };
-    }
-    fn @make(x: i32, y: i32) -> point {
-        return point { x, y };
-    }
-}
-
 fn main() {
-    a: point = point();
-    b: point = point(1, 2);
-    println(a.x, a.y);
-    println(b.x, b.y);
+    x: byte = byte(64);
+    println(x);
 }

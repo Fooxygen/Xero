@@ -13,6 +13,7 @@ namespace sema {
     void  TypeTable::Init() {
         none_       = TypeTable::BasicTypeSet("none");
         bool_       = TypeTable::BasicTypeSet("bool");
+        byte_       = TypeTable::BasicTypeSet("byte");
         i32_        = TypeTable::BasicTypeSet("i32");
         i64_        = TypeTable::BasicTypeSet("i64");
         f32_        = TypeTable::BasicTypeSet("f32");
@@ -31,6 +32,7 @@ namespace sema {
             i64_->constructor_table().Add(type_protocol::Make,          FnOverload(i64_));
             f32_->constructor_table().Add(type_protocol::Make,          FnOverload(f32_));
             f64_->constructor_table().Add(type_protocol::Make,          FnOverload(f64_));
+            byte_->constructor_table().Add(type_protocol::Make,         FnOverload(byte_));
             char_->constructor_table().Add(type_protocol::Make,         FnOverload(char_));
             string_->constructor_table().Add(type_protocol::Make,       FnOverload(string_));
             stringview_->constructor_table().Add(type_protocol::Make,   FnOverload(stringview_));
@@ -40,21 +42,30 @@ namespace sema {
 
         // @cast
         {
-            i32_->method_table().Add(type_protocol::Cast,           FnOverload(i64_, {}, std::nullopt, FnModifier::Cast));
-            i32_->method_table().Add(type_protocol::Cast,           FnOverload(f32_, {}, std::nullopt, FnModifier::CastLossy));
-            i32_->method_table().Add(type_protocol::Cast,           FnOverload(f64_, {}, std::nullopt, FnModifier::Cast));
+            byte_->method_table().Add(type_protocol::Cast,          FnOverload(i32_,    {}, std::nullopt, FnModifier::Cast));
+            byte_->method_table().Add(type_protocol::Cast,          FnOverload(i64_,    {}, std::nullopt, FnModifier::Cast));
+            byte_->method_table().Add(type_protocol::Cast,          FnOverload(f32_,    {}, std::nullopt, FnModifier::Cast));
+            byte_->method_table().Add(type_protocol::Cast,          FnOverload(f64_,    {}, std::nullopt, FnModifier::Cast));
+
+            i32_->method_table().Add(type_protocol::Cast,           FnOverload(byte_,   {}, std::nullopt, FnModifier::CastLossy));
+            i32_->method_table().Add(type_protocol::Cast,           FnOverload(i64_,    {}, std::nullopt, FnModifier::Cast));
+            i32_->method_table().Add(type_protocol::Cast,           FnOverload(f32_,    {}, std::nullopt, FnModifier::CastLossy));
+            i32_->method_table().Add(type_protocol::Cast,           FnOverload(f64_,    {}, std::nullopt, FnModifier::Cast));
             
-            i64_->method_table().Add(type_protocol::Cast,           FnOverload(i32_, {}, std::nullopt, FnModifier::CastLossy));
-            i64_->method_table().Add(type_protocol::Cast,           FnOverload(f32_, {}, std::nullopt, FnModifier::CastLossy));
-            i64_->method_table().Add(type_protocol::Cast,           FnOverload(f64_, {}, std::nullopt, FnModifier::CastLossy));
+            i64_->method_table().Add(type_protocol::Cast,           FnOverload(byte_,   {}, std::nullopt, FnModifier::CastLossy));
+            i64_->method_table().Add(type_protocol::Cast,           FnOverload(i32_,    {}, std::nullopt, FnModifier::CastLossy));
+            i64_->method_table().Add(type_protocol::Cast,           FnOverload(f32_,    {}, std::nullopt, FnModifier::CastLossy));
+            i64_->method_table().Add(type_protocol::Cast,           FnOverload(f64_,    {}, std::nullopt, FnModifier::CastLossy));
             
-            f32_->method_table().Add(type_protocol::Cast,           FnOverload(i32_, {}, std::nullopt, FnModifier::CastLossy));
-            f32_->method_table().Add(type_protocol::Cast,           FnOverload(i64_, {}, std::nullopt, FnModifier::CastLossy));
-            f32_->method_table().Add(type_protocol::Cast,           FnOverload(f64_, {}, std::nullopt, FnModifier::Cast));
+            f32_->method_table().Add(type_protocol::Cast,           FnOverload(byte_,   {}, std::nullopt, FnModifier::CastLossy));
+            f32_->method_table().Add(type_protocol::Cast,           FnOverload(i32_,    {}, std::nullopt, FnModifier::CastLossy));
+            f32_->method_table().Add(type_protocol::Cast,           FnOverload(i64_,    {}, std::nullopt, FnModifier::CastLossy));
+            f32_->method_table().Add(type_protocol::Cast,           FnOverload(f64_,    {}, std::nullopt, FnModifier::Cast));
             
-            f64_->method_table().Add(type_protocol::Cast,           FnOverload(f32_, {}, std::nullopt, FnModifier::CastLossy));
-            f64_->method_table().Add(type_protocol::Cast,           FnOverload(i32_, {}, std::nullopt, FnModifier::CastLossy));
-            f64_->method_table().Add(type_protocol::Cast,           FnOverload(i64_, {}, std::nullopt, FnModifier::CastLossy));
+            f64_->method_table().Add(type_protocol::Cast,           FnOverload(byte_,   {}, std::nullopt, FnModifier::CastLossy));
+            f64_->method_table().Add(type_protocol::Cast,           FnOverload(f32_,    {}, std::nullopt, FnModifier::CastLossy));
+            f64_->method_table().Add(type_protocol::Cast,           FnOverload(i32_,    {}, std::nullopt, FnModifier::CastLossy));
+            f64_->method_table().Add(type_protocol::Cast,           FnOverload(i64_,    {}, std::nullopt, FnModifier::CastLossy));
             
             char_->method_table().Add(type_protocol::Cast,          FnOverload(string_, {}, std::nullopt, FnModifier::Cast));
             
@@ -70,6 +81,7 @@ namespace sema {
         // @copy
         {
             bool_->method_table().Add(type_protocol::Copy,          FnOverload(bool_));
+            byte_->method_table().Add(type_protocol::Copy,          FnOverload(byte_));
             i32_->method_table().Add(type_protocol::Copy,           FnOverload(i32_));
             i64_->method_table().Add(type_protocol::Copy,           FnOverload(i64_));
             f32_->method_table().Add(type_protocol::Copy,           FnOverload(f32_));
@@ -85,6 +97,7 @@ namespace sema {
         // @release
         {
             bool_->method_table().Add(type_protocol::Release,       FnOverload(none_));
+            byte_->method_table().Add(type_protocol::Release,       FnOverload(none_));
             i32_->method_table().Add(type_protocol::Release,        FnOverload(none_));
             i64_->method_table().Add(type_protocol::Release,        FnOverload(none_));
             f32_->method_table().Add(type_protocol::Release,        FnOverload(none_));
@@ -117,6 +130,23 @@ namespace sema {
                 bool_->method_table().Add(type_protocol::And,   FnOverload(bool_, { bool_ }));
                 bool_->method_table().Add(type_protocol::Or,    FnOverload(bool_, { bool_ }));
                 bool_->method_table().Add(type_protocol::Not,   FnOverload(bool_));
+            }
+
+            // byte
+            {
+                byte_->method_table().Add(type_protocol::Print, FnOverload(none_));
+                byte_->method_table().Add(type_protocol::Plus,  FnOverload(byte_,  { byte_ }));
+                byte_->method_table().Add(type_protocol::Minus, FnOverload(byte_,  { byte_ }));
+                byte_->method_table().Add(type_protocol::Star,  FnOverload(byte_,  { byte_ }));
+                byte_->method_table().Add(type_protocol::Slash, FnOverload(byte_,  { byte_ }));
+                byte_->method_table().Add(type_protocol::Modt,  FnOverload(byte_,  { byte_ }));
+                byte_->method_table().Add(type_protocol::Modf,  FnOverload(byte_,  { byte_ }));
+                byte_->method_table().Add(type_protocol::Gt,    FnOverload(bool_,  { byte_ }));
+                byte_->method_table().Add(type_protocol::Lt,    FnOverload(bool_,  { byte_ }));
+                byte_->method_table().Add(type_protocol::Ge,    FnOverload(bool_,  { byte_ }));
+                byte_->method_table().Add(type_protocol::Le,    FnOverload(bool_,  { byte_ }));
+                byte_->method_table().Add(type_protocol::Eq,    FnOverload(bool_,  { byte_ }));
+                byte_->method_table().Add(type_protocol::Neq,   FnOverload(bool_,  { byte_ }));
             }
 
             // i32

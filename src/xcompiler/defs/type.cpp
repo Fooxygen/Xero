@@ -112,6 +112,7 @@ namespace xcompiler {
 
     void         TypeImplTable::Init() {
         Init_bool();
+        Init_byte();
         Init_i32();
         Init_i64();
         Init_f32();

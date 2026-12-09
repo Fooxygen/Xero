@@ -57,6 +57,7 @@ namespace xcompiler {
         // Init
 
         static void Init_bool();
+        static void Init_byte();
         static void Init_i32();
         static void Init_i64();
         static void Init_f32();
