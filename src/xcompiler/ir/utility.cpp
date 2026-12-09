@@ -64,6 +64,13 @@ namespace xcompiler {
                 }
             );
         }
+        if (type->Is("mem") || type->Is("memview")) {
+            return llvm::StructType::get(llvm_context(), {
+                    llvm::PointerType::get(llvm_context(), 0),      // data
+                    llvm::Type::getInt64Ty(llvm_context())          // cap or len
+                }
+            );
+        }
         if (type->Is("range")) {
             auto parametric_type = (sema::ParametricType*)type;
             auto elem_type       = LlvmType(parametric_type->params_type()[0]);

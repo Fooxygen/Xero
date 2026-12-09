@@ -226,6 +226,8 @@ namespace sema {
         static inline BasicType* array_      = nullptr;
         static inline BasicType* arrayview_  = nullptr;
         static inline BasicType* range_      = nullptr;
+        static inline BasicType* mem_        = nullptr;
+        static inline BasicType* memview_    = nullptr;
 
     private:
         template <typename T, typename... Args>

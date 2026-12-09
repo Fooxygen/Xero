@@ -123,6 +123,8 @@ namespace xcompiler {
         Init_array();
         Init_arrayview();
         Init_range();
+        Init_mem();
+        Init_memview();
     }
 
     TypeImpl*    TypeImplTable::Set(TypeImpl&& type_impl) {

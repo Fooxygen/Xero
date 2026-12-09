@@ -24,6 +24,8 @@ namespace sema {
         array_      = TypeTable::BasicTypeSet("array",     { "array.T" });
         arrayview_  = TypeTable::BasicTypeSet("arrayview", { "arrayview.T" });
         range_      = TypeTable::BasicTypeSet("range",     { "range.T" });
+        mem_        = TypeTable::BasicTypeSet("mem");
+        memview_    = TypeTable::BasicTypeSet("memview");
 
         // @make
         {
@@ -38,6 +40,8 @@ namespace sema {
             stringview_->constructor_table().Add(type_protocol::Make,   FnOverload(stringview_));
             array_->constructor_table().Add(type_protocol::Make,        FnOverload(array_));
             arrayview_->constructor_table().Add(type_protocol::Make,    FnOverload(arrayview_));
+            mem_->constructor_table().Add(type_protocol::Make,          FnOverload(mem_));
+            mem_->constructor_table().Add(type_protocol::Make,          FnOverload(mem_, { i64_ }));
         }
 
         // @cast
@@ -92,6 +96,8 @@ namespace sema {
             array_->method_table().Add(type_protocol::Copy,         FnOverload(ParametricTypeGet(array_, { array_->params_binding()[0].get() })));
             arrayview_->method_table().Add(type_protocol::Copy,     FnOverload(arrayview_));
             range_->method_table().Add(type_protocol::Copy,         FnOverload(range_));
+            mem_->method_table().Add(type_protocol::Copy,           FnOverload(mem_));
+            memview_->method_table().Add(type_protocol::Copy,       FnOverload(memview_));
         }
 
         // @release
@@ -108,6 +114,8 @@ namespace sema {
             array_->method_table().Add(type_protocol::Release,      FnOverload(none_));
             arrayview_->method_table().Add(type_protocol::Release,  FnOverload(none_));
             range_->method_table().Add(type_protocol::Release,      FnOverload(none_));
+            mem_->method_table().Add(type_protocol::Release,        FnOverload(none_));
+            memview_->method_table().Add(type_protocol::Release,    FnOverload(none_));
         }
 
         // @assign
@@ -301,6 +309,20 @@ namespace sema {
             // range
             {
                 range_->method_table().Add(type_protocol::Print, FnOverload(none_));
+            }
+
+            // mem
+            {
+                mem_->method_table().Add("alloc",   FnOverload(none_, { i64_ }));
+                mem_->method_table().Add("cap",     FnOverload(i64_));
+                mem_->method_table().Add("view",    FnOverload(memview_));
+                mem_->method_table().Add("slice",   FnOverload(memview_, { i64_, i64_ }));
+            }
+
+            // memview
+            {
+                memview_->method_table().Add("len",     FnOverload(i64_));
+                memview_->method_table().Add("slice",   FnOverload(memview_, { i64_, i64_ }));
             }
         }
     }

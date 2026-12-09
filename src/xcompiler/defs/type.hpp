@@ -64,10 +64,12 @@ namespace xcompiler {
         static void Init_f64();
         static void Init_char();
         static void Init_string();
+        static void Init_stringview();
         static void Init_array();
         static void Init_arrayview();
-        static void Init_stringview();
         static void Init_range();
+        static void Init_mem();
+        static void Init_memview();
 
     public:
         static void Init_struct(sema::StructType* type);

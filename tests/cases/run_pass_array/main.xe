@@ -22,5 +22,17 @@ fn main() {
 
     reversed: array[=i32=] = -more;
     println(reversed[0]);
+
+    m: mem = mem(16);
+    v: memview = m.view();
+    s: memview = m.slice(4, 12);
+    println(m.cap());
+    println(v.len());
+    println(s.len());
+
+    e: mem = mem();
+    println(e.cap());
+    e.alloc(8);
+    println(e.cap());
 }
 

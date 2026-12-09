@@ -109,7 +109,7 @@
         },
         "types": {
             "name": "storage.type.xero",
-            "match": "\\b(bool|byte|i32|i64|f32|f64|char|string|stringview|array|arrayview|range|none|function)\\b"
+            "match": "\\b(none|bool|byte|i32|i64|f32|f64|char|string|stringview|array|arrayview|range|mem|memview)\\b"
         },
         "functions": {
             "name": "support.function.builtin.xero",
