@@ -199,17 +199,17 @@ namespace xcompiler {
         if (node.resolved_type_->kind() == sema::Type::Kind::Reference) {
             llvm::Value* addr = nullptr;
 
-            // &x
+            // x: i32& = &y, or x := &y
             if (auto* refexpr = dynamic_cast<RefExpr*>(node.value_.get())) {
                 addr = Process(*refexpr);
             }
 
-            // x
+            // x := r, r is a reference variable
             else if (auto* idexpr = dynamic_cast<IdExpr*>(node.value_.get())) {
                 addr = IdAddrGet(*idexpr);
             }
 
-            // fn() -> t, t is referenct type
+            // x = fn(), return a reference
             else {
                 addr = Process(*node.value_);
             }

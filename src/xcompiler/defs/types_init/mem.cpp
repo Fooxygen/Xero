@@ -15,9 +15,9 @@ namespace xcompiler {
 
     namespace {
         struct MemInfo {
-            llvm::Type*  llvm_type = nullptr;
-            llvm::Value* data      = nullptr;
-            llvm::Value* len       = nullptr;
+            llvm::Type*  llvm_type_ = nullptr;
+            llvm::Value* data_      = nullptr;
+            llvm::Value* len_       = nullptr;
         };
 
         MemInfo MemLoad(IRGen& gen, const Arg& arg) {
@@ -76,12 +76,12 @@ namespace xcompiler {
         impl->MethodAdd(sema::type_protocol::Copy,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder = gen.llvm_builder();
             auto  mem     = MemLoad(gen, args[0]);
-            auto  data    = builder.CreateCall(LibC_malloc(gen), { mem.len });
-            builder.CreateCall(LibC_memmove(gen), { data, mem.data, mem.len });
-            return gen.StructTypeValCreate(mem.llvm_type, { data, mem.len });
+            auto  data    = builder.CreateCall(LibC_malloc(gen), { mem.len_ });
+            builder.CreateCall(LibC_memmove(gen), { data, mem.data_, mem.len_ });
+            return gen.StructTypeValCreate(mem.llvm_type_, { data, mem.len_ });
         }, sema::FnOverload(mem_));
         impl->MethodAdd(sema::type_protocol::Release,   [](IRGen& gen, ARGS& args) -> llvm::Value* {
-            gen.llvm_builder().CreateCall(LibC_free(gen), { MemLoad(gen, args[0]).data });
+            gen.llvm_builder().CreateCall(LibC_free(gen), { MemLoad(gen, args[0]).data_ });
             return nullptr;
         }, sema::FnOverload(none_));
 
@@ -92,7 +92,7 @@ namespace xcompiler {
             auto  size    = gen.ArgValGet(args[1]);
             auto  data    = builder.CreateCall(LibC_malloc(gen), { size });
 
-            builder.CreateCall(LibC_free(gen), { MemLoad(gen, args[0]).data });
+            builder.CreateCall(LibC_free(gen), { MemLoad(gen, args[0]).data_ });
             builder.CreateStore(
                 gen.StructTypeValCreate(
                     gen.LlvmType(sema::TypeTable::mem_), { data, size }
@@ -102,22 +102,22 @@ namespace xcompiler {
             return nullptr;
         }, sema::FnOverload(none_, { i64_ }));
         impl->MethodAdd("cap",                          [](IRGen& gen, ARGS& args) -> llvm::Value* {
-            return MemLoad(gen, args[0]).len;
+            return MemLoad(gen, args[0]).len_;
         }, sema::FnOverload(i64_));
         impl->MethodAdd("view",                         [memview_](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto mem = MemLoad(gen, args[0]);
             return gen.StructTypeValCreate(
-                gen.LlvmType(memview_), { mem.data, mem.len }
+                gen.LlvmType(memview_), { mem.data_, mem.len_ }
             );
         }, sema::FnOverload(memview_));
         impl->MethodAdd("slice",                        [memview_](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto mem   = MemLoad(gen, args[0]);
             auto slice = MemSlice(
-                gen, gen.LlvmType(memview_), mem.data,
+                gen, gen.LlvmType(memview_), mem.data_,
                 gen.ArgValGet(args[1]), gen.ArgValGet(args[2])
             );
             return gen.StructTypeValCreate(
-                gen.LlvmType(memview_), { slice.data, slice.len }
+                gen.LlvmType(memview_), { slice.data_, slice.len_ }
             );
         }, sema::FnOverload(memview_, { i64_, i64_ }));
     }
@@ -145,16 +145,16 @@ namespace xcompiler {
         // Methods
 
         impl->MethodAdd("len",                          [](IRGen& gen, ARGS& args) -> llvm::Value* {
-            return MemLoad(gen, args[0]).len;
+            return MemLoad(gen, args[0]).len_;
         }, sema::FnOverload(i64_));
         impl->MethodAdd("slice",                        [memview_](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto view  = MemLoad(gen, args[0]);
             auto slice = MemSlice(
-                gen, gen.LlvmType(memview_), view.data,
+                gen, gen.LlvmType(memview_), view.data_,
                 gen.ArgValGet(args[1]), gen.ArgValGet(args[2])
             );
             return gen.StructTypeValCreate(
-                gen.LlvmType(memview_), { slice.data, slice.len }
+                gen.LlvmType(memview_), { slice.data_, slice.len_ }
             );
         }, sema::FnOverload(memview_, { i64_, i64_ }));
     }

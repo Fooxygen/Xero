@@ -340,7 +340,7 @@ namespace sema {
             // Constant: const x := 3;
             if (node.modifier_ & VarModifier::Const) {
                 throw LogErr(LogStage::Sema,
-                    "constant must have an explicit type", node.loc_
+                    "inferred declaration must be a variable", node.loc_
                 );
             }
 
