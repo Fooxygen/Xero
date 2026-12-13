@@ -1,0 +1,1 @@
+Sema | main[4:15] error: reference type 'i32&' must be initialized with '&identifier'

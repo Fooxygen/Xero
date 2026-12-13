@@ -346,16 +346,6 @@ namespace sema {
 
             Process(*node.value_);
             node.resolved_type_ = node.value_->resolved_type_;
-
-            // Reference Value
-            if (node.resolved_type_->kind() == Type::Kind::Reference &&
-                !dynamic_cast<IdExpr*>(node.value_.get())
-            ) {
-                throw LogErr(LogStage::Sema,
-                    "inferred reference must be initialized with an identifier",
-                    node.value_->loc_
-                );
-            }
         }
 
         // Constant
@@ -450,14 +440,21 @@ namespace sema {
         if (node.bind_type_) {
             // Reference Type
             if (node.bind_type_->is_referred_) {
-                // x: i32& = ?;
+                // x: i32& = &y;
                 if (node.value_)  {
                     Process(*node.value_);
 
-                    // = 3;
-                    if (!dynamic_cast<IdExpr*>(node.value_.get())) {
+                    if (!dynamic_cast<RefExpr*>(node.value_.get())) {
                         throw LogErr(LogStage::Sema, std::format(
-                            "cannot assign non-reference value to reference type '{}'",
+                            "reference type '{}' must be initialized with '&identifier'",
+                            node.bind_type_->resolved_type_->name()
+                        ), node.value_->loc_);
+                    }
+
+                    if (!AssignableCheck(node.value_->resolved_type_, node.bind_type_->resolved_type_)) {
+                        throw LogErr(LogStage::Sema, std::format(
+                            "cannot make type '{}' compatible with '{}'",
+                            node.value_->resolved_type_->name(),
                             node.bind_type_->resolved_type_->name()
                         ), node.value_->loc_);
                     }

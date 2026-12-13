@@ -197,8 +197,22 @@ namespace xcompiler {
 
         // Reference Type
         if (node.resolved_type_->kind() == sema::Type::Kind::Reference) {
-            auto idexpr = (IdExpr*)(node.value_.get());
-            auto addr   = IdAddrGet(*idexpr);
+            llvm::Value* addr = nullptr;
+
+            // &x
+            if (auto* refexpr = dynamic_cast<RefExpr*>(node.value_.get())) {
+                addr = Process(*refexpr);
+            }
+
+            // x
+            else if (auto* idexpr = dynamic_cast<IdExpr*>(node.value_.get())) {
+                addr = IdAddrGet(*idexpr);
+            }
+
+            // fn() -> t, t is referenct type
+            else {
+                addr = Process(*node.value_);
+            }
 
             llvm_builder().CreateStore(addr, var_slot);
             slot_scope_.Declare(node.id_, var_slot);

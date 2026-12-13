@@ -5,7 +5,7 @@ fn add_one(value: i32&) {
 
 fn main() {
     count:  i32  = 1;
-    handle: i32& = count;
+    handle: i32& = &count;
 
     add_one(handle);
     println(count);
