@@ -1,18 +1,20 @@
 
-struct point {
-    x: i32;
-    y: i32&;
-}
+use xero::math
 
 fn main() {
-    m: i32 = 1;
-    a: point = point { x = 2, y = &m };
+    r: i32 = 3;
 
-##     # error: reference field 'y' of struct 'main::point' must be initialized
-    a: point = point { x = 2 }; ##
+    for (x in -r..=r) {
+        s: i32 = r - math::abs(x);
+        
+        for (y in 0..s) print(' ');
+        print('O');
 
-##     # error: struct 'main::point' with reference field must be initialized with a struct literal
-    a: point; ##
+        if (x != 0) {
+            for (y in 0..(2 * r + 1 - 2 * s - 2)) print(' ');
+            print('O');
+        }
 
-    println(a.x, a.y);
+        print('\n');
+    }
 }
