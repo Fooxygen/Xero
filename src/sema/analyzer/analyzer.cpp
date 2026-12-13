@@ -82,25 +82,28 @@ namespace sema {
     // └─ Common
 
     void Analyzer::Declare(DeclExpr& node) {
-        // Module Constant
-        if (node.modifier_ & VarModifier::Const) {
-            if (!node.value_) {
-                throw LogErr(LogStage::Sema, "constant must have an initializer", node.loc_);
+        // Module
+        {
+            // Inference
+            if (!node.bind_type_) {
+                throw LogErr(LogStage::Sema,
+                    "inferred declaration must not be at module scope", node.loc_
+                );
             }
 
-            module_const_scope_.Declare(node.id_, &node);
-        }
+            // Constant
+            if (node.modifier_ & VarModifier::Const) {
+                if (!node.value_) {
+                    throw LogErr(LogStage::Sema, "constant must have an initializer", node.loc_);
+                }
 
-        // Module Variable
-        else {
-            throw LogErr(LogStage::Sema, "unsupported module variable", node.loc_);
-        }
+                module_const_scope_.Declare(node.id_, &node);
+            }
 
-        // Module Inference
-        if (!node.bind_type_) {
-            throw LogErr(LogStage::Sema,
-                "inferred declaration must be inside function", node.loc_
-            );
+            // Variable
+            else {
+                throw LogErr(LogStage::Sema, "unsupported module variable", node.loc_);
+            }
         }
 
         Process(*node.bind_type_);
@@ -243,6 +246,13 @@ namespace sema {
 
         // Other
         for (auto& child : node_children) {
+            if (child->type_ == AstNode::Type::ExprStmt) {
+                auto& stmt = (ExprStmt&)*child;
+                if (stmt.expr_->type_ == AstNode::Type::DeclExpr) {
+                    Declare((DeclExpr&)*stmt.expr_);
+                }
+                continue;
+            }
             if (child->type_ != AstNode::Type::StructDeclExpr &&
                 child->type_ != AstNode::Type::EnumDeclExpr
             ) {
@@ -317,7 +327,7 @@ namespace sema {
     }
 
     void Analyzer::Process(DeclExpr& node) {
-        // Bind Type: x: i32 = 3;
+        // Bind Type
         if (node.bind_type_) {
             Process(*node.bind_type_);
             node.resolved_type_ = node.bind_type_->resolved_type_;
@@ -328,15 +338,8 @@ namespace sema {
             }
         }
 
-        // Non-Bind Type: x := 3;
+        // Inferred Type
         else {
-            // Module
-            if (fn_nest_ == 0) {
-                throw LogErr(LogStage::Sema,
-                    "inferred declaration must be inside function", node.loc_
-                );
-            }
-
             // Constant: const x := 3;
             if (node.modifier_ & VarModifier::Const) {
                 throw LogErr(LogStage::Sema,
@@ -389,7 +392,7 @@ namespace sema {
             }
         }
 
-        // Special Type Check
+        // Type-Specific Check
         {
             // struct
             if (auto* struct_type = dynamic_cast<StructType*>(node.resolved_type_)) {
@@ -437,52 +440,51 @@ namespace sema {
         }
 
         // Assignable Check
-        if (node.bind_type_) {
-            // Reference Type
-            if (node.bind_type_->is_referred_) {
-                // x: i32& = &y;
-                if (node.value_)  {
-                    Process(*node.value_);
+        {
+            if (node.bind_type_) {
+                // Reference Type
+                if (node.bind_type_->is_referred_) {
+                    // x: i32& = &y;
+                    if (node.value_)  {
+                        if (!dynamic_cast<RefExpr*>(node.value_.get())) {
+                            throw LogErr(LogStage::Sema, std::format(
+                                "reference type '{}' must be initialized with '&identifier'",
+                                node.bind_type_->resolved_type_->name()
+                            ), node.value_->loc_);
+                        }
 
-                    if (!dynamic_cast<RefExpr*>(node.value_.get())) {
-                        throw LogErr(LogStage::Sema, std::format(
-                            "reference type '{}' must be initialized with '&identifier'",
-                            node.bind_type_->resolved_type_->name()
-                        ), node.value_->loc_);
+                        Process(*node.value_);
+
+                        if (!AssignableCheck(node.value_->resolved_type_, node.bind_type_->resolved_type_)) {
+                            throw LogErr(LogStage::Sema, std::format(
+                                "cannot make type '{}' compatible with '{}'",
+                                node.value_->resolved_type_->name(),
+                                node.bind_type_->resolved_type_->name()
+                            ), node.value_->loc_);
+                        }
                     }
 
-                    if (!AssignableCheck(node.value_->resolved_type_, node.bind_type_->resolved_type_)) {
-                        throw LogErr(LogStage::Sema, std::format(
-                            "cannot make type '{}' compatible with '{}'",
-                            node.value_->resolved_type_->name(),
-                            node.bind_type_->resolved_type_->name()
-                        ), node.value_->loc_);
+                    // x: i32&;
+                    else {
+                        throw LogErr(LogStage::Sema, "reference type must be initialized with a value", node.loc_);
                     }
                 }
 
-                // x: i32&;
+                // Non-Reference Type
                 else {
-                    throw LogErr(LogStage::Sema, "reference type must be initialized with a value", node.loc_);
-                }
-            }
+                    if (node.value_) {
+                        Process(*node.value_);
 
-            // Non-Reference Type
-            else {
-                if (node.value_) {
-                    Process(*node.value_);
-
-                    if (!AssignableCheck(node.value_->resolved_type_, node.bind_type_->resolved_type_)) {
-                        throw LogErr(LogStage::Sema, std::format(
-                            "cannot make type '{}' compatible with '{}'",
-                            node.value_->resolved_type_->name(),
-                            node.bind_type_->resolved_type_->name()
-                        ), node.value_->loc_);
+                        if (!AssignableCheck(node.value_->resolved_type_, node.bind_type_->resolved_type_)) {
+                            throw LogErr(LogStage::Sema, std::format(
+                                "cannot make type '{}' compatible with '{}'",
+                                node.value_->resolved_type_->name(),
+                                node.bind_type_->resolved_type_->name()
+                            ), node.value_->loc_);
+                        }
                     }
                 }
             }
-        }
-        if (node.bind_type_) {
-            node.resolved_type_ = node.bind_type_->resolved_type_;
         }
 
         // Declare

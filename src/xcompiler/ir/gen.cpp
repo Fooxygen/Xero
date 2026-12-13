@@ -177,23 +177,13 @@ namespace xcompiler {
     }
 
     llvm::Value* IRGen::Process(DeclExpr& node) {
-        // Module-Level: only constants are allowed, and they have no storage
+        // Module: only constants are allowed, and they have no storage
         if (!state_.fn_) {
             if (node.modifier_ & VarModifier::Const) return nullptr;
-
-            throw LogErr(LogStage::Xcompiler,
-                "unsupported module variable", node.loc_);
         }
 
         auto var_type = node.resolved_type_;
         auto var_slot = SlotCreate(LlvmType(var_type), node.id_);
-        
-        // Null Value
-        if (!node.value_) {
-            llvm_builder().CreateStore(
-                llvm::Constant::getNullValue(var_slot->getAllocatedType()), var_slot
-            );
-        }
 
         // Reference Type
         if (node.resolved_type_->kind() == sema::Type::Kind::Reference) {
@@ -215,8 +205,6 @@ namespace xcompiler {
             }
 
             llvm_builder().CreateStore(addr, var_slot);
-            slot_scope_.Declare(node.id_, var_slot);
-            return nullptr;
         }
 
         // Non-Reference Type
@@ -230,13 +218,18 @@ namespace xcompiler {
                     var_slot
                 );
             }
+            else {
+                llvm_builder().CreateStore(
+                    llvm::Constant::getNullValue(var_slot->getAllocatedType()), var_slot
+                );
+            }
 
             // Register for release at scope exit
             state_.release_var_scopes_.back().emplace_back(var_slot, var_type);
-
-            slot_scope_.Declare(node.id_, var_slot);
-            return nullptr;
         }
+
+        slot_scope_.Declare(node.id_, var_slot);
+        return nullptr;
     }
 
     llvm::Value* IRGen::Process(IdExpr& node) {
