@@ -90,19 +90,19 @@ public:
     }
 };
 
-class LogInfo : public Log {
+class LogInfo  : public Log {
 public:
     LogInfo(LogStage stage, std::string_view msg)
     :   Log(stage, std::format("info: {}", msg)) {}
 };
 
-class LogWarn : public Log {
+class LogWarn  : public Log {
 public:
     LogWarn(LogStage stage, std::string_view msg, std::optional<Loc> loc = std::nullopt)
     :   Log(stage, std::format("warn: {}", msg), Highlight::Yellow, loc) {}
 };
 
-class LogErr : public Log {
+class LogErr   : public Log {
 public:
     LogErr(LogStage stage, std::string_view msg, std::optional<Loc> loc = std::nullopt)
     :   Log(stage, std::format("error: {}", msg), Highlight::Red, loc) {}

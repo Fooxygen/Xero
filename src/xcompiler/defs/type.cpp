@@ -192,7 +192,8 @@ namespace xcompiler {
 
         if (!method_overload) {
             throw LogErr(LogStage::Xcompiler, std::format(
-                "cannot cast type from '{}' to '{}'", from->name(), to->name()
+                "type '{}' is not castable to '{}'",
+                from->name(), to->name()
             ), loc);
         }
 

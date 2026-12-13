@@ -271,13 +271,13 @@ namespace lexer {
         std::string bytes = "";
         CharNext();
         if (IsScanEnd())
-            throw LogErr(LogStage::Lexer, "unclosed single quotes of char", loc_begin_);
+            throw LogErr(LogStage::Lexer, "unclosed char literal", loc_begin_);
 
         // Escape Char
         if (module_.code()[pos_] == '\\') {
             CharNext();
             if (IsScanEnd())
-                throw LogErr(LogStage::Lexer, "unclosed single quotes of char", loc_begin_);
+                throw LogErr(LogStage::Lexer, "unclosed char literal", loc_begin_);
 
             switch (module_.code()[pos_]) {
                 case 'n':  bytes += '\n'; break;
@@ -287,7 +287,7 @@ namespace lexer {
                 case '\\': bytes += '\\'; break;
                 default:
                     throw LogErr(LogStage::Lexer, std::format(
-                        "unknown escape '{}'", module_.code()[pos_]
+                        "invalid escape '{}'", module_.code()[pos_]
                     ), loc_begin_);
             }
             CharNext();
@@ -298,14 +298,14 @@ namespace lexer {
             size_t bytes_get = utf8::BytesCntGet((uint8_t)module_.code()[pos_], LogStage::Lexer, loc_begin_);
             for (size_t i = 0; i < bytes_get; i++) {
                 if (IsScanEnd())
-                    throw LogErr(LogStage::Lexer, "unclosed single quotes of char", loc_begin_);
+                    throw LogErr(LogStage::Lexer, "unclosed char literal", loc_begin_);
                 bytes += module_.code()[pos_];
                 CharNext();
             }
         }
 
         if (IsScanEnd() || module_.code()[pos_] != '\'')
-            throw LogErr(LogStage::Lexer, "unclosed single quotes of char", loc_begin_);
+            throw LogErr(LogStage::Lexer, "unclosed char literal", loc_begin_);
         CharNext();
         return TokenGen(TT::Char, bytes);
     }
@@ -323,13 +323,13 @@ namespace lexer {
             }
 
             if (c == '\n')
-                throw LogErr(LogStage::Lexer, "unclosed double quotes of string", loc_begin_);
+                throw LogErr(LogStage::Lexer, "unclosed string literal", loc_begin_);
 
             if (c == '\\') {
                 CharNext();
 
                 if (IsScanEnd())
-                    throw LogErr(LogStage::Lexer, "unclosed double quotes of string", loc_begin_);
+                    throw LogErr(LogStage::Lexer, "unclosed string literal", loc_begin_);
 
                 switch (module_.code()[pos_]) {
                     case 'n':  lexeme += '\n'; break;
@@ -339,7 +339,7 @@ namespace lexer {
                     case '\\': lexeme += '\\'; break;
                     default:
                         throw LogErr(LogStage::Lexer, std::format(
-                            "unknown escape '{}'", module_.code()[pos_]
+                            "invalid escape '{}'", module_.code()[pos_]
                         ), loc_begin_);
                 }
                 CharNext();
@@ -350,7 +350,7 @@ namespace lexer {
             CharNext();
         }
 
-        throw LogErr(LogStage::Lexer, "unclosed double quotes of string", loc_begin_);
+        throw LogErr(LogStage::Lexer, "unclosed string literal", loc_begin_);
     }
 
     void  Lexer::TokenScanSingleComment() {

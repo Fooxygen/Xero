@@ -362,6 +362,7 @@ namespace xcompiler {
 
         auto rval = ExprValGet(*node.rexpr_);
         {
+            // XXX
             // Left, Right and Common Type
             auto ltype    = node.lexpr_->resolved_type_->ReferenceUnwrap();
             auto rtype    = node.rexpr_->resolved_type_->ReferenceUnwrap();
@@ -1001,7 +1002,7 @@ namespace xcompiler {
         // Replace
         else {
             llvm::Value* target_addr = nullptr;
-            if (auto idexpr = dynamic_cast<IdExpr*>(node.target_.get())) {
+            if      (auto idexpr = dynamic_cast<IdExpr*>(node.target_.get())) {
                 target_addr = IdAddrGet(*idexpr);
             }
             else if (node.target_->resolved_type_->kind() == sema::Type::Kind::Reference) {
@@ -1087,7 +1088,6 @@ namespace xcompiler {
                 -> llvm::Value*
             {
                 switch (pattern.type_) {
-
                     // Any Pattern
                     case AstNode::Type::AnyPattern: {
                         return llvm_builder().getTrue();
@@ -1130,10 +1130,8 @@ namespace xcompiler {
 
                         return result;
                     }
-
-                    default: {
-                        throw LogErr(LogStage::Xcompiler, "invalid match pattern", pattern.loc_);
-                    }
+                
+                    default: std::unreachable();
                 }
             };
 
@@ -1193,13 +1191,6 @@ namespace xcompiler {
                 // Any Pattern
                 else if (branch.pattern_->type_ == AstNode::Type::AnyPattern) {
                     switch_inst->setDefaultDest(block);
-                }
-
-                else {
-                    throw LogErr(LogStage::Xcompiler, std::format(
-                        "unsupported match pattern '{}'",
-                        branch.pattern_->TypeName()
-                    ), branch.pattern_->loc_);
                 }
 
                 // Body

@@ -54,7 +54,7 @@ struct Config {
             table = toml::parse_file(path);
         } catch (const toml::parse_error& e) {
             throw LogErr(LogStage::Config, std::format(
-                "failed to parse {} as config of project: {}", path, e.description()
+                "failed to parse {} as project config: {}", path, e.description()
             ));
         }
 

@@ -42,7 +42,7 @@ namespace sema {
         // Declare
 
         void Declare(DeclExpr& node);
-        void Declare(FnExpr& node, FnScope& fn_scope, bool is_named = true);
+        void Declare(FnExpr& node, FnScope& fn_scope);
         void Declare(StructDeclExpr& node);
         void Declare(EnumDeclExpr& node);
 

@@ -93,7 +93,9 @@ namespace sema {
     Type*           TypeTable::Lookup(std::string_view name, std::optional<Loc> loc) {
         auto type = LookupTry(name);
         if (!type) {
-            throw LogErr(LogStage::Sema, std::format("undefined type '{}'", name), loc);
+            throw LogErr(LogStage::Sema, std::format(
+                "undefined type '{}'", name
+            ), loc);
         }
         return type;
     }
@@ -241,9 +243,9 @@ namespace sema {
             auto overload = fn->OverloadLookupTry(args_type);
             if (overload) {
                 if (!*overload) {
-                    throw LogErr(LogStage::Sema,
-                        "ambiguous constructor '@make'", loc    // XXX
-                    );
+                    throw LogErr(LogStage::Sema, std::format(
+                        "ambiguous constructor for type '{}'", type_basic->name()
+                    ), loc);
                 }
                 return *overload;
             }

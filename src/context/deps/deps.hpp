@@ -130,7 +130,7 @@ namespace context {
 
                 default: {
                     throw LogErr(LogStage::Undefined, std::format(
-                        "unhandled ast node '{}' while scanning dependencies",
+                        "unhandled ast node '{}'",
                         node.TypeName()
                     ));
                 }

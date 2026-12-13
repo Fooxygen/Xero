@@ -60,7 +60,7 @@ namespace xcompiler {
 
         // Open File
         if (path.empty()) {
-            throw LogErr(LogStage::Xcompiler, "empty file path");
+            throw LogErr(LogStage::Xcompiler, "file path must not be empty");
         }
 
         std::error_code ec;
@@ -79,7 +79,7 @@ namespace xcompiler {
 
         // └─ Open File
         if (path.empty()) {
-            throw LogErr(LogStage::Xcompiler, "empty file path");
+            throw LogErr(LogStage::Xcompiler, "file path must not be empty");
         }
 
         std::error_code ec;

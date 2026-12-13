@@ -48,24 +48,17 @@ namespace parser {
 
         // Program (Root Node)
         {
-            // When there are symbols that cannot be reduced to statements
-            size_t unreduced_sym_cnt = 0;
-            std::vector<std::unique_ptr<AstNode>> program_children;
+            std::vector<std::unique_ptr<AstNode>> program_children = {};
 
             for (auto& sym : symbols_) {
                 if (sym.type() != Symbol::Type::AstNode) {
-                    unreduced_sym_cnt++;
-                    continue;
+                    throw LogErr(LogStage::Parser, std::format(
+                        "unexpected token '{}'", Token::TypeName(sym.type_token())
+                    ), sym.loc());
                 }
-                if (unreduced_sym_cnt == 0) {
-                    program_children.emplace_back(std::move(
-                        std::get<std::unique_ptr<AstNode>>(sym.data())
-                    ));
-                }
-            }
-            if (unreduced_sym_cnt > 0) {
-                throw LogErr(LogStage::Parser, std::format(
-                    "reduce failed with '{}' symbols unprocessed", unreduced_sym_cnt
+
+                program_children.emplace_back(std::move(
+                    std::get<std::unique_ptr<AstNode>>(sym.data())
                 ));
             }
 

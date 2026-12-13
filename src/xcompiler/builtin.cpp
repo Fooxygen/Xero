@@ -103,7 +103,7 @@ namespace xcompiler {
                 }
                 else {
                     throw LogErr(LogStage::Xcompiler, std::format(
-                        "undefined implementation of method '@print' for type '{}'",
+                        "undefined implementation of type protocol method '@print' for type '{}'",
                         type->name()
                     ));
                 }

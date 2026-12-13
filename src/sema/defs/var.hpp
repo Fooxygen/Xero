@@ -48,7 +48,7 @@ namespace sema {
             auto loc  = var->loc_;
 
             if (name.empty()) {
-                throw LogErr(LogStage::Sema, "empty variable declared name", loc);
+                throw LogErr(LogStage::Sema, "variable name must not be empty", loc);
             }
 
             auto declared = scope_.Declare(name, std::move(var));

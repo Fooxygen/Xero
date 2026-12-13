@@ -149,7 +149,7 @@ namespace sema {
 
                 // Unsupported
                 throw LogErr(LogStage::Sema, std::format(
-                    "constant pattern must match an enum or scalar type, not '{}'",
+                    "match target of constant pattern must be an enum or scalar type, not '{}'",
                     target_type->name()
                 ), pattern.loc_);
             }
@@ -164,8 +164,7 @@ namespace sema {
 
                     if (pattern_struct_type != target_struct_type) {
                         throw LogErr(LogStage::Sema, std::format(
-                            "cannot make type '{}' compatible with '{}'",
-                            pattern_struct_type->name(),
+                            "match pattern must be a '{}' struct",
                             target_struct_type->name()
                         ), pattern.loc_);
                     }
@@ -195,7 +194,7 @@ namespace sema {
                             auto it = target_struct_type->field_indices().find(field.id_);
                             if (it == target_struct_type->field_indices().end()) {
                                 throw LogErr(LogStage::Sema, std::format(
-                                    "undefined field '{}' in type '{}'",
+                                    "undefined field '{}' in struct '{}'",
                                     field.id_, target_struct_type->name()
                                 ), field.loc_);
                             }
@@ -226,15 +225,13 @@ namespace sema {
                 }
                 else {
                     throw LogErr(LogStage::Sema, std::format(
-                        "struct pattern must match a struct type, not '{}'",
+                        "match target of struct pattern must be a struct type, not '{}'",
                         target_type->name()
                     ), pattern.loc_);
                 }
             }
 
-            default: {
-                throw LogErr(LogStage::Sema, "invalid match pattern", node.loc_);
-            }
+            default: std::unreachable();
         }
     }
 }

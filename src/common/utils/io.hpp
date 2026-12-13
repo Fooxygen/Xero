@@ -16,7 +16,7 @@ namespace io {
 
     inline std::string FileRead(const std::string& path) {
         if (path.empty()) {
-            throw LogErr(LogStage::File, "empty file path");
+            throw LogErr(LogStage::File, "file path must not be empty");
         }
 
         std::ifstream file(path, std::ios::binary);

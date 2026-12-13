@@ -72,7 +72,7 @@ int main(int argc, char* argv[]) {
 
             // Empty ProjectConfig
             if (Options::config_project_path_.empty()) {
-                throw LogErr(LogStage::File, "empty config of project");
+                throw LogErr(LogStage::File, "project config path must not be empty");
             }
         }
 

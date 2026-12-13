@@ -14,13 +14,8 @@ namespace sema {
 
     // └─ Expr
 
-    void Analyzer::Declare(FnExpr& node, FnScope& fn_scope, bool is_named) {
+    void Analyzer::Declare(FnExpr& node, FnScope& fn_scope) {
         node.resolved_type_ = TypeTable::none_;
-
-        // Name
-        if (is_named && node.name_.empty()) {
-            throw LogErr(LogStage::Sema, "function must have a name", node.loc_);
-        }
 
         // Return Type
         if (node.return_type_) {
@@ -82,28 +77,25 @@ namespace sema {
     // └─ Common
 
     void Analyzer::Declare(DeclExpr& node) {
-        // Module
-        {
-            // Inference
-            if (!node.bind_type_) {
-                throw LogErr(LogStage::Sema,
-                    "inferred declaration must not be at module scope", node.loc_
-                );
+        // Module Inference
+        if (!node.bind_type_) {
+            throw LogErr(LogStage::Sema,
+                "inferred declaration must not be at module scope", node.loc_
+            );
+        }
+
+        // Module Constant
+        if (node.modifier_ & VarModifier::Const) {
+            if (!node.value_) {
+                throw LogErr(LogStage::Sema, "constant must have an initializer", node.loc_);
             }
 
-            // Constant
-            if (node.modifier_ & VarModifier::Const) {
-                if (!node.value_) {
-                    throw LogErr(LogStage::Sema, "constant must have an initializer", node.loc_);
-                }
+            module_const_scope_.Declare(node.id_, &node);
+        }
 
-                module_const_scope_.Declare(node.id_, &node);
-            }
-
-            // Variable
-            else {
-                throw LogErr(LogStage::Sema, "unsupported module variable", node.loc_);
-            }
+        // Module Variable
+        else {
+            throw LogErr(LogStage::Sema, "unsupported module variable", node.loc_);
         }
 
         Process(*node.bind_type_);
@@ -155,7 +147,7 @@ namespace sema {
                         // Redefinition
                         if (!struct_type->field_indices().emplace(field_decl.id_, field_index).second) {
                             throw LogErr(LogStage::Sema, std::format(
-                                "redefinition of field '{}' in type '{}'",
+                                "redefinition of field '{}' in struct '{}'",
                                 field_decl.id_, struct_type->name()
                             ), field_decl.loc_);
                         }
@@ -188,14 +180,14 @@ namespace sema {
                             Declare(fnexpr, enum_type->constructor_table());
                         }
 
-                        // Method
+                        // Redefinition
                         else {
                             if (fnexpr.name_ == type_protocol::Copy || fnexpr.name_ == type_protocol::Release ||
                                 fnexpr.name_ == type_protocol::Eq   || fnexpr.name_ == type_protocol::Neq     ||
                                 fnexpr.name_ == type_protocol::Cast || fnexpr.name_ == type_protocol::Print
                             ) {
                                 throw LogErr(LogStage::Sema, std::format(
-                                    "redefinition of built-in method '{}' in enum '{}'",
+                                    "redefinition of type protocol method '{}' in enum '{}'",
                                     fnexpr.name_, enum_type->name()
                                 ), fnexpr.loc_);
                             }
@@ -307,7 +299,7 @@ namespace sema {
                 }
                 else {
                     throw LogErr(LogStage::Sema, std::format(
-                        "invalid type parameter '{}'", e->TypeName()
+                        "type parameter must be a type, not '{}'", e->TypeName()
                     ), e->loc_);
                 }
             }
@@ -357,21 +349,21 @@ namespace sema {
             if (fn_nest_ == 0) {
                 // Reference Type
                 if (node.bind_type_->is_referred_) {
-                    throw LogErr(LogStage::Sema, "module constant cannot have a reference type", node.loc_);
+                    throw LogErr(LogStage::Sema, "module constant cannot have a reference type", node.loc_);    // XXX
                 }
 
                 Process(*node.value_);
 
                 if (!AssignableCheck(node.value_->resolved_type_, node.bind_type_->resolved_type_)) {
                     throw LogErr(LogStage::Sema, std::format(
-                        "cannot make type '{}' compatible with '{}'",
+                        "type '{}' is not assignable to '{}'",
                         node.value_->resolved_type_->name(),
                         node.bind_type_->resolved_type_->name()
                     ), node.value_->loc_);
                 }
 
                 if (!ModuleConstantStructureCheck(*node.value_)) {
-                    throw LogErr(LogStage::Sema, "initializer of module constant must be a constant expression", node.value_->loc_);
+                    throw LogErr(LogStage::Sema, "module constant initializer must be a constant expression", node.value_->loc_);
                 }
 
                 if (!ModuleConstantTypeSupported(node.bind_type_->resolved_type_)) {
@@ -457,7 +449,7 @@ namespace sema {
 
                         if (!AssignableCheck(node.value_->resolved_type_, node.bind_type_->resolved_type_)) {
                             throw LogErr(LogStage::Sema, std::format(
-                                "cannot make type '{}' compatible with '{}'",
+                                "type '{}' is not assignable to '{}'",
                                 node.value_->resolved_type_->name(),
                                 node.bind_type_->resolved_type_->name()
                             ), node.value_->loc_);
@@ -466,7 +458,7 @@ namespace sema {
 
                     // x: i32&;
                     else {
-                        throw LogErr(LogStage::Sema, "reference type must be initialized with a value", node.loc_);
+                        throw LogErr(LogStage::Sema, "reference type must have an initializer", node.loc_);
                     }
                 }
 
@@ -477,7 +469,7 @@ namespace sema {
 
                         if (!AssignableCheck(node.value_->resolved_type_, node.bind_type_->resolved_type_)) {
                             throw LogErr(LogStage::Sema, std::format(
-                                "cannot make type '{}' compatible with '{}'",
+                                "type '{}' is not assignable to '{}'",
                                 node.value_->resolved_type_->name(),
                                 node.bind_type_->resolved_type_->name()
                             ), node.value_->loc_);
@@ -528,7 +520,7 @@ namespace sema {
             return;
         }
 
-        throw LogErr(LogStage::Sema, "cannot make a reference to a non-referenceable value", node.loc_);
+        throw LogErr(LogStage::Sema, "reference target must be an identifier", node.loc_);
     }
 
     void Analyzer::Process(OperExpr& node) {
@@ -553,7 +545,7 @@ namespace sema {
         // Binary
         Process(*node.rexpr_);
         {
-            // Pick
+            // Pick: a[b]
             if (node.oper_type_ == Pick) {
                 auto caller_type = node.lexpr_->resolved_type_;
                 auto idx_type    = node.rexpr_->resolved_type_->ReferenceUnwrap();
@@ -565,62 +557,66 @@ namespace sema {
                 return;
             }
 
-            // Left, Right and Common Type
-            auto ltype  = node.lexpr_->resolved_type_->ReferenceUnwrap();
-            auto rtype  = node.rexpr_->resolved_type_->ReferenceUnwrap();
-            if (auto com_type = TypeTable::CommonTypeGet({ ltype, rtype })) {
-                switch (node.oper_type_) {
-                    case Gt:
-                    case Lt:
-                    case Ge:
-                    case Le:
-                    case Eq:
-                    case Neq:
-                    case And:
-                    case Or:
-                        node.resolved_type_ = TypeTable::bool_;
-                        return;
+            // XXX
+            // Normal: a oper b
+            {
+                auto ltype  = node.lexpr_->resolved_type_->ReferenceUnwrap();
+                auto rtype  = node.rexpr_->resolved_type_->ReferenceUnwrap();
+                if (auto com_type = TypeTable::CommonTypeGet({ ltype, rtype })) {
+                    switch (node.oper_type_) {
+                        case Gt:
+                        case Lt:
+                        case Ge:
+                        case Le:
+                        case Eq:
+                        case Neq:
+                        case And:
+                        case Or:
+                            node.resolved_type_ = TypeTable::bool_;
+                            return;
 
-                    default:
-                        node.resolved_type_ = com_type;
-                        return;
+                        default:
+                            node.resolved_type_ = com_type;
+                            return;
+                    }
                 }
-            }
 
-            // Left Fallback
-            std::string_view method_name = {};
-            switch (node.oper_type_) {
-                case Plus:  method_name = type_protocol::Plus;  break;
-                case Minus: method_name = type_protocol::Minus; break;
-                case Star:  method_name = type_protocol::Star;  break;
-                case Slash: method_name = type_protocol::Slash; break;
-                case ModT:  method_name = type_protocol::Modt;  break;
-                case ModF:  method_name = type_protocol::Modf;  break;
-                case Gt:    method_name = type_protocol::Gt;    break;
-                case Lt:    method_name = type_protocol::Lt;    break;
-                case Ge:    method_name = type_protocol::Ge;    break;
-                case Le:    method_name = type_protocol::Le;    break;
-                case Eq:    method_name = type_protocol::Eq;    break;
-                case Neq:   method_name = type_protocol::Neq;   break;
-                default: break;
-            }
-            if (method_name.empty()) {
-                throw LogErr(LogStage::Sema, std::format(
-                    "cannot make type '{}' compatible with '{}'",
-                    ltype->name(), rtype->name()
-                ), node.loc_);
-            }
+                // Operator Method
+                std::string_view method_name = {};
+                switch (node.oper_type_) {
+                    case Plus:  method_name = type_protocol::Plus;  break;
+                    case Minus: method_name = type_protocol::Minus; break;
+                    case Star:  method_name = type_protocol::Star;  break;
+                    case Slash: method_name = type_protocol::Slash; break;
+                    case ModT:  method_name = type_protocol::Modt;  break;
+                    case ModF:  method_name = type_protocol::Modf;  break;
+                    case Gt:    method_name = type_protocol::Gt;    break;
+                    case Lt:    method_name = type_protocol::Lt;    break;
+                    case Ge:    method_name = type_protocol::Ge;    break;
+                    case Le:    method_name = type_protocol::Le;    break;
+                    case Eq:    method_name = type_protocol::Eq;    break;
+                    case Neq:   method_name = type_protocol::Neq;   break;
+                    default: break;
+                }
+                if (method_name.empty()) {
+                    throw LogErr(LogStage::Sema, std::format(
+                        "cannot make type '{}' compatible with '{}'",
+                        ltype->name(), rtype->name()
+                    ), node.loc_);
+                }
 
-            auto method = TypeTable::MethodLookupTry(ltype, method_name);
-            if (!method) {
-                throw LogErr(LogStage::Sema, std::format(
-                    "cannot make type '{}' compatible with '{}'",
-                    ltype->name(), rtype->name()
-                ), node.loc_);
-            }
+                // Left Fallback
+                auto method = TypeTable::MethodLookupTry(ltype, method_name);
+                if (!method) {
+                    throw LogErr(LogStage::Sema, std::format(
+                        "cannot make type '{}' compatible with '{}'",
+                        ltype->name(), rtype->name()
+                    ), node.loc_);
+                }
 
-            auto method_overload = method->OverloadLookup(ltype, { rtype }, node.loc_);
-            node.resolved_type_ = method_overload->return_type();
+                auto method_overload = method->OverloadLookup(ltype, { rtype }, node.loc_);
+                node.resolved_type_ = method_overload->return_type();
+            }
         }
     }
 
@@ -695,7 +691,7 @@ namespace sema {
                 }
                 else if (expr->resolved_type_->ReferenceUnwrap() != elem_type) {
                     throw LogErr(LogStage::Sema, std::format(
-                        "cannot make type '{}' compatible with '{}'",
+                        "array element type '{}' must match '{}'",
                         expr->resolved_type_->name(),
                         elem_type->name()
                     ), expr->loc_);
@@ -767,7 +763,7 @@ namespace sema {
         }
         else {
             throw LogErr(LogStage::Sema, std::format(
-                "invalid callee '{}'", node.callee_->TypeName()
+                "function callee must be an identifier or path, not '{}'", node.callee_->TypeName()
             ), node.loc_);
         }
 
@@ -799,7 +795,7 @@ namespace sema {
                         !from->casts_lossy().contains(type)
                     ) {
                         throw LogErr(LogStage::Sema, std::format(
-                            "cannot cast type from '{}' to '{}'",
+                            "type '{}' is not castable to '{}'",
                             from->name(), type->name()
                         ), node.loc_);
                     }
@@ -894,7 +890,7 @@ namespace sema {
         // Non-Struct Type
         if (!struct_type) {
             throw LogErr(LogStage::Sema, std::format(
-                "type of struct literal must be a struct type, not '{}'",
+                "struct literal type must be a struct type, not '{}'",
                 node.lit_type_->resolved_type_->name()
             ), node.loc_);
         }
@@ -924,7 +920,7 @@ namespace sema {
                 auto it = struct_type->field_indices().find(initexpr->id_->name_);
                 if (it == struct_type->field_indices().end()) {
                     throw LogErr(LogStage::Sema, std::format(
-                        "undefined field '{}' in type '{}'",
+                        "undefined field '{}' in struct '{}'",
                         initexpr->id_->name_, struct_type->name()
                     ), initexpr->id_->loc_);
                 }
@@ -949,8 +945,9 @@ namespace sema {
 
                 if (!AssignableCheck(field_value_type, field.type_)) {
                     throw LogErr(LogStage::Sema, std::format(
-                        "cannot make type '{}' compatible with '{}'",
-                        field_value_type->name(), field.type_->name()
+                        "type '{}' is not assignable to '{}'",
+                        field_value_type->name(),
+                        field.type_->name()
                     ), initexpr->value_->loc_);
                 }
             }
@@ -968,7 +965,7 @@ namespace sema {
             auto it = struct_type->field_indices().find(node.field_->name_);
             if (it == struct_type->field_indices().end()) {
                 throw LogErr(LogStage::Sema, std::format(
-                    "undefined field '{}' in type '{}'",
+                    "undefined field '{}' in struct '{}'",
                     node.field_->name_, struct_type->name()
                 ), node.field_->loc_);
             }
@@ -1085,11 +1082,15 @@ namespace sema {
             {
                 int64_t x = 0;
                 auto [ptr, ec] = std::from_chars(numstr.data(), numstr.data() + numstr.size(), x);
-                if (ec == std::errc{}) {
-                    node.resolved_type_ = TypeTable::i64_;
-                    node.resolved_value_.integer_ = x;
-                    return;
+                if (ec != std::errc{}) {
+                    throw LogErr(LogStage::Sema, std::format(
+                        "numeric overflow '{}'", numstr
+                    ), node.loc_);
                 }
+
+                node.resolved_type_ = TypeTable::i64_;
+                node.resolved_value_.integer_ = x;
+                return;
             }
         }
 
@@ -1115,10 +1116,6 @@ namespace sema {
             node.resolved_value_.floating_ = x;
             return;
         }
-
-        throw LogErr(LogStage::Sema, std::format(
-            "numeric overflow '{}'", numstr
-        ), node.loc_);
     }
 
     void Analyzer::Process(BoolConst& node) {
@@ -1160,7 +1157,7 @@ namespace sema {
             }
             // Variable
             if (auto var = var_scope_.LookupTry(idexpr->name_)) {
-                // Local Constant
+                // Constant
                 if (var->modifier_ & VarModifier::Const) {
                     throw LogErr(LogStage::Sema, std::format(
                         "cannot assign to constant '{}'", idexpr->name_
@@ -1188,8 +1185,9 @@ namespace sema {
             auto* value_type  = node.value_->resolved_type_;
             if (!AssignableCheck(value_type, target_type)) {
                 throw LogErr(LogStage::Sema, std::format(
-                    "cannot make type '{}' compatible with '{}'",
-                    value_type->name(), target_type->name()
+                    "type '{}' is not assignable to '{}'",
+                    value_type->name(),
+                    target_type->name()
                 ), node.value_->loc_);
             }
         }

@@ -293,7 +293,7 @@ namespace xcompiler {
         }
 
         throw LogErr(LogStage::Xcompiler, std::format(
-            "cannot cast module constant from '{}' to '{}'", f, t
+            "module constant type '{}' is not castable to '{}'", f, t
         ));
     }
 
@@ -396,7 +396,7 @@ namespace xcompiler {
         auto* com_type = sema::TypeTable::CommonTypeGet({ ltype, rtype });
         if (!com_type) {
             throw LogErr(LogStage::Xcompiler, std::format(
-                "cannot make type '{}' compatible with '{}'",
+                "type '{}' is incompatible with '{}'",
                 ltype->name(), rtype->name()
             ), op->loc_);
         }

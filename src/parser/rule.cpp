@@ -597,12 +597,12 @@ namespace parser {
             );
         }
 
-        // └─ fn id?(exprs?) ->? <id, typeexpr, pathexpr>? blockexpr -> fnexpr
+        // └─ fn id(exprs?) ->? <id, typeexpr, pathexpr>? blockexpr -> fnexpr
         {
             RuleAdd(
                 PATS_INIT{
                     TT::Fn,
-                    SymbolPattern::Opt(AT::IdExpr),
+                    AT::IdExpr,
                     TT::LParen,
                     SymbolPattern::Opt({ AT::Expr, AT::Exprs }),
                     TT::RParen,
@@ -611,12 +611,6 @@ namespace parser {
                     AT::BlockExpr
                 },
                 [this](auto) -> ASTNODE {
-                    // Name
-                    std::string name = "";
-                    if (!IsOptPatternEmpty(2)) {
-                        name = Move<IdExpr>(2)->name_;
-                    }
-
                     // Params
                     auto params = Pack2Exprs(*this, 4);
                     for (auto& param : params->exprs_) {
@@ -634,10 +628,10 @@ namespace parser {
                     std::unique_ptr<TypeExpr> return_type = nullptr;
 
                     if (has_arrow && !has_return_type) {
-                        throw LogErr(LogStage::Parser, "return type expected after '->'", PatternLocGet(6));
+                        throw LogErr(LogStage::Parser, "return type must follow '->'", PatternLocGet(6));
                     }
                     if (!has_arrow && has_return_type) {
-                        throw LogErr(LogStage::Parser, "function return type must follow '->'", PatternLocGet(7));
+                        throw LogErr(LogStage::Parser, "return type must follow '->'", PatternLocGet(7));
                     }
 
                     if (has_return_type) {
@@ -657,7 +651,7 @@ namespace parser {
                     }
 
                     return std::make_unique<FnExpr>(
-                        name,
+                        Move<IdExpr>(2)->name_,
                         std::move(return_type),
                         std::move(params),
                         Move<BlockExpr>(8)
@@ -777,7 +771,7 @@ namespace parser {
                         // Only { x = 1, y = 1 } or { 1, 2 } can be used, not { x = 1, 2 }
                         if (has_named && has_unnamed) {
                             throw LogErr(LogStage::Parser,
-                                "struct literal cannot mix named and unnamed fields",
+                                "struct literal fields must be all named or all unnamed",
                                 fields[has_unnamed > first_named ? first_unnamed : first_named]->loc_
                             );
                         }
@@ -885,7 +879,10 @@ namespace parser {
 
                     // Variant: empty
                     if (variant_cnt == 0) {
-                        throw LogErr(LogStage::Parser, "enum must have at least one variant", body->loc_);
+                        throw LogErr(LogStage::Parser, std::format(
+                            "enum '{}' must have at least one variant",
+                            name
+                        ), body->loc_);
                     }
 
                     return std::make_unique<EnumDeclExpr>(
