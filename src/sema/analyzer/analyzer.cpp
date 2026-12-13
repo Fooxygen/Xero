@@ -96,6 +96,13 @@ namespace sema {
             throw LogErr(LogStage::Sema, "unsupported module variable", node.loc_);
         }
 
+        // Module Inference
+        if (!node.bind_type_) {
+            throw LogErr(LogStage::Sema,
+                "inferred declaration must be inside function", node.loc_
+            );
+        }
+
         Process(*node.bind_type_);
         node.resolved_type_ = node.bind_type_->resolved_type_;
     }
@@ -310,13 +317,45 @@ namespace sema {
     }
 
     void Analyzer::Process(DeclExpr& node) {
-        // Bind Type
-        Process(*node.bind_type_);
-        node.resolved_type_ = node.bind_type_->resolved_type_;
+        // Bind Type: x: i32 = 3;
+        if (node.bind_type_) {
+            Process(*node.bind_type_);
+            node.resolved_type_ = node.bind_type_->resolved_type_;
 
-        // Value: expected Type
-        if (node.value_) {
-            node.value_->expected_type_ = node.resolved_type_->ReferenceUnwrap();
+            // Expected Type
+            if (node.value_) {
+                node.value_->expected_type_ = node.resolved_type_->ReferenceUnwrap();
+            }
+        }
+
+        // Non-Bind Type: x := 3;
+        else {
+            // Module
+            if (fn_nest_ == 0) {
+                throw LogErr(LogStage::Sema,
+                    "inferred declaration must be inside function", node.loc_
+                );
+            }
+
+            // Constant: const x := 3;
+            if (node.modifier_ & VarModifier::Const) {
+                throw LogErr(LogStage::Sema,
+                    "constant must have an explicit type", node.loc_
+                );
+            }
+
+            Process(*node.value_);
+            node.resolved_type_ = node.value_->resolved_type_;
+
+            // Reference Value
+            if (node.resolved_type_->kind() == Type::Kind::Reference &&
+                !dynamic_cast<IdExpr*>(node.value_.get())
+            ) {
+                throw LogErr(LogStage::Sema,
+                    "inferred reference must be initialized with an identifier",
+                    node.value_->loc_
+                );
+            }
         }
 
         // Constant
@@ -408,7 +447,7 @@ namespace sema {
         }
 
         // Assignable Check
-        {
+        if (node.bind_type_) {
             // Reference Type
             if (node.bind_type_->is_referred_) {
                 // x: i32& = ?;
@@ -445,7 +484,9 @@ namespace sema {
                 }
             }
         }
-        node.resolved_type_ = node.bind_type_->resolved_type_;
+        if (node.bind_type_) {
+            node.resolved_type_ = node.bind_type_->resolved_type_;
+        }
 
         // Declare
         var_scope_.Declare(std::make_unique<Var>(

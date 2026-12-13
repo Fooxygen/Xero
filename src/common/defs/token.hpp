@@ -40,6 +40,7 @@ public:
         FatArrow,           //  =>
         Amper,              //  &
         ColonColon,         //  ::
+        ColonAssign,        //  :=
 
         // Semantic
 
@@ -138,6 +139,7 @@ public:
             case FatArrow:      return "FatArrow";
             case Amper:         return "Amper";
             case ColonColon:    return "ColonColon";
+            case ColonAssign:   return "ColonAssign";
             case Unsemantic:    return "Unsemantic";
 
             case Id:            return "Id";
@@ -222,6 +224,7 @@ public:
             case FatArrow:
             case Amper:
             case ColonColon:
+            case ColonAssign:
                 return Unsemantic;
 
             case Id:

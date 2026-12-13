@@ -1,15 +1,5 @@
 
 fn main() {
-    m: mem;
-    m.alloc(16);
-    println(m.cap());
-
-    n: mem = mem(64);
-    println(n.cap());
-
-    mview: memview = m.view();
-    println(mview.len());
-
-    nview: memview = n.slice(16, 48);
-    println(nview.len());
+    a := 3;
+    println(a);
 }

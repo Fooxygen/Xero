@@ -81,7 +81,7 @@
                 },
                 {
                     "name": "keyword.operator.assignment.xero",
-                    "match": "%%=|\\+=|-=|\\*=|/=|%=|="
+                    "match": "%%=|\\+=|-=|\\*=|/=|%=|=|:="
                 },
                 {
                     "name": "keyword.operator.comparison.xero",

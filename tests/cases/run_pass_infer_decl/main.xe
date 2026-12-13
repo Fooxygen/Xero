@@ -1,0 +1,27 @@
+
+struct point {
+    x: i32;
+    y: i32;
+}
+
+fn add(a: i32, b: i32) -> i32 {
+    return a + b;
+}
+
+fn main() {
+    a := 1;
+    b := a + 2;
+    c := "hi";
+    d := true;
+    e := add(a, b);
+    big := 9999999999;
+
+    p := point { x = 1, y = 2 };
+    println(a, b, c, d, e, big, p.x, p.y);
+
+    x: i32 = 10;
+    r: i32& = x;
+    s := r;
+    s = 20;
+    println(x);
+}

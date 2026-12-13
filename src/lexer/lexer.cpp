@@ -171,6 +171,10 @@ namespace lexer {
                     CharNext();
                     return TokenGen(TT::ColonColon, "::");
                 }
+                if (cn == '=') {
+                    CharNext();
+                    return TokenGen(TT::ColonAssign, ":=");
+                }
                 return TokenGen(TT::Colon, ":");
             }
         }

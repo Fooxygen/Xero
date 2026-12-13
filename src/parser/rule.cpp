@@ -465,6 +465,25 @@ namespace parser {
                 }
             );
         }
+        // └─ id := expr -> declareexpr
+        {
+            RuleAdd(
+                PATS_INIT{
+                    AT::IdExpr,
+                    TT::ColonAssign,
+                    AT::Expr
+                },
+                [this](auto) {
+                    return std::make_unique<DeclExpr>(
+                        Move<IdExpr>(1)->name_,
+                        nullptr,
+                        Move<Expr>(3)
+                    );
+                },
+                {}, {}, {},
+                TTS_INIT{ TT::Semicolon }
+            );
+        }
         // └─ declareexpr = expr -> declareexpr
         {
             RuleAdd(
