@@ -1,8 +1,0 @@
-
-fn main() {
-    println(42);
-    println(true);
-    println('A');
-    println("hello");
-}
-

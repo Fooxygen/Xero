@@ -1,6 +1,0 @@
-
-fn main() {
-    count: i32 = 1
-    println(count);
-}
-

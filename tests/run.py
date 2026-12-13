@@ -104,7 +104,8 @@ def column_width(header: str, values: list[str]) -> int:
 
 # Discover
 case_directories = sorted(
-    path for path in PATH_CASES.iterdir() if path.is_dir()
+    (path for path in PATH_CASES.iterdir() if path.is_dir()),
+    key=lambda path: (0 if path.name.startswith("fail_") else 1, path.name),
 )
 total = len(case_directories)
 

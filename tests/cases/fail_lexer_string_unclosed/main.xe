@@ -1,0 +1,4 @@
+
+fn main() {
+    text: string = "hello;
+}

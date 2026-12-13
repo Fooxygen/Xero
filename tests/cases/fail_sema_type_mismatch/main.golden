@@ -1,0 +1,1 @@
+Sema | main[3:18] error: type 'string' is not assignable to 'i32'

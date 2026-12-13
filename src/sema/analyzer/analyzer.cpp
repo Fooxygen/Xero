@@ -787,7 +787,7 @@ namespace sema {
                 }
 
                 // Cast: T(expr)
-                else if(args_type.size() == 1) {
+                if(args_type.size() == 1) {
                     auto* from = args_type[0]->ReferenceUnwrap();
 
                     if (from != type &&
@@ -804,6 +804,10 @@ namespace sema {
                     node.cast_type_     = type;
                     return;
                 }
+
+                throw LogErr(LogStage::Sema, std::format(
+                    "undefined constructor for type '{}'", type->name()
+                ), node.loc_);
             }
         }
 
