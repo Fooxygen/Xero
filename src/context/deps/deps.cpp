@@ -44,7 +44,7 @@ namespace context {
     }
 
     void Deps::Process(DeclExpr& node) {
-        if (node.bind_type_) Process(*node.bind_type_);
+        if (node.decl_type_) Process(*node.decl_type_);
         if (node.value_)     Process(*node.value_);
     }
 

@@ -30,9 +30,9 @@ namespace sema {
         std::vector<Type*> params_type = {};
         for (auto& e : node.params_->exprs_) {
             auto declexpr = (DeclExpr*)e.get();
-            Process(*declexpr->bind_type_);     // a variable will be added incorrectly if Process(declexpr) is called
+            Process(*declexpr->decl_type_);     // a variable will be added incorrectly if Process(declexpr) is called
 
-            declexpr->resolved_type_ = declexpr->bind_type_->resolved_type_;
+            declexpr->resolved_type_ = declexpr->decl_type_->resolved_type_;
             params_type.emplace_back(declexpr->resolved_type_);
         }
 
@@ -78,7 +78,7 @@ namespace sema {
 
     void Analyzer::Declare(DeclExpr& node) {
         // Module Inference
-        if (!node.bind_type_) {
+        if (!node.decl_type_) {
             throw LogErr(LogStage::Sema,
                 "inferred declaration must not be at module scope", node.loc_
             );
@@ -98,8 +98,8 @@ namespace sema {
             throw LogErr(LogStage::Sema, "unsupported module variable", node.loc_);
         }
 
-        Process(*node.bind_type_);
-        node.resolved_type_ = node.bind_type_->resolved_type_;
+        Process(*node.decl_type_);
+        node.resolved_type_ = node.decl_type_->resolved_type_;
     }
 
     void Analyzer::Declare(Program& node) {
@@ -140,8 +140,8 @@ namespace sema {
                         auto& field_stmt = (ExprStmt&)*member;
                         auto& field_decl = (DeclExpr&)*field_stmt.expr_;
 
-                        Process(*field_decl.bind_type_);
-                        auto* field_type  = field_decl.bind_type_->resolved_type_;
+                        Process(*field_decl.decl_type_);
+                        auto* field_type  = field_decl.decl_type_->resolved_type_;
                         auto  field_index = struct_type->fields().size();
 
                         // Redefinition
@@ -319,10 +319,10 @@ namespace sema {
     }
 
     void Analyzer::Process(DeclExpr& node) {
-        // Bind Type
-        if (node.bind_type_) {
-            Process(*node.bind_type_);
-            node.resolved_type_ = node.bind_type_->resolved_type_;
+        // Decl Type
+        if (node.decl_type_) {
+            Process(*node.decl_type_);
+            node.resolved_type_ = node.decl_type_->resolved_type_;
 
             // Expected Type
             if (node.value_) {
@@ -348,17 +348,17 @@ namespace sema {
             // Module
             if (fn_nest_ == 0) {
                 // Reference Type
-                if (node.bind_type_->is_referred_) {
+                if (node.decl_type_->is_referred_) {
                     throw LogErr(LogStage::Sema, "module constant cannot have a reference type", node.loc_);    // XXX
                 }
 
                 Process(*node.value_);
 
-                if (!AssignableCheck(node.value_->resolved_type_, node.bind_type_->resolved_type_)) {
+                if (!AssignableCheck(node.value_->resolved_type_, node.decl_type_->resolved_type_)) {
                     throw LogErr(LogStage::Sema, std::format(
                         "type '{}' is not assignable to '{}'",
                         node.value_->resolved_type_->name(),
-                        node.bind_type_->resolved_type_->name()
+                        node.decl_type_->resolved_type_->name()
                     ), node.value_->loc_);
                 }
 
@@ -366,10 +366,10 @@ namespace sema {
                     throw LogErr(LogStage::Sema, "module constant initializer must be a constant expression", node.value_->loc_);
                 }
 
-                if (!ModuleConstantTypeSupported(node.bind_type_->resolved_type_)) {
+                if (!ModuleConstantTypeSupported(node.decl_type_->resolved_type_)) {
                     throw LogErr(LogStage::Sema, std::format(
                         "unsupported module constant type '{}'",
-                        node.bind_type_->resolved_type_->name()
+                        node.decl_type_->resolved_type_->name()
                     ), node.loc_);
                 }
 
@@ -433,25 +433,25 @@ namespace sema {
 
         // Assignable Check
         {
-            if (node.bind_type_) {
+            if (node.decl_type_) {
                 // Reference Type
-                if (node.bind_type_->is_referred_) {
+                if (node.decl_type_->is_referred_) {
                     // x: i32& = &y;
                     if (node.value_)  {
                         if (!dynamic_cast<RefExpr*>(node.value_.get())) {
                             throw LogErr(LogStage::Sema, std::format(
                                 "reference type '{}' must be initialized with '&identifier'",
-                                node.bind_type_->resolved_type_->name()
+                                node.decl_type_->resolved_type_->name()
                             ), node.value_->loc_);
                         }
 
                         Process(*node.value_);
 
-                        if (!AssignableCheck(node.value_->resolved_type_, node.bind_type_->resolved_type_)) {
+                        if (!AssignableCheck(node.value_->resolved_type_, node.decl_type_->resolved_type_)) {
                             throw LogErr(LogStage::Sema, std::format(
                                 "type '{}' is not assignable to '{}'",
                                 node.value_->resolved_type_->name(),
-                                node.bind_type_->resolved_type_->name()
+                                node.decl_type_->resolved_type_->name()
                             ), node.value_->loc_);
                         }
                     }
@@ -467,11 +467,11 @@ namespace sema {
                     if (node.value_) {
                         Process(*node.value_);
 
-                        if (!AssignableCheck(node.value_->resolved_type_, node.bind_type_->resolved_type_)) {
+                        if (!AssignableCheck(node.value_->resolved_type_, node.decl_type_->resolved_type_)) {
                             throw LogErr(LogStage::Sema, std::format(
                                 "type '{}' is not assignable to '{}'",
                                 node.value_->resolved_type_->name(),
-                                node.bind_type_->resolved_type_->name()
+                                node.decl_type_->resolved_type_->name()
                             ), node.value_->loc_);
                         }
                     }

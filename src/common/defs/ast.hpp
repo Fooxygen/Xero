@@ -384,18 +384,18 @@ public:
 class DeclExpr          : public Expr {
 public:
     std::string               id_        = "";
-    std::unique_ptr<TypeExpr> bind_type_ = nullptr;
+    std::unique_ptr<TypeExpr> decl_type_ = nullptr;
     std::unique_ptr<Expr>     value_     = nullptr;
     VarModifier               modifier_  = VarModifier::None;
 
 public:
     DeclExpr(
         const std::string&        id,
-        std::unique_ptr<TypeExpr> bind_type,
+        std::unique_ptr<TypeExpr> decl_type,
         std::unique_ptr<Expr>     value
     )
     :   id_(id),
-        bind_type_(std::move(bind_type)),
+        decl_type_(std::move(decl_type)),
         value_(std::move(value))
     {
         type_ = Type::DeclExpr;
@@ -406,14 +406,14 @@ public:
             HighlightLinePrint(id_, Highlight::Blue);
         }
 
-        if (bind_type_) bind_type_->Print(prefix, "bind_type");
+        if (decl_type_) decl_type_->Print(prefix, "decl_type");
         if (value_)     value_->Print(prefix, "value");
     }
 
     std::unique_ptr<AstNode> Clone() const override {
         auto node = std::make_unique<DeclExpr>(
             id_,
-            ChildClone(bind_type_),
+            ChildClone(decl_type_),
             ChildClone(value_)
         );
         node->modifier_      = modifier_;
