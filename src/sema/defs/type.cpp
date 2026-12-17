@@ -217,7 +217,7 @@ namespace sema {
             if (param_type && IsContainBindingType(param_type)) return true;
         }
 
-        // Variable Params Type
+        // Variadic Params Type
         if (overload.params_type_var() && *overload.params_type_var()) {
             if (IsContainBindingType(*overload.params_type_var())) return true;
         }

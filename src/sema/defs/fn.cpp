@@ -18,7 +18,7 @@ namespace sema {
             res += params_type_fix[i] ? params_type_fix[i]->name() : "any";
         }
 
-        // Variable Params
+        // Variadic Params
         if (!params_type_fix.empty() && params_type_var) res += ", ";
         if (params_type_var) {
             res += *params_type_var ? (*params_type_var)->name() : "any";
@@ -117,7 +117,7 @@ namespace sema {
             if (!LevelSequenceUpdate(param_type, arg_type, candidate)) return std::nullopt;
         }
 
-        // Variable Params
+        // Variadic Params
         if (!params_type_var_ && args_type.size() > params_type_fix_.size()) return std::nullopt;
         for (size_t i = params_type_fix_.size(); i < args_type.size(); i++) {
             auto param_type = *params_type_var_;
