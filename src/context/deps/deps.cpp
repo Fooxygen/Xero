@@ -40,6 +40,10 @@ namespace context {
             paths_.emplace_back(node.basic_type_);
         }
 
+        for (auto& t : node.tuple_types_) {
+            if (t) Process(*t);
+        }
+
         if (node.params_) Process(*node.params_);
     }
 
@@ -105,6 +109,10 @@ namespace context {
 
     void Deps::Process(EnumDeclExpr& node) {
         if (node.body_) Process(*node.body_);
+    }
+
+    void Deps::Process(TupleLitExpr& node) {
+        if (node.elems_) Process(*node.elems_);
     }
 
     void Deps::Process(MatchBranchExpr& node) {

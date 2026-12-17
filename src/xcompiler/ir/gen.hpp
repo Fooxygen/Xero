@@ -73,6 +73,7 @@ namespace xcompiler {
         // Struct
 
         std::unordered_map<sema::StructType*, llvm::StructType*> struct_types_ = {};
+        std::unordered_map<sema::TupleType*, llvm::StructType*>  tuple_types_  = {};
 
         // Module Constant
 
@@ -103,6 +104,7 @@ namespace xcompiler {
         llvm::Value* Process(StructLitExpr& node);
         llvm::Value* Process(FieldAccessExpr& node);
         llvm::Value* Process(EnumDeclExpr& node);
+        llvm::Value* Process(TupleLitExpr& node);
         llvm::Value* Process(PathExpr& node);
 
         llvm::Value* Process(NumConst& node);
@@ -136,6 +138,7 @@ namespace xcompiler {
 
         llvm::Type*       LlvmType(sema::Type* type);
         llvm::StructType* StructTypeGet(sema::StructType* type);
+        llvm::StructType* TupleTypeGet(sema::TupleType* type);
 
         // └─ IR
 
@@ -202,6 +205,7 @@ namespace xcompiler {
                 case AstNode::Type::StructLitExpr:      return Process((StructLitExpr&)node);
                 case AstNode::Type::FieldAccessExpr:    return Process((FieldAccessExpr&)node);
                 case AstNode::Type::EnumDeclExpr:       return Process((EnumDeclExpr&)node);
+                case AstNode::Type::TupleLitExpr:       return Process((TupleLitExpr&)node);
                 case AstNode::Type::PathExpr:           return Process((PathExpr&)node);
                 
                 case AstNode::Type::NumConst:           return Process((NumConst&)node);

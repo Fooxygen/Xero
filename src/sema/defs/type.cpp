@@ -54,11 +54,7 @@ namespace sema {
         return type;
     }
 
-    Type* TypeScope::Resolve(
-        const Path& path,
-        const std::unordered_map<std::string, Path>& aliases,
-        std::optional<Loc> loc
-    ) {
+    Type* TypeScope::Resolve(const Path& path, const std::unordered_map<std::string, Path>& aliases, std::optional<Loc> loc) {
         auto path_resolved = Path::Resolve(path, aliases);
 
         if (auto* type = ResolveTry(path_resolved)) return type;
@@ -74,11 +70,7 @@ namespace sema {
 
     // TypeTable
 
-    BasicType*      TypeTable::BasicTypeSet(
-        std::string name,
-        std::initializer_list<std::string> params_binding_name,
-        std::optional<Loc> loc
-    ) {
+    BasicType*      TypeTable::BasicTypeSet(std::string name, std::initializer_list<std::string> params_binding_name, std::optional<Loc> loc) {
         return TypeSet<BasicType>(std::move(name), loc, params_binding_name);
     }
 
@@ -88,21 +80,6 @@ namespace sema {
 
     EnumType*       TypeTable::EnumTypeSet(std::string name, std::optional<Loc> loc) {
         return TypeSet<EnumType>(std::move(name), loc);
-    }
-
-    Type*           TypeTable::Lookup(std::string_view name, std::optional<Loc> loc) {
-        auto type = LookupTry(name);
-        if (!type) {
-            throw LogErr(LogStage::Sema, std::format(
-                "undefined type '{}'", name
-            ), loc);
-        }
-        return type;
-    }
-
-    Type*           TypeTable::LookupTry(std::string_view name) {
-        auto it = table_.find(name);
-        return it == table_.end() ? nullptr : it->second.get();
     }
 
     Type*           TypeTable::ParametricTypeGet(Type* type, const std::vector<Type*>& params_type, std::optional<Loc> loc) {
@@ -142,6 +119,67 @@ namespace sema {
         return parametric_type;
     }
 
+    Type*           TypeTable::ReferenceTypeGet(Type* type) {
+        if (type->kind() == Type::Kind::Reference) return type;
+
+        auto name = type->name() + '&';
+        auto [it, is_inserted] = table_.try_emplace(
+            name,
+            std::make_unique<ReferenceType>(name, type)
+        );
+        return it->second.get();
+    }
+
+    TupleType*      TypeTable::TupleTypeGet(const std::vector<Type*>& elems, std::optional<Loc> loc) {
+        if (elems.size() < 2) {
+            throw LogErr(LogStage::Sema, "tuple type must have at least two elements", loc);
+        }
+
+        // Cache
+        auto cache_it = tuple_cache_.find(elems);
+        if (cache_it != tuple_cache_.end()) return cache_it->second;
+
+        // Name
+        std::string name = ".(";
+        for (size_t i = 0; i < elems.size(); i++) {
+            if (i > 0) name += ", ";
+            name += elems[i]->name();
+        }
+        name += ")";
+
+        // Get
+        auto [it, is_inserted] = table_.try_emplace(
+            name,
+            std::make_unique<TupleType>(name, elems)
+        );
+        auto* tuple_type = (TupleType*)it->second.get();
+
+        // Method
+        if (is_inserted) {
+            tuple_type->method_table().Add(type_protocol::Copy,    FnOverload(tuple_type));
+            tuple_type->method_table().Add(type_protocol::Release, FnOverload(TypeTable::none_));
+            tuple_type->method_table().Add(type_protocol::Print,   FnOverload(TypeTable::none_));
+        }
+
+        tuple_cache_.emplace(elems, tuple_type);
+        return tuple_type;
+    }
+
+    Type*           TypeTable::Lookup(std::string_view name, std::optional<Loc> loc) {
+        auto type = LookupTry(name);
+        if (!type) {
+            throw LogErr(LogStage::Sema, std::format(
+                "undefined type '{}'", name
+            ), loc);
+        }
+        return type;
+    }
+
+    Type*           TypeTable::LookupTry(std::string_view name) {
+        auto it = table_.find(name);
+        return it == table_.end() ? nullptr : it->second.get();
+    }
+
     bool            TypeTable::IsContainBindingType(Type* type) {
 
         // T
@@ -151,6 +189,13 @@ namespace sema {
         if (type->kind() == Type::Kind::Reference) {
             auto* ref = static_cast<ReferenceType*>(type);
             return IsContainBindingType(ref->referred_type());
+        }
+
+        // (T, U)
+        if (auto* tuple_type = dynamic_cast<TupleType*>(type)) {
+            for (auto* elem : tuple_type->elems()) {
+                if (IsContainBindingType(elem)) return true;
+            }
         }
 
         // array[=T, T=]
@@ -198,6 +243,15 @@ namespace sema {
             return ReferenceTypeGet(BindingTypeReplace(
                 reference_type->referred_type(), owner, params_replace
             ));
+        }
+
+        // (T, U)
+        if (auto* tuple_type = dynamic_cast<TupleType*>(type)) {
+            std::vector<Type*> elems = {};
+            for (auto* elem : tuple_type->elems()) {
+                elems.emplace_back(BindingTypeReplace(elem, owner, params_replace));
+            }
+            return TupleTypeGet(elems);
         }
 
         // array[=T, T=]
@@ -269,17 +323,6 @@ namespace sema {
         );
         res.TemplateOverloadSet(&overload);
         return res;
-    }
-
-    Type*           TypeTable::ReferenceTypeGet(Type* type) {
-        if (type->kind() == Type::Kind::Reference) return type;
-
-        auto name = type->name() + '&';
-        auto [it, is_inserted] = table_.try_emplace(
-            name,
-            std::make_unique<ReferenceType>(name, type)
-        );
-        return it->second.get();
     }
 
     void            TypeTable::CastRecompute() {

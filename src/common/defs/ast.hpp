@@ -74,6 +74,7 @@ public:
         FieldInitExpr,      //  field initializer
         FieldAccessExpr,    //  accessing field
         EnumDeclExpr,       //  enum declaration
+        TupleLitExpr,       //  tuple literal
         MatchBranchExpr,    //  match branch
         PathExpr,           //  a::b::c
         UseExpr,            //  use a::b::c
@@ -127,6 +128,7 @@ public:
             case FieldInitExpr:     return "FieldInitExpr";
             case FieldAccessExpr:   return "FieldAccessExpr";
             case EnumDeclExpr:      return "EnumDeclExpr";
+            case TupleLitExpr:      return "TupleLitExpr";
             case MatchBranchExpr:   return "MatchBranchExpr";
             case PathExpr:          return "PathExpr";
             case UseExpr:           return "UseExpr";
@@ -194,6 +196,7 @@ public:
             case FieldInitExpr:
             case FieldAccessExpr:
             case EnumDeclExpr:
+            case TupleLitExpr:
             case MatchBranchExpr:
             case PathExpr:
             case UseExpr:
@@ -326,6 +329,7 @@ public:
 class TypeExpr          : public Expr {
 public:
     Path                   basic_type_  = {};
+    std::vector<std::unique_ptr<TypeExpr>> tuple_types_ = {};
     std::unique_ptr<Exprs> params_      = nullptr;
     bool                   is_referred_ = false;
 
@@ -354,10 +358,22 @@ public:
         type_ = Type::TypeExpr;
     }
 
+    TypeExpr(
+        std::vector<std::unique_ptr<TypeExpr>> tuple_types,
+        bool                                   is_referred
+    )
+    :   tuple_types_(std::move(tuple_types)),
+        is_referred_(is_referred)
+    {
+        type_ = Type::TypeExpr;
+    }
+
     void PrintImpl(const std::string& prefix) override {
         PrintLabel("basic_type", prefix); {
             HighlightLinePrint(basic_type_.Print(), Highlight::Blue);
         }
+
+        for (auto& t : tuple_types_) t->Print(prefix, "tuple_type");
 
         if (params_) params_->Print(prefix, "params");
 
@@ -371,11 +387,17 @@ public:
     }
 
     std::unique_ptr<AstNode> Clone() const override {
+        std::vector<std::unique_ptr<TypeExpr>> tuple_types = {};
+        for (auto& t : tuple_types_) {
+            tuple_types.emplace_back(std::unique_ptr<TypeExpr>((TypeExpr*)ChildClone(t).release()));
+        }
+
         auto node = std::make_unique<TypeExpr>(
             basic_type_,
             ChildClone(params_),
             is_referred_
         );
+        node->tuple_types_ = std::move(tuple_types);
         node->resolved_type_ = resolved_type_;
         node->loc_ = loc_;
         return node;
@@ -384,6 +406,7 @@ public:
 class DeclExpr          : public Expr {
 public:
     std::string               id_        = "";
+    std::vector<std::string>  tuple_ids_ = {};
     std::unique_ptr<TypeExpr> decl_type_ = nullptr;
     std::unique_ptr<Expr>     value_     = nullptr;
     VarModifier               modifier_  = VarModifier::None;
@@ -417,6 +440,7 @@ public:
             ChildClone(value_)
         );
         node->modifier_      = modifier_;
+        node->tuple_ids_     = tuple_ids_;
         node->resolved_type_ = resolved_type_;
         node->loc_ = loc_;
         return node;
@@ -871,6 +895,29 @@ public:
 
     std::unique_ptr<AstNode> Clone() const override {
         auto node = std::make_unique<EnumDeclExpr>(name_, ChildClone(body_));
+        node->resolved_type_ = resolved_type_;
+        node->loc_ = loc_;
+        return node;
+    }
+};
+class TupleLitExpr      : public Expr {
+public:
+    std::unique_ptr<Exprs> elems_ = nullptr;
+
+public:
+    TupleLitExpr(std::unique_ptr<Exprs> elems)
+    :   elems_(std::move(elems))
+    {
+        type_ = Type::TupleLitExpr;
+    }
+
+    void PrintImpl(const std::string& prefix) override {
+        if (elems_) elems_->Print(prefix, "elems");
+    }
+
+    std::unique_ptr<AstNode> Clone() const override {
+        auto node = std::make_unique<TupleLitExpr>(ChildClone(elems_));
+
         node->resolved_type_ = resolved_type_;
         node->loc_ = loc_;
         return node;

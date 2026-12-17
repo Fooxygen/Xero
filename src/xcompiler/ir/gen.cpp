@@ -182,6 +182,28 @@ namespace xcompiler {
             if (node.modifier_ & VarModifier::Const) return nullptr;
         }
 
+        // Destructure
+        if (!node.tuple_ids_.empty()) {
+            auto* tuple_type = (sema::TupleType*)node.value_->resolved_type_->ReferenceUnwrap();
+            auto  value      = ValCopy(*node.value_);
+
+            for (size_t i = 0; i < node.tuple_ids_.size(); i++) {
+                auto& name = node.tuple_ids_[i];
+                if (name == "_") continue;
+
+                auto* elem_type = tuple_type->elems()[i];
+                auto* elem_val  = llvm_builder().CreateExtractValue(value, i);
+                auto* elem_slot = SlotCreate(LlvmType(elem_type), name);
+                llvm_builder().CreateStore(elem_val, elem_slot);
+
+                if (elem_type->kind() != sema::Type::Kind::Reference) {
+                    state_.release_var_scopes_.back().emplace_back(elem_slot, elem_type);
+                }
+                slot_scope_.Declare(name, elem_slot);
+            }
+            return nullptr;
+        }
+
         auto var_type = node.resolved_type_;
         auto var_slot = SlotCreate(LlvmType(var_type), node.id_);
 
@@ -792,7 +814,7 @@ namespace xcompiler {
         auto* struct_type      = (sema::StructType*)node.lit_type_->resolved_type_;
         auto  struct_llvm_type = StructTypeGet(struct_type);
 
-        // Null Value
+        // Value
         llvm::Value* value = llvm::Constant::getNullValue(struct_llvm_type);
 
         // Fields
@@ -801,11 +823,14 @@ namespace xcompiler {
 
             // Reference Type
             if (field.type_->kind() == sema::Type::Kind::Reference) {
+                // IdExpr
                 if (auto* idexpr = dynamic_cast<IdExpr*>(init.value_.get())) {
                     value = llvm_builder().CreateInsertValue(
                         value, IdAddrGet(*idexpr), field.index_
                     );
                 }
+
+                // RefExpr
                 else {
                     value = llvm_builder().CreateInsertValue(
                         value, Process(*init.value_), field.index_
@@ -883,6 +908,53 @@ namespace xcompiler {
             if (child->type_ == AstNode::Type::FnExpr) Process((FnExpr&)*child);
         }
         return nullptr;
+    }
+
+    llvm::Value* IRGen::Process(TupleLitExpr& node) {
+        auto* tuple_type      = (sema::TupleType*)node.resolved_type_;
+        auto  tuple_llvm_type = TupleTypeGet(tuple_type);
+
+        // Value
+        llvm::Value* value = llvm::Constant::getNullValue(tuple_llvm_type);
+
+        auto& exprs = node.elems_->exprs_;
+        for (size_t i = 0; i < exprs.size(); i++) {
+            auto& expr      = exprs[i];
+            auto* elem_type = tuple_type->elems()[i];
+
+            // Reference Type
+            if (elem_type->kind() == sema::Type::Kind::Reference) {
+                // IdExpr
+                if (auto* idexpr = dynamic_cast<IdExpr*>(expr.get())) {
+                    value = llvm_builder().CreateInsertValue(
+                        value, IdAddrGet(*idexpr), i
+                    );
+                }
+
+                // RefExpr
+                else {
+                    value = llvm_builder().CreateInsertValue(
+                        value, Process(*expr), i
+                    );
+                }
+            }
+
+            // Non-Reference Type
+            else {
+                auto*        expr_type = expr->resolved_type_->ReferenceUnwrap();
+                llvm::Value* expr_val  = ValCopy(*expr);
+
+                if (expr_type != elem_type) {
+                    expr_val = TypeImplTable::Cast(
+                        *this, expr_val, expr_type, elem_type, node.loc_
+                    );
+                }
+
+                value = llvm_builder().CreateInsertValue(value, expr_val, i);
+            }
+        }
+
+        return ValOwn(value, node.resolved_type_);
     }
 
     llvm::Value* IRGen::Process(PathExpr& node) {

@@ -276,16 +276,26 @@ namespace sema {
 
     void Analyzer::Process(TypeExpr& node) {
         auto& aliases       = module_->namespaces_alias();
-        auto  type_basic    = type_scope_.Resolve(node.basic_type_, aliases, node.loc_);
         Type* type_resolved = nullptr;
 
+        // Tuple Type
+        if (!node.tuple_types_.empty()) {
+            std::vector<Type*> elems = {};
+            for (auto& t : node.tuple_types_) {
+                Process(*t);
+                elems.emplace_back(t->resolved_type_);
+            }
+            type_resolved = TypeTable::TupleTypeGet(elems, node.loc_);
+        }
+
         // Basic Type
-        if (!node.params_) {
-            type_resolved = type_basic;
+        else if (!node.params_) {
+            type_resolved = type_scope_.Resolve(node.basic_type_, aliases, node.loc_);
         }
 
         // Parametric Type
         else {
+            auto type_basic = type_scope_.Resolve(node.basic_type_, aliases, node.loc_);
             std::vector<Type*> params_type = {};
             for (auto& e : node.params_->exprs_) {
                 if      (auto typeexpr = dynamic_cast<TypeExpr*>(e.get())) {
@@ -319,6 +329,42 @@ namespace sema {
     }
 
     void Analyzer::Process(DeclExpr& node) {
+        // Destructure
+        if (!node.tuple_ids_.empty()) {
+            if (node.modifier_ & VarModifier::Const) {
+                throw LogErr(LogStage::Sema,
+                    "destructuring declaration must be a variable", node.loc_
+                );
+            }
+
+            // Value
+            Process(*node.value_);
+            auto* value_type = node.value_->resolved_type_->ReferenceUnwrap();
+            auto* tuple_type = dynamic_cast<TupleType*>(value_type);
+
+            if (!tuple_type) {
+                throw LogErr(LogStage::Sema, std::format(
+                    "destructuring source must be a tuple type, not '{}'", value_type->name()
+                ), node.value_->loc_);
+            }
+            if (tuple_type->elems().size() != node.tuple_ids_.size()) {
+                throw LogErr(LogStage::Sema, std::format(
+                    "tuple type '{}' expects {} elements, got {}",
+                    tuple_type->name(), tuple_type->elems().size(), node.tuple_ids_.size()
+                ), node.loc_);
+            }
+
+            for (size_t i = 0; i < node.tuple_ids_.size(); i++) {
+                if (node.tuple_ids_[i] == "_") continue;    // omit
+                var_scope_.Declare(std::make_unique<Var>(
+                    node.tuple_ids_[i], tuple_type->elems()[i], node.loc_, VarModifier::None
+                ));
+            }
+
+            node.resolved_type_ = tuple_type;
+            return;
+        }
+
         // Decl Type
         if (node.decl_type_) {
             Process(*node.decl_type_);
@@ -349,7 +395,7 @@ namespace sema {
             if (fn_nest_ == 0) {
                 // Reference Type
                 if (node.decl_type_->is_referred_) {
-                    throw LogErr(LogStage::Sema, "module constant cannot have a reference type", node.loc_);    // XXX
+                    throw LogErr(LogStage::Sema, "module constant cannot have a reference type", node.loc_);
                 }
 
                 Process(*node.value_);
@@ -1001,6 +1047,49 @@ namespace sema {
                 if (child->type_ == AstNode::Type::FnExpr) Process((FnExpr&)*child);
             }
         }
+    }
+
+    void Analyzer::Process(TupleLitExpr& node) {
+        auto& exprs = node.elems_->exprs_;
+
+        // Expected Tuple
+        auto* expected_tuple = node.expected_type_
+            ? dynamic_cast<TupleType*>(node.expected_type_->ReferenceUnwrap())
+            : nullptr;
+        bool  is_expected_match = 
+            expected_tuple &&
+            expected_tuple->elems().size() == exprs.size();
+
+        // Elems
+        std::vector<Type*> elems = {};
+        for (size_t i = 0; i < exprs.size(); i++) {
+            auto& expr = exprs[i];
+
+            // Expected Elem
+            Type* expected_elem = is_expected_match
+                ? expected_tuple->elems()[i]
+                : nullptr;
+            expr->expected_type_ = expected_elem
+                ? expected_elem->ReferenceUnwrap()
+                : nullptr;
+
+            Process(*expr);
+
+            if (expected_elem) {
+                if (!AssignableCheck(expr->resolved_type_, expected_elem)) {
+                    throw LogErr(LogStage::Sema, std::format(
+                        "type '{}' is not assignable to '{}'",
+                        expr->resolved_type_->name(), expected_elem->name()
+                    ), expr->loc_);
+                }
+                elems.emplace_back(expected_elem);
+            }
+            else {
+                elems.emplace_back(expr->resolved_type_->ReferenceUnwrap());
+            }
+        }
+
+        node.resolved_type_ = TypeTable::TupleTypeGet(elems, node.loc_);
     }
 
     void Analyzer::Process(PathExpr& node) {

@@ -137,6 +137,20 @@ namespace sema {
         std::unordered_map<std::string, size_t>& variant_indices() { return variant_indices_; }
     };
 
+    class TupleType      : public BasicType {
+    private:
+        std::vector<Type*> elems_ = {};
+
+    public:
+        TupleType(std::string name, const std::vector<Type*>& elems)
+        :   BasicType(std::move(name)),
+            elems_(elems)
+        {}
+
+        std::vector<Type*>&       elems()       { return elems_; }
+        const std::vector<Type*>& elems() const { return elems_; }
+    };
+
     class ParametricType : public Type {
     private:
         Type*              basic_       = nullptr;
@@ -211,6 +225,7 @@ namespace sema {
     private:
         static inline std::map<std::string, std::unique_ptr<Type>, std::less<>> table_;
         static inline std::map<std::set<Type*>, Type*>                          commons_cache_;
+        static inline std::map<std::vector<Type*>, TupleType*>                  tuple_cache_;
 
     public:
         static inline BasicType* none_       = nullptr;
@@ -228,6 +243,9 @@ namespace sema {
         static inline BasicType* range_      = nullptr;
         static inline BasicType* mem_        = nullptr;
         static inline BasicType* memview_    = nullptr;
+
+    public:
+        static std::map<std::vector<Type*>, TupleType*>& tuple_cache() { return tuple_cache_; }
 
     private:
         template <typename T, typename... Args>
@@ -247,19 +265,16 @@ namespace sema {
     public:
         static void             Init();
 
-        static BasicType*       BasicTypeSet(
-            std::string name,
-            std::initializer_list<std::string> params_binding_name = {},
-            std::optional<Loc> loc = std::nullopt
-        );
+        static BasicType*       BasicTypeSet(std::string name, std::initializer_list<std::string> params_binding_name = {}, std::optional<Loc> loc = std::nullopt);
         static StructType*      StructTypeSet(std::string name, std::optional<Loc> loc = std::nullopt);
         static EnumType*        EnumTypeSet(std::string name, std::optional<Loc> loc = std::nullopt);
-
-        static Type*            Lookup(std::string_view name, std::optional<Loc> loc = std::nullopt);
-        static Type*            LookupTry(std::string_view name);
         
         static Type*            ParametricTypeGet(Type* type, const std::vector<Type*>& params_type, std::optional<Loc> loc = std::nullopt);
         static Type*            ReferenceTypeGet(Type* type);
+        static TupleType*       TupleTypeGet(const std::vector<Type*>& elems, std::optional<Loc> loc = std::nullopt);
+
+        static Type*            Lookup(std::string_view name, std::optional<Loc> loc = std::nullopt);
+        static Type*            LookupTry(std::string_view name);
 
         static bool             IsContainBindingType(Type* type);
         static bool             IsContainBindingType(const FnOverload& overload);

@@ -65,6 +65,7 @@ namespace sema {
         void Process(StructLitExpr& node);
         void Process(FieldAccessExpr& node);
         void Process(EnumDeclExpr& node);
+        void Process(TupleLitExpr& node);
         void Process(PathExpr& node);
 
         void Process(NumConst& node);
@@ -145,6 +146,7 @@ namespace sema {
                 case AstNode::Type::StructLitExpr:      Process((StructLitExpr&)node);      return;
                 case AstNode::Type::FieldAccessExpr:    Process((FieldAccessExpr&)node);    return;
                 case AstNode::Type::EnumDeclExpr:       Process((EnumDeclExpr&)node);       return;
+                case AstNode::Type::TupleLitExpr:       Process((TupleLitExpr&)node);       return;
                 case AstNode::Type::PathExpr:           Process((PathExpr&)node);           return;
 
                 case AstNode::Type::NumConst:           Process((NumConst&)node);           return;

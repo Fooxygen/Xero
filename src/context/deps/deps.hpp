@@ -49,6 +49,7 @@ namespace context {
         void Process(FieldInitExpr& node);
         void Process(FieldAccessExpr& node);
         void Process(EnumDeclExpr& node);
+        void Process(TupleLitExpr& node);
         void Process(MatchBranchExpr& node);
         void Process(PathExpr& node);
         void Process(UseExpr& node);
@@ -111,6 +112,7 @@ namespace context {
                 case AstNode::Type::FieldInitExpr:      Process((FieldInitExpr&)node);      return;
                 case AstNode::Type::FieldAccessExpr:    Process((FieldAccessExpr&)node);    return;
                 case AstNode::Type::EnumDeclExpr:       Process((EnumDeclExpr&)node);       return;
+                case AstNode::Type::TupleLitExpr:       Process((TupleLitExpr&)node);       return;
                 case AstNode::Type::MatchBranchExpr:    Process((MatchBranchExpr&)node);    return;
                 case AstNode::Type::PathExpr:           Process((PathExpr&)node);           return;
                 case AstNode::Type::UseExpr:            Process((UseExpr&)node);            return;

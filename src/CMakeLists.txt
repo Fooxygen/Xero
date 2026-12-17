@@ -41,6 +41,7 @@ add_executable(xero
     xcompiler/defs/types_init/array.cpp
     xcompiler/defs/types_init/range.cpp
     xcompiler/defs/types_init/struct.cpp
+    xcompiler/defs/types_init/tuple.cpp
     xcompiler/defs/types_init/enum.cpp
     xcompiler/defs/types_init/mem.cpp
     xcompiler/builtin.cpp

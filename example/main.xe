@@ -1,5 +1,10 @@
 
+fn pair() -> .(i32, i32) {
+    return .{ 3, 4 };
+}
+
 fn main() {
-    a := 3;
-    println(a);
+    x, y := pair();
+    println(pair());
+    println(x + y);
 }

@@ -53,9 +53,7 @@ namespace xcompiler {
     private:
         static inline std::unordered_map<sema::Type*, std::unique_ptr<TypeImpl>> table_;
 
-    private:
-        // Init
-
+    public:
         static void Init_bool();
         static void Init_byte();
         static void Init_i32();
@@ -70,10 +68,9 @@ namespace xcompiler {
         static void Init_range();
         static void Init_mem();
         static void Init_memview();
-
-    public:
         static void Init_struct(sema::StructType* type);
         static void Init_enum(sema::EnumType* type);
+        static void Init_tuple(sema::TupleType* type);
         static void Init();
 
         static TypeImpl*    Set(TypeImpl&& type_impl);

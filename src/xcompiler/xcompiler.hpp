@@ -45,6 +45,7 @@ namespace xcompiler {
             {
                 TypeImplTable::Init();
 
+                // For Struct and Enum
                 for (auto& module : modules) {
                     for (auto& child : ((BlockExpr&)*module.root()).children_) {
                         if (child->type_ == AstNode::Type::StructDeclExpr) {
@@ -58,6 +59,11 @@ namespace xcompiler {
                             );
                         }
                     }
+                }
+
+                // For Tuple
+                for (auto& [elems, tuple_type] : sema::TypeTable::tuple_cache()) {
+                    TypeImplTable::Init_tuple(tuple_type);
                 }
             }
 

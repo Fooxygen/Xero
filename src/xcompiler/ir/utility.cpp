@@ -81,6 +81,9 @@ namespace xcompiler {
         if (auto struct_type = dynamic_cast<sema::StructType*>(type)) {
             return StructTypeGet(struct_type);
         }
+        if (auto tuple_type = dynamic_cast<sema::TupleType*>(type)) {
+            return TupleTypeGet(tuple_type);
+        }
         if (dynamic_cast<sema::EnumType*>(type)) {
             return llvm::Type::getInt32Ty(llvm_context());
         }
@@ -102,6 +105,21 @@ namespace xcompiler {
             fields.emplace_back(LlvmType(field.type_));
         }
         llvm_type->setBody(fields);
+        return llvm_type;
+    }
+
+    llvm::StructType* IRGen::TupleTypeGet(sema::TupleType* type) {
+        auto it = tuple_types_.find(type);
+        if (it != tuple_types_.end()) return it->second;
+
+        auto llvm_type = llvm::StructType::create(llvm_context(), type->name());
+        tuple_types_[type] = llvm_type;
+
+        std::vector<llvm::Type*> elems = {};
+        for (auto* elem : type->elems()) {
+            elems.emplace_back(LlvmType(elem));
+        }
+        llvm_type->setBody(elems);
         return llvm_type;
     }
 

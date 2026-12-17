@@ -1,0 +1,37 @@
+
+enum err {
+    none;
+    bad;
+}
+
+fn read() -> .(i64, err) {
+    a: i64 = 12;
+    e: err = err::none;
+    return .{ a, e };
+}
+
+fn sum(p: .(i64, i64)) -> i64 {
+    a, b := p;
+    return a + b;
+}
+
+fn main() {
+    a, e := read();
+    println(a, e);
+
+    p: .(i64, i64) = .{ 3, 4 };
+    println(sum(p));
+    p = .{ 10, 20 };
+    x, _ := p;
+    println(x);
+
+    t: .(i32, string) = .{ 1, "one" };
+    println(t);
+    n, s := t;
+    println(n, s);
+
+    nested: .(.(i32, i32), i32) = .{ .{ 1, 2 }, 3 };
+    inner, c := nested;
+    ia, ib   := inner;
+    println(ia, ib, c);
+}

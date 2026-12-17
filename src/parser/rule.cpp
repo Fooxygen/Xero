@@ -122,6 +122,25 @@ namespace parser {
             return std::make_unique<Exprs>(exprs);
         };
 
+        static auto Expr2TypeExpr      = [](std::unique_ptr<Expr> expr)
+            -> std::unique_ptr<TypeExpr>
+        {
+            if (expr->type_ == AT::TypeExpr)
+                return std::unique_ptr<TypeExpr>((TypeExpr*)expr.release());
+
+            if (expr->type_ == AT::IdExpr)
+                return std::make_unique<TypeExpr>(((IdExpr*)expr.get())->name_, nullptr, false);
+
+            if (expr->type_ == AT::PathExpr)
+                return std::make_unique<TypeExpr>(
+                    PathGet(std::unique_ptr<PathExpr>((PathExpr*)expr.release())),
+                    nullptr,
+                    false
+                );
+
+            throw LogErr(LogStage::Parser, "tuple type element must be a type", expr->loc_);
+        };
+
         static std::function<std::unique_ptr<Pattern>(std::unique_ptr<Expr>)>
                     Pack2Pattern       = [](std::unique_ptr<Expr> expr)
             -> std::unique_ptr<Pattern>
@@ -191,9 +210,9 @@ namespace parser {
                 },
                 {}, {}, {},
                 TTS_INIT{
-                    TT::Comma,  TT::Semicolon,
-                    TT::RParen, TT::RBkt, TT::REBkt,
-                    TT::RBrace
+                    TT::Comma,  TT::Semicolon, TT::RParen,
+                    TT::RBkt, TT::REBkt, TT::RBrace,
+                    TT::ColonAssign
                 }
             );
         }
@@ -213,9 +232,9 @@ namespace parser {
                 },
                 {}, {}, {},
                 TTS_INIT{
-                    TT::Comma,  TT::Semicolon,
-                    TT::RParen, TT::RBkt, TT::REBkt,
-                    TT::RBrace
+                    TT::Comma,  TT::Semicolon, TT::RParen,
+                    TT::RBkt, TT::REBkt, TT::RBrace,
+                    TT::ColonAssign
                 }
             );
         }
@@ -403,7 +422,29 @@ namespace parser {
                 }
             );
         }
-
+        // └─ .( exprs ) -> typeexpr
+        {
+            RuleAdd(
+                PATS_INIT{
+                    TT::Dot,
+                    TT::LParen,
+                    AT::Exprs,
+                    TT::RParen
+                },
+                [this](auto) {
+                    auto exprs = Move<Exprs>(3);
+                    std::vector<std::unique_ptr<TypeExpr>> tuple_types = {};
+                    for (auto& expr : exprs->exprs_) {
+                        tuple_types.emplace_back(Expr2TypeExpr(std::move(expr)));
+                    }
+                    if (tuple_types.size() < 2) {
+                        throw LogErr(LogStage::Parser, "tuple type must have at least two elements", PatternLocGet(1));
+                    }
+                    return std::make_unique<TypeExpr>(std::move(tuple_types), false);
+                }
+            );
+        }
+        
         // └─ id: id -> declareexpr
         {
             RuleAdd(
@@ -479,6 +520,36 @@ namespace parser {
                         nullptr,
                         Move<Expr>(3)
                     );
+                },
+                {}, {}, {},
+                TTS_INIT{ TT::Semicolon }
+            );
+        }
+        // └─ exprs := expr -> declareexpr
+        {
+            RuleAdd(
+                PATS_INIT{
+                    AT::Exprs,
+                    TT::ColonAssign,
+                    AT::Expr
+                },
+                [this](auto) {
+                    auto exprs = Move<Exprs>(1);
+                    std::vector<std::string> tuple_ids = {};
+                    for (auto& e : exprs->exprs_) {
+                        if (e->type_ != AT::IdExpr) {
+                            throw LogErr(LogStage::Parser, "destructuring target must be an identifier", e->loc_);
+                        }
+                        tuple_ids.emplace_back(((IdExpr*)e.get())->name_);
+                    }
+                    
+                    auto decl = std::make_unique<DeclExpr>(
+                        "",
+                        nullptr,
+                        Move<Expr>(3)
+                    );
+                    decl->tuple_ids_ = std::move(tuple_ids);
+                    return decl;
                 },
                 {}, {}, {},
                 TTS_INIT{ TT::Semicolon }
@@ -1021,6 +1092,28 @@ namespace parser {
                     return std::make_unique<ArrayLitExpr>(
                         Pack2Exprs(*this, 2)
                     );
+                }
+            );
+        }
+
+        // Tuple
+
+        // └─ . blockexpr -> tuplelitexpr
+        {
+            RuleAdd(
+                PATS_INIT{
+                    TT::Dot,
+                    AT::BlockExpr
+                },
+                [this](auto) {
+                    auto blockexpr = Move<BlockExpr>(2);
+                    if (blockexpr->children_.size() != 1 || blockexpr->children_[0]->type_ != AT::Exprs) {
+                        throw LogErr(LogStage::Parser,
+                            "tuple literal must be comma-separated expressions", blockexpr->loc_
+                        );
+                    }
+                    auto elems = std::unique_ptr<Exprs>((Exprs*)blockexpr->children_[0].release());
+                    return std::make_unique<TupleLitExpr>(std::move(elems));
                 }
             );
         }
