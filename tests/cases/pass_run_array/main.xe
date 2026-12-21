@@ -26,12 +26,12 @@ fn main() {
     m: mem     = mem(16);
     v: memview = m.view();
     s: memview = m.slice(4, 12);
-    println(m.cap());
+    println(m.capacity());
     println(v.len());
     println(s.len());
 
     e: mem = mem();
-    println(e.cap());
+    println(e.capacity());
     e.alloc(8);
-    println(e.cap());
+    println(e.capacity());
 }

@@ -101,7 +101,7 @@ namespace xcompiler {
             );
             return nullptr;
         }, sema::FnOverload(none_, { i64_ }));
-        impl->MethodAdd("cap",                          [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd("capacity",                     [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return MemLoad(gen, args[0]).len_;
         }, sema::FnOverload(i64_));
         impl->MethodAdd("view",                         [memview_](IRGen& gen, ARGS& args) -> llvm::Value* {

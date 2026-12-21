@@ -313,10 +313,10 @@ namespace sema {
 
             // mem
             {
-                mem_->method_table().Add("alloc",   FnOverload(none_, { i64_ }));
-                mem_->method_table().Add("cap",     FnOverload(i64_));
-                mem_->method_table().Add("view",    FnOverload(memview_));
-                mem_->method_table().Add("slice",   FnOverload(memview_, { i64_, i64_ }));
+                mem_->method_table().Add("alloc",    FnOverload(none_, { i64_ }));
+                mem_->method_table().Add("capacity", FnOverload(i64_));
+                mem_->method_table().Add("view",     FnOverload(memview_));
+                mem_->method_table().Add("slice",    FnOverload(memview_, { i64_, i64_ }));
             }
 
             // memview
