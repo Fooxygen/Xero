@@ -18,7 +18,7 @@ public:
 
     inline static const std::string version_major_ = "2026";
     inline static const std::string version_minor_ = "2";
-    inline static const std::string version_patch_ = "0";
+    inline static const std::string version_patch_ = "1";
 
     static std::string ChannelPrint() {
         switch (channel_) {
