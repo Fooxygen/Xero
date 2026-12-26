@@ -1079,7 +1079,7 @@ namespace parser {
 
         // Logic
 
-        // └─ if (cond) stmt/blockexpr -> condstmt
+        // └─ if (cond) body -> condstmt
         {
             RuleAdd(
                 PATS_INIT{
@@ -1100,7 +1100,7 @@ namespace parser {
                 TTS_INIT{ TT::Elif, TT::Else }
             );
         }
-        // └─ if (expr) stmt elif (expr) stmt -> condstmt
+        // └─ if (cond1) body elif (cond2) body -> condstmt
         {
             RuleAdd(
                 PATS_INIT{
@@ -1116,19 +1116,28 @@ namespace parser {
                     { AT::Stmt, AT::BlockExpr }
                 },
                 [this](auto) {
+                    // Rewrite 'elif (cond2)' as 'else { if (cond2) }'
+                    auto next_children = std::vector<ASTNODE>{};
+                    next_children.emplace_back(std::make_unique<CondStmt>(
+                        Move<Expr>(8),
+                        Pack2BlockExpr(Move<AstNode>(10)),
+                        nullptr
+                    ));
+                    auto next = std::make_unique<CondStmt>(
+                        nullptr,
+                        std::make_unique<BlockExpr>(next_children),
+                        nullptr
+                    );
+
                     return std::make_unique<CondStmt>(
                         Move<Expr>(3),
                         Pack2BlockExpr(Move<AstNode>(5)),
-                        std::make_unique<CondStmt>(
-                            Move<Expr>(8),
-                            Pack2BlockExpr(Move<AstNode>(10)),
-                            nullptr
-                        )
+                        std::move(next)
                     );
                 }
             );
         }
-        // └─ if (expr) stmt else stmt -> condstmt
+        // └─ if (cond) body else body -> condstmt
         {
             RuleAdd(
                 PATS_INIT{
@@ -1153,7 +1162,7 @@ namespace parser {
                 }
             );
         }
-        // └─ condstmt elif (cond) stmt -> condstmt
+        // └─ condstmt elif (cond) body -> condstmt
         {
             RuleAdd(
                 PATS_INIT{
@@ -1165,21 +1174,33 @@ namespace parser {
                     { AT::Stmt, AT::BlockExpr }
                 },
                 [this](auto) {
-                    auto stmt = Move<CondStmt>(1);
+                    auto  stmt = Move<CondStmt>(1);
+                    auto* tail = stmt.get();
+                    while (tail->next_) {
+                        auto* else_stmt = tail->next_.get();
+                        auto* else_body = else_stmt->then_.get();
+                        tail = (CondStmt*)else_body->children_.back().get();
+                    }
 
-                    CondStmt* tail = stmt.get();
-                    while (tail->next_) tail = tail->next_.get();
-
-                    tail->next_ = std::make_unique<CondStmt>(
+                    // Rewrite 'elif (cond2)' as 'else { if (cond2) }'
+                    auto next_children = std::vector<ASTNODE>{};
+                    next_children.emplace_back(std::make_unique<CondStmt>(
                         Move<Expr>(4),
                         Pack2BlockExpr(Move<AstNode>(6)),
+                        nullptr
+                    ));
+                    auto next = std::make_unique<BlockExpr>(next_children);
+
+                    tail->next_ = std::make_unique<CondStmt>(
+                        nullptr,
+                        std::move(next),
                         nullptr
                     );
                     return stmt;
                 }
             );
         }
-        // └─ condstmt else stmt -> condstmt
+        // └─ condstmt else body -> condstmt
         {
             RuleAdd(
                 PATS_INIT{
@@ -1188,10 +1209,13 @@ namespace parser {
                     { AT::Stmt, AT::BlockExpr }
                 },
                 [this](auto) {
-                    auto stmt = Move<CondStmt>(1);
-
-                    CondStmt* tail = stmt.get();
-                    while (tail->next_) tail = tail->next_.get();
+                    auto  stmt = Move<CondStmt>(1);
+                    auto* tail = stmt.get();
+                    while (tail->next_) {
+                        auto* else_stmt = tail->next_.get();
+                        auto* else_body = else_stmt->then_.get();
+                        tail = (CondStmt*)else_body->children_.back().get();
+                    }
 
                     tail->next_ = std::make_unique<CondStmt>(
                         nullptr,
@@ -1205,7 +1229,7 @@ namespace parser {
 
         // Match
 
-        // └─ match ( expr ) blockexpr -> matchstmt
+        // └─ match (expr) blockexpr -> matchstmt
         {
             RuleAdd(
                 PATS_INIT{
@@ -1302,7 +1326,7 @@ namespace parser {
             );
         }
 
-        // └─ for ( x in expr ) stmt -> forstmt
+        // └─ for (x in expr) stmt -> forstmt
         {
             RuleAdd(
                 PATS_INIT{
@@ -1324,7 +1348,7 @@ namespace parser {
             );
         }
 
-        // └─ while ( cond ) stmt -> whilestmt
+        // └─ while (cond) stmt -> whilestmt
         {
             RuleAdd(
                 PATS_INIT{
