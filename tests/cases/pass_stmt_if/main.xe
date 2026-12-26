@@ -1,0 +1,52 @@
+
+fn main() {
+    # If
+    x: i32 = 5;
+    if (x > 3) {
+        println("gt");
+    }
+
+    # Else
+    y: i32 = 1;
+    if (y > 3) {
+        println("big");
+    }
+    else {
+        println("small");
+    }
+
+    # Elif
+    grade: i32 = 2;
+    if (grade == 1) {
+        println("one");
+    }
+    elif (grade == 2) {
+        println("two");
+    }
+    elif (grade == 3) {
+        println("three");
+    }
+    else {
+        println("other");
+    }
+
+    # Nested
+    a: i32 = 1;
+    b: i32 = 0;
+    if (a == 1) {
+        if (b == 0) {
+            println("nested");
+        }
+        else {
+            println("inner else");
+        }
+    }
+    else {
+        println("outer else");
+    }
+
+    # Line
+    if (a == 0)   println("zero");
+    elif (a == 1) println("one");
+    else          println("other");
+}
