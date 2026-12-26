@@ -57,6 +57,7 @@ namespace xcompiler {
         auto* const i64_    = sema::TypeTable::i64_;
         auto* const f32_    = sema::TypeTable::f32_;
         auto* const f64_    = sema::TypeTable::f64_;
+        auto* const char_   = sema::TypeTable::char_;
 
         auto  impl          = TypeImplTable::Set(TypeImpl(byte_));
 
@@ -89,6 +90,9 @@ namespace xcompiler {
         impl->MethodAdd(sema::type_protocol::Cast,      [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateUIToFP(gen.ArgValGet(args[0]), gen.llvm_builder().getDoubleTy());
         }, sema::FnOverload(f64_, {}, std::nullopt, sema::FnModifier::Cast));
+        impl->MethodAdd(sema::type_protocol::Cast,      [](IRGen& gen, ARGS& args) {
+            return gen.llvm_builder().CreateZExt(gen.ArgValGet(args[0]), gen.llvm_builder().getInt32Ty());
+        }, sema::FnOverload(char_, {}, std::nullopt, sema::FnModifier::CastLossy));
 
         // Other
 

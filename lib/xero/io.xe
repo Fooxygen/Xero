@@ -1,0 +1,211 @@
+
+#   Xero
+#   Copyright (c) 2026 Fooxygen.
+#   Licensed under the MIT License.
+
+use xero::math;
+use xero::ascii;
+
+# Status
+
+enum status {
+    success;
+    eof;
+    invalid;
+    failed;
+}
+
+# Handle
+
+struct handle {
+    src: i32;
+}
+
+fn stdin()  -> handle { return handle { 0 }; }
+fn stdout() -> handle { return handle { 1 }; }
+fn stderr() -> handle { return handle { 2 }; }
+
+# Reader
+
+struct reader {
+    input:     handle;
+    buf:       mem;
+    buf_begin: i64;
+    buf_end:   i64;
+    is_eof:    bool;
+
+    fn @make(input: handle) -> reader {
+        return reader { input, mem(65536), 0, 0, false };
+    }
+    fn @make(input: handle, capacity: i64) -> reader {
+        if (capacity < 1) capacity = 1;     # XXX: throw exception in the future
+        return reader { input, mem(capacity), 0, 0, false };
+    }
+
+    # Process
+
+    fn fill() -> .(i64, status) {
+        if (self.buf_begin < self.buf_end) {
+            return .{ self.buf_end - self.buf_begin, status::success };
+        }
+        if (self.is_eof) {
+            return .{ i64(0), status::eof };
+        }
+
+        # Reset
+        self.buf_begin = 0;
+        self.buf_end   = 0;
+
+        # Read
+        space := self.buf.slice(self.buf_end, self.buf.capacity());
+        cnt   := __read(self.input.src, space);
+
+        if (cnt <  0) {
+            return .{ i64(0), status::failed };
+        }
+        if (cnt == 0) {
+            self.is_eof = true;
+            return .{ i64(0), status::eof };
+        }
+
+        self.buf_end += cnt;
+        return .{ cnt, status::success };
+    }
+
+    fn consume(n: i64) {
+        self.buf_begin += n;
+    }
+
+    fn peek() -> .(byte, status) {
+        _, err := self.fill();
+        if (err != status::success) return .{ byte(0), err };
+        
+        b: byte = self.buf.view()[self.buf_begin];
+        return .{ b, status::success };
+    }
+
+    fn space_skip() -> status {
+        while (true) {
+            b, err := self.peek();
+            if (err != status::success)
+                return err;
+            if (!ascii::is_space(char(b)))
+                return status::success;
+            self.consume(1);
+        }
+    }
+
+    # Read
+
+    fn read(v: memview) -> .(i64, status) {
+        cnt_total := i64(0);
+        while (cnt_total < v.len()) {
+            cnt, err := self.fill();
+            if (err != status::success) return .{ cnt_total, err };
+
+            cnt    = math::min(cnt, v.len() - cnt_total);
+            space := self.buf.slice(self.buf_begin, self.buf_begin + cnt);
+
+            for (i in 0..cnt) {
+                v[cnt_total + i] = space[i];
+            }
+
+            self.consume(cnt);
+            cnt_total += cnt;
+        }
+
+        return .{ cnt_total, status::success };
+    }
+    fn read_byte()      -> .(byte, status) {
+        b, err := self.peek();
+        if (err != status::success)
+            return .{ byte(0), err };
+        self.consume(1);
+        return .{ b, status::success };
+    }
+    fn read_i64()       -> .(i64, status) {
+        err_skip := self.space_skip();
+        if (err_skip != status::success) return .{ i64(0), err_skip };
+
+        # Negative Symbol
+        b1, err1 := self.peek();
+        if (err1 != status::success) return .{ i64(0), err1 };
+
+        is_neg := false;
+        if (b1 == byte('-')) {
+            is_neg = true;
+            self.consume(1);
+        }
+
+        # Digit
+        result    := i64(0);
+        has_digit := false;
+        while (true) {
+            b, err_b := self.peek();
+            if (err_b != status::success) {
+                if (err_b == status::eof) break;
+                return .{ i64(0), err_b };
+            }
+            if (ascii::is_space(char(b))) break;
+
+            d := i64(b) - 48;
+            if (d < 0 || d > 9) {
+                return .{ i64(0), status::invalid };
+            }
+
+            result    = result * 10 + d;
+            has_digit = true;
+            self.consume(1);
+        }
+        if (!has_digit) {
+            return .{ i64(0), status::invalid };
+        }
+
+        # Result
+        if (is_neg) return .{ -result, status::success };
+        return .{ result, status::success };
+    }
+    fn read_string()    -> .(string, status) {
+        err_skip := self.space_skip();
+        if (err_skip != status::success) return .{ "", err_skip };
+
+        str := "";
+        while (true) {
+            b, err := self.peek();
+            if (err != status::success) {
+                if (err == status::eof) break;
+                return .{ "", err };
+            }
+            if (ascii::is_space(char(b))) break;
+
+            str += char(b);
+            self.consume(1);
+        }
+
+        return .{ str, status::success };
+    }
+}
+
+# Writer
+
+struct writer {
+    output: handle;
+
+    fn @make(output: handle) -> writer {
+        return writer { output };
+    }
+
+    # Write
+
+    fn write(v: memview)   -> .(i64, status) {
+        cnt := __write(self.output.src, v);
+        if (cnt < 0)
+            return .{ i64(0), status::failed };
+        return .{ cnt, status::success };
+    }
+    fn write_byte(b: byte) -> .(i64, status) {
+        m := mem(1);
+        m[0] = b;
+        return self.write(m.view());
+    }
+}

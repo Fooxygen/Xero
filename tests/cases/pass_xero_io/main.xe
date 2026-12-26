@@ -1,0 +1,36 @@
+
+use xero::io;
+
+fn main() {
+    r := io::reader(io::stdin(), 8);
+
+    # View
+    m := mem(4);
+    v := m.view();
+    cnt, err0 := r.read(v);
+    if (err0 != io::status::success) return;
+    println(cnt);
+    println(char(v[0]), char(v[1]), char(v[2]), char(v[3]));
+
+    # Numbers
+    n, err1 := r.read_i64();
+    if (err1 != io::status::success) return;
+
+    sum := i64(0);
+    for (i in 0..n) {
+        val, err2 := r.read_i64();
+        if (err2 != io::status::success) return;
+        sum += val;
+    }
+    println(sum);
+
+    # String
+    word, err3 := r.read_string();
+    if (err3 != io::status::success) return;
+    println(word);
+
+    # EOF
+    last, err4 := r.read_i64();
+    println(last);
+    println(err4 == io::status::eof);
+}

@@ -13,9 +13,7 @@ fn main() {
     println(reversed);
 
     println("abc" == "abc");
-    println("abc" < "abd");
+    println("abc" <  "abd");
 
-    for (c in "hi") {
-        println(c);
-    }
+    for (c in "hi") println(c);
 }

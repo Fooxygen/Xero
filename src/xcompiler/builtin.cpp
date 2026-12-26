@@ -76,6 +76,32 @@ namespace xcompiler {
         ));
     }
 
+    llvm::Function* LibC_read(IRGen& gen) {
+        auto context = &gen.llvm_module()->getContext();
+        return LibCLookup(gen, "_read", llvm::FunctionType::get(
+            llvm::Type::getInt32Ty(*context),
+            {
+                llvm::Type::getInt32Ty(*context),           // fd
+                llvm::PointerType::getUnqual(*context),     // dst
+                llvm::Type::getInt64Ty(*context)            // size
+            },
+            false
+        ));
+    }
+
+    llvm::Function* LibC_write(IRGen& gen) {
+        auto context = &gen.llvm_module()->getContext();
+        return LibCLookup(gen, "_write", llvm::FunctionType::get(
+            llvm::Type::getInt32Ty(*context),
+            {
+                llvm::Type::getInt32Ty(*context),           // fd
+                llvm::PointerType::getUnqual(*context),     // src
+                llvm::Type::getInt64Ty(*context)            // size
+            },
+            false
+        ));
+    }
+
     // Built-in Function
 
     void BuiltinFnRegister(sema::FnScope& fn_scope) {
@@ -133,6 +159,37 @@ namespace xcompiler {
 
             Register(sema::FnOverload(none_, {}, nullptr, {}, "print"),   Impl_print);
             Register(sema::FnOverload(none_, {}, nullptr, {}, "println"), Impl_println);
+        }
+
+        // IO
+        {
+            auto* const i32_     = sema::TypeTable::i32_;
+            auto* const i64_     = sema::TypeTable::i64_;
+            auto* const memview_ = sema::TypeTable::memview_;
+
+            auto Impl_read  = [](IRGen& gen, const std::vector<Arg>& args) -> llvm::Value* {
+                auto& builder = gen.llvm_builder();
+                auto  view    = gen.ArgValGet(args[1]);
+                auto  data    = builder.CreateExtractValue(view, 0);
+                auto  len     = builder.CreateExtractValue(view, 1);
+                auto  count   = builder.CreateCall(LibC_read(gen), {
+                    gen.ArgValGet(args[0]), data, len
+                });
+                return builder.CreateSExt(count, builder.getInt64Ty());
+            };
+            auto Impl_write = [](IRGen& gen, const std::vector<Arg>& args) -> llvm::Value* {
+                auto& builder = gen.llvm_builder();
+                auto  view    = gen.ArgValGet(args[1]);
+                auto  data    = builder.CreateExtractValue(view, 0);
+                auto  len     = builder.CreateExtractValue(view, 1);
+                auto  count   = builder.CreateCall(LibC_write(gen), {
+                    gen.ArgValGet(args[0]), data, len
+                });
+                return builder.CreateSExt(count, builder.getInt64Ty());
+            };
+
+            Register(sema::FnOverload(i64_, { i32_, memview_ }, std::nullopt, {}, "__read"),  Impl_read);
+            Register(sema::FnOverload(i64_, { i32_, memview_ }, std::nullopt, {}, "__write"), Impl_write);
         }
 
         // Math

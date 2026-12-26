@@ -439,6 +439,25 @@ namespace xcompiler {
                 lval.llvm_type, { result_data, result_len }
             );
         }, sema::FnOverload(string_, { string_ }));
+        impl->MethodAdd(sema::type_protocol::Plus,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
+            auto& builder = gen.llvm_builder();
+            auto  lval    = StringLoad(gen, args[0]);
+            auto  rval    = gen.ArgValGet(args[1]);
+
+            auto result_len  = builder.CreateAdd(lval.memory.len, builder.getInt64(1));
+            auto result_size = builder.CreateMul(result_len, builder.getInt64(4));
+            auto result_data = builder.CreateCall(LibC_malloc(gen), { result_size });
+
+            // Copy lval
+            Copy(gen, result_data, lval.memory.data, lval.memory.len);
+            
+            // Add rval
+            builder.CreateStore(rval, CharGet(gen, result_data, lval.memory.len));
+
+            return gen.StructTypeValCreate(
+                lval.llvm_type, { result_data, result_len }
+            );
+        }, sema::FnOverload(string_, { char_ }));
         impl->MethodAdd(sema::type_protocol::Neg,       [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return Reverse(gen, StringLoad(gen, args[0]));
         }, sema::FnOverload(string_));

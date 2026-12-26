@@ -85,8 +85,15 @@ namespace xcompiler {
             return nullptr;
         }, sema::FnOverload(none_));
 
-        // Methods
+        // Other
 
+        impl->MethodAdd(sema::type_protocol::Pick,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
+            auto& builder = gen.llvm_builder();
+            auto  mem     = MemLoad(gen, args[0]);
+            return builder.CreateInBoundsGEP(
+                builder.getInt8Ty(), mem.data_, { gen.ArgValGet(args[1]) }
+            );
+        }, sema::FnOverload(sema::TypeTable::ReferenceTypeGet(sema::TypeTable::byte_), { i64_ }));
         impl->MethodAdd("alloc",                        [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder = gen.llvm_builder();
             auto  size    = gen.ArgValGet(args[1]);
@@ -104,12 +111,6 @@ namespace xcompiler {
         impl->MethodAdd("capacity",                     [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return MemLoad(gen, args[0]).len_;
         }, sema::FnOverload(i64_));
-        impl->MethodAdd("view",                         [memview_](IRGen& gen, ARGS& args) -> llvm::Value* {
-            auto mem = MemLoad(gen, args[0]);
-            return gen.StructTypeValCreate(
-                gen.LlvmType(memview_), { mem.data_, mem.len_ }
-            );
-        }, sema::FnOverload(memview_));
         impl->MethodAdd("slice",                        [memview_](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto mem   = MemLoad(gen, args[0]);
             auto slice = MemSlice(
@@ -120,6 +121,12 @@ namespace xcompiler {
                 gen.LlvmType(memview_), { slice.data_, slice.len_ }
             );
         }, sema::FnOverload(memview_, { i64_, i64_ }));
+        impl->MethodAdd("view",                         [memview_](IRGen& gen, ARGS& args) -> llvm::Value* {
+            auto mem = MemLoad(gen, args[0]);
+            return gen.StructTypeValCreate(
+                gen.LlvmType(memview_), { mem.data_, mem.len_ }
+            );
+        }, sema::FnOverload(memview_));
     }
 
     // memview
@@ -142,8 +149,15 @@ namespace xcompiler {
             return nullptr;
         }, sema::FnOverload(none_));
 
-        // Methods
+        // Other
 
+        impl->MethodAdd(sema::type_protocol::Pick,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
+            auto& builder = gen.llvm_builder();
+            auto  view    = MemLoad(gen, args[0]);
+            return builder.CreateInBoundsGEP(
+                builder.getInt8Ty(), view.data_, { gen.ArgValGet(args[1]) }
+            );
+        }, sema::FnOverload(sema::TypeTable::ReferenceTypeGet(sema::TypeTable::byte_), { i64_ }));
         impl->MethodAdd("len",                          [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return MemLoad(gen, args[0]).len_;
         }, sema::FnOverload(i64_));

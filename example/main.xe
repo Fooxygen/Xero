@@ -1,20 +1,30 @@
 
-use xero::math
+#   Tiny Calculator
+#   reads "<number> <operator> <number>" from stdin.
+
+use xero::io;
 
 fn main() {
-    r: i32 = 3;
+    r := io::reader(io::stdin());
 
-    for (x in -r..=r) {
-        s: i32 = r - math::abs(x);
-        
-        for (y in 0..s) print(' ');
-        print('O');
+    a, err1 := r.read_i64();
+    if (err1 != io::status::success) { println("invalid left operand");  return; }
 
-        if (x != 0) {
-            for (y in 0..(2 * r + 1 - 2 * s - 2)) print(' ');
-            print('O');
-        }
+    op, err2 := r.read_string();
+    if (err2 != io::status::success) { println("invalid operator");      return; }
 
-        print('\n');
+    b, err3 := r.read_i64();
+    if (err3 != io::status::success) { println("invalid right operand"); return; }
+
+    result := i64(0);
+    if   (op == "+") result = a + b;
+    elif (op == "-") result = a - b;
+    elif (op == "*") result = a * b;
+    elif (op == "/") result = a / b;
+    else {
+        println("unknown operator:", op);
+        return;
     }
+
+    println(a, op, b, "=", result);
 }

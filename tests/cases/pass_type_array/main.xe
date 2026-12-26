@@ -1,0 +1,47 @@
+
+fn main() {
+    # array
+    numbers: array[=i32=] = [10, 20, 30];
+
+    println(numbers.len());
+
+    numbers.push_back(40);
+    println(numbers[3]);
+
+    numbers.pop_front();
+    println(numbers[0]);
+
+    numbers.insert(0, 15);
+    println(numbers[0]);
+
+    numbers.remove(1);
+    println(numbers[1]);
+
+    more:   array[=i32=] = [1, 2];
+    joined: array[=i32=] = numbers + more;
+    println(joined.len());
+
+    reversed: array[=i32=] = -more;
+    println(reversed[0]);
+
+    m: mem = mem(16);
+    println(m.capacity());
+
+    e: mem = mem();
+    println(e.capacity());
+    e.alloc(8);
+    println(e.capacity());
+
+    # arrayview
+    v: memview = m.view();
+    s: memview = m.slice(4, 12);
+    println(v.len());
+    println(s.len());
+
+    v[0] = byte('A');
+    v[1] = byte('B');
+    println(char(v[0]), char(v[1]));
+
+    s[0] = byte('C');
+    println(char(v[4]));
+}

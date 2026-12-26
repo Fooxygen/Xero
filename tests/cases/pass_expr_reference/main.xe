@@ -1,0 +1,26 @@
+
+fn add_one(v: i32&) {
+    v += 1;
+}
+
+fn main() {
+    x: i32 = 1;
+    r: i32& = &x;
+    s: i32& = &r;
+    println(x, r, s);
+
+    r = 10;
+    println(x, r, s);
+
+    s = 20;
+    println(x, r, s);
+
+    add_one(&x);
+    println(x, r, s);
+
+    add_one(r);
+    println(x, r, s);
+
+    add_one(s);
+    println(x, r, s);
+}
