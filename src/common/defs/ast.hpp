@@ -389,7 +389,7 @@ public:
     std::unique_ptr<AstNode> Clone() const override {
         std::vector<std::unique_ptr<TypeExpr>> tuple_types = {};
         for (auto& t : tuple_types_) {
-            tuple_types.emplace_back(std::unique_ptr<TypeExpr>((TypeExpr*)ChildClone(t).release()));
+            tuple_types.emplace_back(ChildClone(t));
         }
 
         auto node = std::make_unique<TypeExpr>(

@@ -513,7 +513,7 @@ namespace xcompiler {
         auto* const range_      = sema::TypeTable::range_;
 
         auto  impl              = TypeImplTable::Set(TypeImpl(array_));
-        auto  T                 = ((sema::BasicType*)array_)->params_binding()[0].get();
+        auto  T                 = array_->params_binding()[0].get();
 
         // @make
 
@@ -852,7 +852,7 @@ namespace xcompiler {
         auto* const range_      = sema::TypeTable::range_;
 
         auto  impl              = TypeImplTable::Set(TypeImpl(arrayview_));
-        auto  T                 = ((sema::BasicType*)arrayview_)->params_binding()[0].get();
+        auto  T                 = arrayview_->params_binding()[0].get();
 
         // @make
 

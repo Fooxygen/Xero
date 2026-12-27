@@ -96,7 +96,7 @@ namespace parser {
             case Char: {
                 uint32_t codepoint = 0;
                 utf8::Decode(
-                    (const uint8_t*)token.lexeme_.data(),
+                    reinterpret_cast<const uint8_t*>(token.lexeme_.data()),
                     token.lexeme_.length(),
                     codepoint,
                     LogStage::Parser,
