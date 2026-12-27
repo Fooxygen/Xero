@@ -21,16 +21,16 @@ namespace xcompiler {
 
         // @copy and @release
 
-        impl->MethodAdd(sema::type_protocol::Copy,      [](IRGen& gen, ARGS& args) {
+        impl->MethodAdd(sema::type_protocol::kCopy,     [](IRGen& gen, ARGS& args) {
             return gen.ArgValGet(args[0]);
         }, sema::FnOverload(range_));
-        impl->MethodAdd(sema::type_protocol::Release,   [](IRGen&, ARGS&) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kRelease,  [](IRGen&, ARGS&) -> llvm::Value* {
             return nullptr;
         }, sema::FnOverload(none_));
 
         // Other
 
-        impl->MethodAdd(sema::type_protocol::Print,     [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kPrint,    [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder = gen.llvm_builder();
 
             auto  range_val      = gen.ArgValGet(args[0]);
@@ -43,11 +43,11 @@ namespace xcompiler {
             auto  is_closed_val  = builder.CreateExtractValue(range_val, 3);
 
             builder.CreateCall(LibC_printf(gen), { builder.CreateGlobalString("[", ".range.lb") });
-            iter_type_impl->MethodCall(gen, sema::type_protocol::Print, { gen.ArgRefMake(left_val, iter_type) });
+            iter_type_impl->MethodCall(gen, sema::type_protocol::kPrint, { gen.ArgRefMake(left_val, iter_type) });
             builder.CreateCall(LibC_printf(gen), { builder.CreateGlobalString(" : ", ".range.sep") });
-            iter_type_impl->MethodCall(gen, sema::type_protocol::Print, { gen.ArgRefMake(step_val, iter_type) });
+            iter_type_impl->MethodCall(gen, sema::type_protocol::kPrint, { gen.ArgRefMake(step_val, iter_type) });
             builder.CreateCall(LibC_printf(gen), { builder.CreateGlobalString(" : ", ".range.sep") });
-            iter_type_impl->MethodCall(gen, sema::type_protocol::Print, { gen.ArgRefMake(right_val, iter_type) });
+            iter_type_impl->MethodCall(gen, sema::type_protocol::kPrint, { gen.ArgRefMake(right_val, iter_type) });
             
             // Right Boundary
             auto rb = builder.CreateGlobalString("]", ".rb");   // RBrace

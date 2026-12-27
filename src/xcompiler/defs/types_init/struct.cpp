@@ -17,12 +17,12 @@ namespace xcompiler {
         using ARGS          = const std::vector<Arg>&;
 
         auto* const none_   = sema::TypeTable::none_;
-        
+
         auto  impl          = TypeImplTable::Set(TypeImpl(type));
 
         // @copy and @release
 
-        impl->MethodAdd(sema::type_protocol::Copy,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kCopy,     [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder   = gen.llvm_builder();
             auto* type      = (sema::StructType*)args[0].type()->ReferenceUnwrap();
             auto  llvm_type = gen.StructTypeGet(type);
@@ -44,7 +44,7 @@ namespace xcompiler {
 
                 // Non-Reference Type                
                 else {
-                    auto field_val = TypeImplTable::Lookup(field_type)->MethodCall(gen, sema::type_protocol::Copy, {
+                    auto field_val = TypeImplTable::Lookup(field_type)->MethodCall(gen, sema::type_protocol::kCopy, {
                         Arg(field_addr, sema::TypeTable::ReferenceTypeGet(field_type))
                     });
                     value = builder.CreateInsertValue(value, field_val, field.index_);
@@ -53,7 +53,7 @@ namespace xcompiler {
 
             return value;
         }, sema::FnOverload(type));
-        impl->MethodAdd(sema::type_protocol::Release,   [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kRelease,  [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder   = gen.llvm_builder();
             auto* type      = (sema::StructType*)args[0].type()->ReferenceUnwrap();
             auto  llvm_type = gen.StructTypeGet(type);
@@ -63,7 +63,7 @@ namespace xcompiler {
                 if (it->type_->kind() == sema::Type::Kind::Reference) continue;
 
                 auto field_addr = builder.CreateStructGEP(llvm_type, addr, it->index_);
-                TypeImplTable::Lookup(it->type_)->MethodCall(gen, sema::type_protocol::Release, {
+                TypeImplTable::Lookup(it->type_)->MethodCall(gen, sema::type_protocol::kRelease, {
                     Arg(field_addr, sema::TypeTable::ReferenceTypeGet(it->type_))
                 });
             }

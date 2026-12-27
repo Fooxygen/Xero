@@ -156,9 +156,9 @@ namespace sema {
 
         // Method
         if (is_inserted) {
-            tuple_type->method_table().Add(type_protocol::Copy,    FnOverload(tuple_type));
-            tuple_type->method_table().Add(type_protocol::Release, FnOverload(TypeTable::none_));
-            tuple_type->method_table().Add(type_protocol::Print,   FnOverload(TypeTable::none_));
+            tuple_type->method_table().Add(type_protocol::kCopy,    FnOverload(tuple_type));
+            tuple_type->method_table().Add(type_protocol::kRelease, FnOverload(TypeTable::none_));
+            tuple_type->method_table().Add(type_protocol::kPrint,   FnOverload(TypeTable::none_));
         }
 
         tuple_cache_.emplace(elems, tuple_type);
@@ -293,7 +293,7 @@ namespace sema {
         auto* type_unwrap = type->ReferenceUnwrap();
         auto* type_basic = (BasicType*)type_unwrap->BasicTypeGet();
 
-        if (auto* fn = type_basic->constructor_table().LookupTry(type_protocol::Make)) {
+        if (auto* fn = type_basic->constructor_table().LookupTry(type_protocol::kMake)) {
             auto overload = fn->OverloadLookupTry(args_type);
             if (overload) {
                 if (!*overload) {

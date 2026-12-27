@@ -52,8 +52,8 @@ namespace sema {
         auto* type_raw = TypeTable::StructTypeSet(path_print, node.loc_);
         type_scope_.Declare(node.name_, type_raw);
         {
-            type_raw->method_table().Add(type_protocol::Copy,    FnOverload(type_raw));
-            type_raw->method_table().Add(type_protocol::Release, FnOverload(TypeTable::none_));
+            type_raw->method_table().Add(type_protocol::kCopy,    FnOverload(type_raw));
+            type_raw->method_table().Add(type_protocol::kRelease, FnOverload(TypeTable::none_));
         }
         node.resolved_type_ = type_raw;
     }
@@ -68,8 +68,8 @@ namespace sema {
         auto* type_raw = TypeTable::EnumTypeSet(path_print, node.loc_);
         type_scope_.Declare(node.name_, type_raw);
         {
-            type_raw->method_table().Add(type_protocol::Copy,    FnOverload(type_raw));
-            type_raw->method_table().Add(type_protocol::Release, FnOverload(TypeTable::none_));
+            type_raw->method_table().Add(type_protocol::kCopy,    FnOverload(type_raw));
+            type_raw->method_table().Add(type_protocol::kRelease, FnOverload(TypeTable::none_));
         }
         node.resolved_type_ = type_raw;
     }
@@ -125,7 +125,7 @@ namespace sema {
                         auto& fnexpr = (FnExpr&)*member;
 
                         // Constructor
-                        if (fnexpr.name_ == type_protocol::Make) {
+                        if (fnexpr.name_ == type_protocol::kMake) {
                             Declare(fnexpr, struct_type->constructor_table());
                         }
 
@@ -158,8 +158,8 @@ namespace sema {
                 // Type Protocol Methods
                 {
                     // Default Constructor
-                    if (!struct_type->constructor_table().LookupTry(type_protocol::Make)) {
-                        struct_type->constructor_table().Add(type_protocol::Make, FnOverload(struct_type));
+                    if (!struct_type->constructor_table().LookupTry(type_protocol::kMake)) {
+                        struct_type->constructor_table().Add(type_protocol::kMake, FnOverload(struct_type));
                     }
                 }
             }
@@ -176,15 +176,15 @@ namespace sema {
                         auto& fnexpr = (FnExpr&)*member;
 
                         // Constructor
-                        if (fnexpr.name_ == type_protocol::Make) {
+                        if (fnexpr.name_ == type_protocol::kMake) {
                             Declare(fnexpr, enum_type->constructor_table());
                         }
 
                         // Redefinition
                         else {
-                            if (fnexpr.name_ == type_protocol::Copy || fnexpr.name_ == type_protocol::Release ||
-                                fnexpr.name_ == type_protocol::Eq   || fnexpr.name_ == type_protocol::Neq     ||
-                                fnexpr.name_ == type_protocol::Cast || fnexpr.name_ == type_protocol::Print
+                            if (fnexpr.name_ == type_protocol::kCopy || fnexpr.name_ == type_protocol::kRelease ||
+                                fnexpr.name_ == type_protocol::kEq   || fnexpr.name_ == type_protocol::kNeq     ||
+                                fnexpr.name_ == type_protocol::kCast || fnexpr.name_ == type_protocol::kPrint
                             ) {
                                 throw LogErr(LogStage::Sema, std::format(
                                     "redefinition of type protocol method '{}' in enum '{}'",
@@ -221,15 +221,15 @@ namespace sema {
 
                 // Type Protocol Methods
                 {
-                    enum_type->method_table().Add(type_protocol::Eq,    FnOverload(TypeTable::bool_, { enum_type }));
-                    enum_type->method_table().Add(type_protocol::Neq,   FnOverload(TypeTable::bool_, { enum_type }));
-                    enum_type->method_table().Add(type_protocol::Cast,  FnOverload(TypeTable::i32_,  {}, std::nullopt, FnModifier::CastLossy));
-                    enum_type->method_table().Add(type_protocol::Cast,  FnOverload(TypeTable::i64_,  {}, std::nullopt, FnModifier::CastLossy));
-                    enum_type->method_table().Add(type_protocol::Print, FnOverload(TypeTable::none_));
+                    enum_type->method_table().Add(type_protocol::kEq,    FnOverload(TypeTable::bool_, { enum_type }));
+                    enum_type->method_table().Add(type_protocol::kNeq,   FnOverload(TypeTable::bool_, { enum_type }));
+                    enum_type->method_table().Add(type_protocol::kCast,  FnOverload(TypeTable::i32_,  {}, std::nullopt, FnModifier::CastLossy));
+                    enum_type->method_table().Add(type_protocol::kCast,  FnOverload(TypeTable::i64_,  {}, std::nullopt, FnModifier::CastLossy));
+                    enum_type->method_table().Add(type_protocol::kPrint, FnOverload(TypeTable::none_));
 
                     // Default Constructor
-                    if (!enum_type->constructor_table().LookupTry(type_protocol::Make)) {
-                        enum_type->constructor_table().Add(type_protocol::Make, FnOverload(enum_type));
+                    if (!enum_type->constructor_table().LookupTry(type_protocol::kMake)) {
+                        enum_type->constructor_table().Add(type_protocol::kMake, FnOverload(enum_type));
                     }
                 }
             }
@@ -577,7 +577,7 @@ namespace sema {
         {
             if (node.oper_type_ == Neg) {
                 auto ltype           = node.lexpr_->resolved_type_->ReferenceUnwrap();
-                auto method          = TypeTable::MethodLookup(ltype, type_protocol::Neg, node.loc_);
+                auto method          = TypeTable::MethodLookup(ltype, type_protocol::kNeg, node.loc_);
                 auto method_overload = method->OverloadLookup(ltype, {}, node.loc_);
                 node.resolved_type_  = method_overload->return_type();
                 return;
@@ -596,7 +596,7 @@ namespace sema {
                 auto caller_type = node.lexpr_->resolved_type_;
                 auto idx_type    = node.rexpr_->resolved_type_->ReferenceUnwrap();
 
-                auto method          = TypeTable::MethodLookup(caller_type, type_protocol::Pick, node.loc_);
+                auto method          = TypeTable::MethodLookup(caller_type, type_protocol::kPick, node.loc_);
                 auto method_overload = method->OverloadLookup(caller_type, { idx_type }, node.loc_);
                 node.resolved_type_  = method_overload->return_type();
 
@@ -630,18 +630,18 @@ namespace sema {
                 // Operator Method
                 std::string_view method_name = {};
                 switch (node.oper_type_) {
-                    case Plus:  method_name = type_protocol::Plus;  break;
-                    case Minus: method_name = type_protocol::Minus; break;
-                    case Star:  method_name = type_protocol::Star;  break;
-                    case Slash: method_name = type_protocol::Slash; break;
-                    case ModT:  method_name = type_protocol::Modt;  break;
-                    case ModF:  method_name = type_protocol::Modf;  break;
-                    case Gt:    method_name = type_protocol::Gt;    break;
-                    case Lt:    method_name = type_protocol::Lt;    break;
-                    case Ge:    method_name = type_protocol::Ge;    break;
-                    case Le:    method_name = type_protocol::Le;    break;
-                    case Eq:    method_name = type_protocol::Eq;    break;
-                    case Neq:   method_name = type_protocol::Neq;   break;
+                    case Plus:  method_name = type_protocol::kPlus;  break;
+                    case Minus: method_name = type_protocol::kMinus; break;
+                    case Star:  method_name = type_protocol::kStar;  break;
+                    case Slash: method_name = type_protocol::kSlash; break;
+                    case ModT:  method_name = type_protocol::kModt;  break;
+                    case ModF:  method_name = type_protocol::kModf;  break;
+                    case Gt:    method_name = type_protocol::kGt;    break;
+                    case Lt:    method_name = type_protocol::kLt;    break;
+                    case Ge:    method_name = type_protocol::kGe;    break;
+                    case Le:    method_name = type_protocol::kLe;    break;
+                    case Eq:    method_name = type_protocol::kEq;    break;
+                    case Neq:   method_name = type_protocol::kNeq;   break;
                     default: break;
                 }
                 if (method_name.empty()) {

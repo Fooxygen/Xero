@@ -165,7 +165,7 @@ namespace xcompiler {
                 auto dst = ElemGet(gen, result_data, info.elem_size, builder.CreateSub(builder.CreateSub(info.memory.len, builder.getInt64(1)), counter));
                 
                 builder.CreateStore(
-                    info.elem_type_impl->MethodCall(gen, sema::type_protocol::Copy, {
+                    info.elem_type_impl->MethodCall(gen, sema::type_protocol::kCopy, {
                         Arg(src, sema::TypeTable::ReferenceTypeGet(info.elem_type))
                     }),
                     dst
@@ -245,7 +245,7 @@ namespace xcompiler {
                 auto idx  = builder.CreateAdd(info.offset, counter);
                 auto elem = ElemGet(gen, info.memory.data, info.elem_size, idx);
                 
-                info.elem_type_impl->MethodCall(gen, sema::type_protocol::Print, {
+                info.elem_type_impl->MethodCall(gen, sema::type_protocol::kPrint, {
                     Arg(elem, sema::TypeTable::ReferenceTypeGet(info.elem_type))
                 });
 
@@ -332,7 +332,7 @@ namespace xcompiler {
                 auto dst = ElemGet(gen, temp_data, elem_size, counter);
 
                 builder.CreateStore(
-                    elem_type_impl->MethodCall(gen, sema::type_protocol::Copy, {
+                    elem_type_impl->MethodCall(gen, sema::type_protocol::kCopy, {
                         Arg(src, sema::TypeTable::ReferenceTypeGet(elem_type))
                     }),
                     dst
@@ -368,11 +368,11 @@ namespace xcompiler {
                 auto idx = builder.CreateAdd(lval.offset, rep_counter);
                 auto dst = ElemGet(gen, lval_data, elem_size, idx);
 
-                elem_type_impl->MethodCall(gen, sema::type_protocol::Release, {
+                elem_type_impl->MethodCall(gen, sema::type_protocol::kRelease, {
                     Arg(dst, sema::TypeTable::ReferenceTypeGet(elem_type))
                 });
                 builder.CreateStore(
-                    elem_type_impl->MethodCall(gen, sema::type_protocol::Copy, {
+                    elem_type_impl->MethodCall(gen, sema::type_protocol::kCopy, {
                         Arg(ElemGet(gen, temp_data, elem_size, rep_counter), sema::TypeTable::ReferenceTypeGet(elem_type))
                     }),
                     dst
@@ -418,7 +418,7 @@ namespace xcompiler {
                 {
                     auto idx = builder.CreateAdd(lval.offset, del_counter);
                     
-                    elem_type_impl->MethodCall(gen, sema::type_protocol::Release, {
+                    elem_type_impl->MethodCall(gen, sema::type_protocol::kRelease, {
                         Arg(ElemGet(gen, lval_data, elem_size, idx), sema::TypeTable::ReferenceTypeGet(elem_type))
                     });
                     
@@ -477,7 +477,7 @@ namespace xcompiler {
                     auto dst    = ElemGet(gen, new_data, elem_size, idx);
                     
                     builder.CreateStore(
-                        elem_type_impl->MethodCall(gen, sema::type_protocol::Copy, {
+                        elem_type_impl->MethodCall(gen, sema::type_protocol::kCopy, {
                             Arg(ElemGet(gen, temp_data, elem_size, cp_counter), sema::TypeTable::ReferenceTypeGet(elem_type))
                         }),
                         dst
@@ -517,13 +517,13 @@ namespace xcompiler {
 
         // @make
 
-        impl->ConstructorAdd(sema::type_protocol::Make, [array_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+        impl->ConstructorAdd(sema::type_protocol::kMake,    [array_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
             return llvm::Constant::getNullValue(gen.LlvmType(array_));
         }, sema::FnOverload(array_));
         
         // @copy and @release
 
-        impl->MethodAdd(sema::type_protocol::Copy,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kCopy,         [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder     = gen.llvm_builder();
             auto  arr         = ArrayLoad(gen, args[0]);
 
@@ -556,7 +556,7 @@ namespace xcompiler {
                 auto dst = ElemGet(gen, result_data, arr.elem_size, counter);
 
                 builder.CreateStore(
-                    arr.elem_type_impl->MethodCall(gen, sema::type_protocol::Copy, {
+                    arr.elem_type_impl->MethodCall(gen, sema::type_protocol::kCopy, {
                         Arg(src, sema::TypeTable::ReferenceTypeGet(arr.elem_type))
                     }),
                     dst
@@ -575,7 +575,7 @@ namespace xcompiler {
                 arr.llvm_type, { result_data, arr.memory.len }
             );
         }, sema::FnOverload(sema::TypeTable::ParametricTypeGet(array_, { T })));
-        impl->MethodAdd(sema::type_protocol::Release,   [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kRelease,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder     = gen.llvm_builder();
             auto  arr         = ArrayLoad(gen, args[0]);
 
@@ -602,7 +602,7 @@ namespace xcompiler {
             {
                 auto elem = ElemGet(gen, arr.memory.data, arr.elem_size, counter);
 
-                arr.elem_type_impl->MethodCall(gen, sema::type_protocol::Release, {
+                arr.elem_type_impl->MethodCall(gen, sema::type_protocol::kRelease, {
                     Arg(elem, sema::TypeTable::ReferenceTypeGet(arr.elem_type))
                 });
 
@@ -620,20 +620,20 @@ namespace xcompiler {
 
         // Other
 
-        impl->MethodAdd(sema::type_protocol::Print,     [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kPrint,        [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return Print(gen, ArrayLoad(gen, args[0]));
         }, sema::FnOverload(none_));
-        impl->MethodAdd(sema::type_protocol::Pick,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kPick,         [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return PickIndex(gen, ArrayLoad(gen, args[0]), gen.ArgValGet(args[1]));
         }, sema::FnOverload(sema::TypeTable::ReferenceTypeGet(T), { i64_ }));
-        impl->MethodAdd(sema::type_protocol::Pick,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kPick,         [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return PickRange(gen, ArrayLoad(gen, args[0]), gen.ArgValGet(args[1]));
         }, sema::FnOverload(sema::TypeTable::ParametricTypeGet(arrayview_, { T }), { range_ }));
 
-        impl->MethodAdd(sema::type_protocol::Neg,       [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kNeg,          [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return Reverse(gen, ArrayLoad(gen, args[0]));
         }, sema::FnOverload(sema::TypeTable::ParametricTypeGet(array_, { T })));
-        impl->MethodAdd(sema::type_protocol::Plus,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kPlus,         [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder      = gen.llvm_builder();
             auto  lval         = ArrayLoad(gen, args[0]);
             auto  rval         = ArrayLoad(gen, args[1]);
@@ -665,7 +665,7 @@ namespace xcompiler {
                 auto dst = ElemGet(gen, result_data, lval.elem_size, l_counter);
                 
                 builder.CreateStore(
-                    lval.elem_type_impl->MethodCall(gen, sema::type_protocol::Copy, {
+                    lval.elem_type_impl->MethodCall(gen, sema::type_protocol::kCopy, {
                         Arg(src, sema::TypeTable::ReferenceTypeGet(lval.elem_type))
                     }),
                     dst
@@ -699,7 +699,7 @@ namespace xcompiler {
                 auto dst = ElemGet(gen, result_data, rval.elem_size, builder.CreateAdd(lval.memory.len, r_counter));
                 
                 builder.CreateStore(
-                    rval.elem_type_impl->MethodCall(gen, sema::type_protocol::Copy, {
+                    rval.elem_type_impl->MethodCall(gen, sema::type_protocol::kCopy, {
                         Arg(src, sema::TypeTable::ReferenceTypeGet(rval.elem_type))
                     }),
                     dst
@@ -718,15 +718,15 @@ namespace xcompiler {
             );
         }, sema::FnOverload(sema::TypeTable::ParametricTypeGet(array_, { T }), { sema::TypeTable::ParametricTypeGet(array_, { T }) }));
 
-        impl->MethodAdd("len",                          [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd("len",                              [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return ArrayLoad(gen, args[0]).memory.len;
         }, sema::FnOverload(i64_));
-        impl->MethodAdd("clear",                        [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd("clear",                            [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder = gen.llvm_builder();
             auto  arr     = ArrayLoad(gen, args[0]);
 
             TypeImplTable::Lookup(args[0].ReferenceUnwrap())->MethodCall(
-                gen, sema::type_protocol::Release, {
+                gen, sema::type_protocol::kRelease, {
                     Arg(arr.addr, sema::TypeTable::ReferenceTypeGet(args[0].ReferenceUnwrap()))
                 }
             );
@@ -737,7 +737,7 @@ namespace xcompiler {
             Store(gen, arr.addr, { null_data, builder.getInt64(0) }, arr.llvm_type);
             return nullptr;
         }, sema::FnOverload(none_));
-        impl->MethodAdd("insert",                       [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd("insert",                           [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder     = gen.llvm_builder();
             auto  arr         = ArrayLoad(gen, args[0]);
             auto  idx         = args[1].val();
@@ -755,14 +755,14 @@ namespace xcompiler {
             );
             auto val_insert = gen.ArgRefMake(args[2].val(), arr.elem_type);
             builder.CreateStore(
-                arr.elem_type_impl->MethodCall(gen, sema::type_protocol::Copy, { val_insert }),
+                arr.elem_type_impl->MethodCall(gen, sema::type_protocol::kCopy, { val_insert }),
                 ElemGet(gen, result_data, arr.elem_size, idx)
             );
 
             Store(gen, arr.addr, { result_data, result_len }, arr.llvm_type);
             return nullptr;
         }, sema::FnOverload(none_, { i64_, T }));
-        impl->MethodAdd("remove",                       [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd("remove",                           [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder = gen.llvm_builder();
             auto  arr     = ArrayLoad(gen, args[0]);
             auto  idx     = args[1].val();
@@ -778,7 +778,7 @@ namespace xcompiler {
             Store(gen, arr.addr, { arr.memory.data, builder.CreateSub(arr.memory.len, one) }, arr.llvm_type);
             return nullptr;
         }, sema::FnOverload(none_, { i64_ }));
-        impl->MethodAdd("push_back",                    [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd("push_back",                        [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder     = gen.llvm_builder();
             auto  arr         = ArrayLoad(gen, args[0]);
 
@@ -787,13 +787,13 @@ namespace xcompiler {
 
             auto val_insert   = gen.ArgRefMake(args[1].val(), arr.elem_type);
             builder.CreateStore(
-                arr.elem_type_impl->MethodCall(gen, sema::type_protocol::Copy, { val_insert }),
+                arr.elem_type_impl->MethodCall(gen, sema::type_protocol::kCopy, { val_insert }),
                 ElemGet(gen, result_data, arr.elem_size, arr.memory.len)
             );
             Store(gen, arr.addr, { result_data, result_len }, arr.llvm_type);
             return nullptr;
         }, sema::FnOverload(none_, { T }));
-        impl->MethodAdd("push_front",                   [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd("push_front",                       [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder     = gen.llvm_builder();
             auto  arr         = ArrayLoad(gen, args[0]);
             auto  one         = builder.getInt64(1);
@@ -808,13 +808,13 @@ namespace xcompiler {
             );
             auto val_insert = gen.ArgRefMake(args[1].val(), arr.elem_type);
             builder.CreateStore(
-                arr.elem_type_impl->MethodCall(gen, sema::type_protocol::Copy, { val_insert }),
+                arr.elem_type_impl->MethodCall(gen, sema::type_protocol::kCopy, { val_insert }),
                 ElemGet(gen, result_data, arr.elem_size, builder.getInt64(0))
             );
             Store(gen, arr.addr, { result_data, result_len }, arr.llvm_type);
             return nullptr;
         }, sema::FnOverload(none_, { T }));
-        impl->MethodAdd("pop_back",                     [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd("pop_back",                         [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder = gen.llvm_builder();
             auto  arr     = ArrayLoad(gen, args[0]);
 
@@ -825,7 +825,7 @@ namespace xcompiler {
             );
             return nullptr;
         }, sema::FnOverload(none_));
-        impl->MethodAdd("pop_front",                    [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd("pop_front",                        [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder = gen.llvm_builder();
             auto  arr     = ArrayLoad(gen, args[0]);
             auto  one     = builder.getInt64(1);
@@ -856,13 +856,13 @@ namespace xcompiler {
 
         // @make
 
-        impl->ConstructorAdd(sema::type_protocol::Make, [arrayview_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+        impl->ConstructorAdd(sema::type_protocol::kMake,    [arrayview_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
             return llvm::Constant::getNullValue(gen.LlvmType(arrayview_));
         }, sema::FnOverload(arrayview_));
 
         // @cast
 
-        impl->MethodAdd(sema::type_protocol::Cast,      [array_](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kCast,         [array_](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder     = gen.llvm_builder();
             auto  view        = ArrayViewLoad(gen, args[0]);
 
@@ -891,7 +891,7 @@ namespace xcompiler {
                 auto src_idx  = builder.CreateAdd(view.offset, counter);
                 auto elem_src = ElemGet(gen, view.memory.data, view.elem_size, src_idx);
                 auto elem_dst = ElemGet(gen, new_data, view.elem_size, counter);
-                auto copied   = view.elem_type_impl->MethodCall(gen, sema::type_protocol::Copy, {
+                auto copied   = view.elem_type_impl->MethodCall(gen, sema::type_protocol::kCopy, {
                     Arg(elem_src, sema::TypeTable::ReferenceTypeGet(view.elem_type))
                 });
                 builder.CreateStore(copied, elem_dst);
@@ -911,16 +911,16 @@ namespace xcompiler {
 
         // @copy and @release
 
-        impl->MethodAdd(sema::type_protocol::Copy,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kCopy,         [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return gen.ArgValGet(args[0]);
         }, sema::FnOverload(arrayview_));
-        impl->MethodAdd(sema::type_protocol::Release,   [](IRGen&, ARGS&) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kRelease,      [](IRGen&, ARGS&) -> llvm::Value* {
             return nullptr;
         }, sema::FnOverload(none_));
 
         // @assign
 
-        impl->MethodAdd(sema::type_protocol::Assign,    [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kAssign,       [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder   = gen.llvm_builder();
             auto  lval      = ArrayViewLoad(gen, args[0]);
 
@@ -931,14 +931,14 @@ namespace xcompiler {
             Write(gen, lval, { rval_data, rval_len });
             return nullptr;
         }, sema::FnOverload(none_, { sema::TypeTable::ParametricTypeGet(array_, { T }) }));
-        impl->MethodAdd(sema::type_protocol::Assign,    [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kAssign,       [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto lval = ArrayViewLoad(gen, args[0]);
             auto rval = ArrayViewLoad(gen, args[1]);
 
             Write(gen, lval, rval.memory);
             return nullptr;
         }, sema::FnOverload(none_, { sema::TypeTable::ParametricTypeGet(arrayview_, { T }) }));
-        impl->MethodAdd(sema::type_protocol::Assign,    [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kAssign,       [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder  = gen.llvm_builder();
             auto  lval     = ArrayViewLoad(gen, args[0]);
             auto  rval     = gen.ArgValGet(args[1]);
@@ -966,11 +966,11 @@ namespace xcompiler {
                 auto idx = builder.CreateAdd(lval.offset, counter);
                 auto dst = ElemGet(gen, lval.memory.data, lval.elem_size, idx);
                 
-                lval.elem_type_impl->MethodCall(gen, sema::type_protocol::Release, {
+                lval.elem_type_impl->MethodCall(gen, sema::type_protocol::kRelease, {
                     Arg(dst, sema::TypeTable::ReferenceTypeGet(lval.elem_type))
                 });
                 builder.CreateStore(
-                    lval.elem_type_impl->MethodCall(gen, sema::type_protocol::Copy, { rval_ref }),
+                    lval.elem_type_impl->MethodCall(gen, sema::type_protocol::kCopy, { rval_ref }),
                     dst
                 );
 
@@ -986,20 +986,20 @@ namespace xcompiler {
 
         // Other
 
-        impl->MethodAdd(sema::type_protocol::Print,     [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kPrint,        [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return Print(gen, ArrayViewLoad(gen, args[0]));
         }, sema::FnOverload(none_));
-        impl->MethodAdd(sema::type_protocol::Pick,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kPick,         [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return PickIndex(gen, ArrayViewLoad(gen, args[0]), gen.ArgValGet(args[1]));
         }, sema::FnOverload(sema::TypeTable::ReferenceTypeGet(T), { i64_ }));
-        impl->MethodAdd(sema::type_protocol::Pick,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kPick,         [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return PickRange(gen, ArrayViewLoad(gen, args[0]), gen.ArgValGet(args[1]));
         }, sema::FnOverload(sema::TypeTable::ParametricTypeGet(arrayview_, { T }), { range_ }));
 
-        impl->MethodAdd(sema::type_protocol::Neg,       [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kNeg,          [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return Reverse(gen, ArrayViewLoad(gen, args[0]));
         }, sema::FnOverload(sema::TypeTable::ParametricTypeGet(array_, { T })));
-        impl->MethodAdd("len",      [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd("len",                              [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return ArrayViewLoad(gen, args[0]).memory.len;
         }, sema::FnOverload(i64_));
     }

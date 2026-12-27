@@ -98,10 +98,10 @@ struct Config {
                         }
 
                         // Directly including project config
-                        if (!std::filesystem::is_regular_file(path_full / Xero_File_Config_Package)) {
+                        if (!std::filesystem::is_regular_file(path_full / kFileNamePackageConfig)) {
                             throw LogErr(LogStage::Config, std::format(
                                 "project.packages: '{}' is not a package, missing `{}`",
-                                *val, Xero_File_Config_Package
+                                *val, kFileNamePackageConfig
                             ));
                         }
 
@@ -145,7 +145,7 @@ struct Config {
                     }
 
                     // With `.xe` extention name
-                    if (path_full.extension() != Xero_Ext_Source) {
+                    if (path_full.extension() != kExtSource) {
                         throw LogErr(LogStage::Config, std::format(
                             "project.modules: '{}' is not a file with the extension name `.xe`", *val)
                         );

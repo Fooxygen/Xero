@@ -52,7 +52,7 @@ namespace xcompiler {
 
         // @make
 
-        impl->ConstructorAdd(sema::type_protocol::Make, [mem_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+        impl->ConstructorAdd(sema::type_protocol::kMake,    [mem_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
             auto& builder   = gen.llvm_builder();
             auto  null_data = llvm::ConstantPointerNull::get(
                 llvm::PointerType::get(gen.llvm_context(), 0)
@@ -62,7 +62,7 @@ namespace xcompiler {
             );
         }, sema::FnOverload(mem_));
 
-        impl->ConstructorAdd(sema::type_protocol::Make, [mem_](IRGen& gen, const std::vector<Arg>& args) -> llvm::Value* {
+        impl->ConstructorAdd(sema::type_protocol::kMake,    [mem_](IRGen& gen, const std::vector<Arg>& args) -> llvm::Value* {
             auto& builder = gen.llvm_builder();
             auto  size    = gen.ArgValGet(args[0]);
             auto  data    = builder.CreateCall(LibC_malloc(gen), { size });
@@ -73,28 +73,28 @@ namespace xcompiler {
 
         // @copy and @release
 
-        impl->MethodAdd(sema::type_protocol::Copy,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kCopy,         [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder = gen.llvm_builder();
             auto  mem     = MemLoad(gen, args[0]);
             auto  data    = builder.CreateCall(LibC_malloc(gen), { mem.len_ });
             builder.CreateCall(LibC_memmove(gen), { data, mem.data_, mem.len_ });
             return gen.StructTypeValCreate(mem.llvm_type_, { data, mem.len_ });
         }, sema::FnOverload(mem_));
-        impl->MethodAdd(sema::type_protocol::Release,   [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kRelease,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
             gen.llvm_builder().CreateCall(LibC_free(gen), { MemLoad(gen, args[0]).data_ });
             return nullptr;
         }, sema::FnOverload(none_));
 
         // Other
 
-        impl->MethodAdd(sema::type_protocol::Pick,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kPick,         [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder = gen.llvm_builder();
             auto  mem     = MemLoad(gen, args[0]);
             return builder.CreateInBoundsGEP(
                 builder.getInt8Ty(), mem.data_, { gen.ArgValGet(args[1]) }
             );
         }, sema::FnOverload(sema::TypeTable::ReferenceTypeGet(sema::TypeTable::byte_), { i64_ }));
-        impl->MethodAdd("alloc",                        [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd("alloc",                            [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder = gen.llvm_builder();
             auto  size    = gen.ArgValGet(args[1]);
             auto  data    = builder.CreateCall(LibC_malloc(gen), { size });
@@ -108,10 +108,10 @@ namespace xcompiler {
             );
             return nullptr;
         }, sema::FnOverload(none_, { i64_ }));
-        impl->MethodAdd("capacity",                     [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd("capacity",                         [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return MemLoad(gen, args[0]).len_;
         }, sema::FnOverload(i64_));
-        impl->MethodAdd("slice",                        [memview_](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd("slice",                            [memview_](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto mem   = MemLoad(gen, args[0]);
             auto slice = MemSlice(
                 gen, gen.LlvmType(memview_), mem.data_,
@@ -121,7 +121,7 @@ namespace xcompiler {
                 gen.LlvmType(memview_), { slice.data_, slice.len_ }
             );
         }, sema::FnOverload(memview_, { i64_, i64_ }));
-        impl->MethodAdd("view",                         [memview_](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd("view",                             [memview_](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto mem = MemLoad(gen, args[0]);
             return gen.StructTypeValCreate(
                 gen.LlvmType(memview_), { mem.data_, mem.len_ }
@@ -142,16 +142,16 @@ namespace xcompiler {
 
         // @copy and @release
 
-        impl->MethodAdd(sema::type_protocol::Copy,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kCopy,     [](IRGen& gen, ARGS& args) -> llvm::Value* {
             return gen.ArgValGet(args[0]);
         }, sema::FnOverload(memview_));
-        impl->MethodAdd(sema::type_protocol::Release,   [](IRGen&, ARGS&) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kRelease,  [](IRGen&, ARGS&) -> llvm::Value* {
             return nullptr;
         }, sema::FnOverload(none_));
 
         // Other
 
-        impl->MethodAdd(sema::type_protocol::Pick,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kPick,     [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder = gen.llvm_builder();
             auto  view    = MemLoad(gen, args[0]);
             return builder.CreateInBoundsGEP(

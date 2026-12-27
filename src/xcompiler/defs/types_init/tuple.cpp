@@ -21,7 +21,7 @@ namespace xcompiler {
         auto  impl        = TypeImplTable::Set(TypeImpl(type));
 
         // @copy and @release
-        impl->MethodAdd(sema::type_protocol::Copy,      [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kCopy,     [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder   = gen.llvm_builder();
             auto* type      = (sema::TupleType*)args[0].type()->ReferenceUnwrap();
             auto  llvm_type = gen.TupleTypeGet(type);
@@ -44,7 +44,7 @@ namespace xcompiler {
 
                 // Non-Reference Type
                 else {
-                    auto elem_val = TypeImplTable::Lookup(elem_type)->MethodCall(gen, sema::type_protocol::Copy, {
+                    auto elem_val = TypeImplTable::Lookup(elem_type)->MethodCall(gen, sema::type_protocol::kCopy, {
                         Arg(elem_addr, sema::TypeTable::ReferenceTypeGet(elem_type))
                     });
                     value = builder.CreateInsertValue(value, elem_val, i);
@@ -53,7 +53,7 @@ namespace xcompiler {
 
             return value;
         }, sema::FnOverload(type));
-        impl->MethodAdd(sema::type_protocol::Release,   [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kRelease,  [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder   = gen.llvm_builder();
             auto* type      = (sema::TupleType*)args[0].type()->ReferenceUnwrap();
             auto  llvm_type = gen.TupleTypeGet(type);
@@ -69,7 +69,7 @@ namespace xcompiler {
                 // Non-Reference Type
                 else {
                     auto elem_addr = builder.CreateStructGEP(llvm_type, addr, (uint32_t)i);
-                    TypeImplTable::Lookup(elem_type)->MethodCall(gen, sema::type_protocol::Release, {
+                    TypeImplTable::Lookup(elem_type)->MethodCall(gen, sema::type_protocol::kRelease, {
                         Arg(elem_addr, sema::TypeTable::ReferenceTypeGet(elem_type))
                     });
                 }
@@ -79,7 +79,7 @@ namespace xcompiler {
         }, sema::FnOverload(none_));
 
         // @print
-        impl->MethodAdd(sema::type_protocol::Print,     [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kPrint,    [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder   = gen.llvm_builder();
             auto* type      = (sema::TupleType*)args[0].type()->ReferenceUnwrap();
             auto  llvm_type = gen.TupleTypeGet(type);
@@ -104,14 +104,14 @@ namespace xcompiler {
                 if (elem_type->kind() == sema::Type::Kind::Reference) {
                     auto* unreferred_type = elem_type->ReferenceUnwrap();
                     auto  elem_val        = builder.CreateLoad(gen.LlvmType(elem_type), elem_addr);
-                    TypeImplTable::Lookup(unreferred_type)->MethodCall(gen, sema::type_protocol::Print, {
+                    TypeImplTable::Lookup(unreferred_type)->MethodCall(gen, sema::type_protocol::kPrint, {
                         Arg(elem_val, sema::TypeTable::ReferenceTypeGet(unreferred_type))
                     });
                 }
 
                 // Non-Reference Type
                 else {
-                    TypeImplTable::Lookup(elem_type)->MethodCall(gen, sema::type_protocol::Print, {
+                    TypeImplTable::Lookup(elem_type)->MethodCall(gen, sema::type_protocol::kPrint, {
                         Arg(elem_addr, sema::TypeTable::ReferenceTypeGet(elem_type))
                     });
                 }

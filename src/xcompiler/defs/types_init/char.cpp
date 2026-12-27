@@ -24,22 +24,22 @@ namespace xcompiler {
 
         // @make
 
-        impl->ConstructorAdd(sema::type_protocol::Make, [char_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
+        impl->ConstructorAdd(sema::type_protocol::kMake,    [char_](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
             return llvm::Constant::getNullValue(gen.LlvmType(char_));
         }, sema::FnOverload(char_));
 
         // @copy and @release
 
-        impl->MethodAdd(sema::type_protocol::Copy,      [](IRGen& gen, ARGS& args) {
+        impl->MethodAdd(sema::type_protocol::kCopy,         [](IRGen& gen, ARGS& args) {
             return gen.ArgValGet(args[0]);
         }, sema::FnOverload(char_));
-        impl->MethodAdd(sema::type_protocol::Release,   [](IRGen&, ARGS&) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kRelease,      [](IRGen&, ARGS&) -> llvm::Value* {
             return nullptr;
         }, sema::FnOverload(none_));
 
         // @cast
 
-        impl->MethodAdd(sema::type_protocol::Cast,      [string_](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kCast,         [string_](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder   = gen.llvm_builder();
             auto  codepoint = gen.ArgValGet(args[0]);
 
@@ -50,7 +50,7 @@ namespace xcompiler {
                 gen.LlvmType(string_), { data, builder.getInt64(1) }
             );
         }, sema::FnOverload(string_, {}, std::nullopt, sema::FnModifier::Cast));
-        impl->MethodAdd(sema::type_protocol::Cast,      [byte_](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kCast,         [byte_](IRGen& gen, ARGS& args) -> llvm::Value* {
             return gen.llvm_builder().CreateTrunc(
                 gen.ArgValGet(args[0]), gen.llvm_builder().getInt8Ty()
             );
@@ -58,7 +58,7 @@ namespace xcompiler {
 
         // Other
 
-        impl->MethodAdd(sema::type_protocol::Print,     [](IRGen& gen, ARGS& args) -> llvm::Value* {
+        impl->MethodAdd(sema::type_protocol::kPrint,        [](IRGen& gen, ARGS& args) -> llvm::Value* {
             auto& builder   = gen.llvm_builder();
             auto  codepoint = gen.ArgValGet(args[0]);
 
@@ -146,22 +146,22 @@ namespace xcompiler {
             return nullptr;                    
         }, sema::FnOverload(none_));
 
-        impl->MethodAdd(sema::type_protocol::Gt,        [](IRGen& gen, ARGS& args) {
+        impl->MethodAdd(sema::type_protocol::kGt,           [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpSGT(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
         }, sema::FnOverload(bool_, { char_ }));
-        impl->MethodAdd(sema::type_protocol::Lt,        [](IRGen& gen, ARGS& args) {
+        impl->MethodAdd(sema::type_protocol::kLt,           [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpSLT(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
         }, sema::FnOverload(bool_, { char_ }));
-        impl->MethodAdd(sema::type_protocol::Ge,        [](IRGen& gen, ARGS& args) {
+        impl->MethodAdd(sema::type_protocol::kGe,           [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpSGE(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
         }, sema::FnOverload(bool_, { char_ }));
-        impl->MethodAdd(sema::type_protocol::Le,        [](IRGen& gen, ARGS& args) {
+        impl->MethodAdd(sema::type_protocol::kLe,           [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpSLE(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
         }, sema::FnOverload(bool_, { char_ }));
-        impl->MethodAdd(sema::type_protocol::Eq,        [](IRGen& gen, ARGS& args) {
+        impl->MethodAdd(sema::type_protocol::kEq,           [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpEQ(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
         }, sema::FnOverload(bool_, { char_ }));
-        impl->MethodAdd(sema::type_protocol::Neq,       [](IRGen& gen, ARGS& args) {
+        impl->MethodAdd(sema::type_protocol::kNeq,          [](IRGen& gen, ARGS& args) {
             return gen.llvm_builder().CreateICmpNE(gen.ArgValGet(args[0]), gen.ArgValGet(args[1]));
         }, sema::FnOverload(bool_, { char_ }));
     }

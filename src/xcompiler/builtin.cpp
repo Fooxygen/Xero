@@ -117,14 +117,14 @@ namespace xcompiler {
             auto Impl_print_one = [](IRGen& gen, const Arg& arg) {
                 auto caller          = gen.ArgRefMake(arg.val(), arg.type());  // x -> &x, &x -> &x
                 auto type            = arg.type();
-                auto method          = ((sema::BasicType*)type->BasicTypeGet())->method_table().Lookup(sema::type_protocol::Print);
+                auto method          = ((sema::BasicType*)type->BasicTypeGet())->method_table().Lookup(sema::type_protocol::kPrint);
                 auto method_overload = method->OverloadLookup(caller.type(), {});
                 auto method_impl     = TypeImplTable::Lookup(type)->MethodLookup(method_overload);
 
-                if (auto native = dynamic_cast<NativeFnImpl*>(method_impl)) {
+                if      (auto native = dynamic_cast<NativeFnImpl*>(method_impl)) {
                     native->impl()(gen, { caller });
                 }
-                else if (auto lang = dynamic_cast<LangFnImpl*>(method_impl)) {
+                else if (auto lang   = dynamic_cast<LangFnImpl*>(method_impl)) {
                     gen.llvm_builder().CreateCall(lang->impl(), { caller.val() });
                 }
                 else {

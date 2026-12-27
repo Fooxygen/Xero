@@ -86,7 +86,7 @@ namespace xcompiler {
         for (auto& child : node.body_->children_) {
             if (child->type_ == AstNode::Type::FnExpr) {
                 auto& fnexpr = (FnExpr&)*child;
-                if (fnexpr.name_ == sema::type_protocol::Make) has_make = true;
+                if (fnexpr.name_ == sema::type_protocol::kMake) has_make = true;
                 Declare(fnexpr);
             }
         }
@@ -95,8 +95,8 @@ namespace xcompiler {
             auto* type  = node.resolved_type_;
             auto* basic = (sema::BasicType*)type->BasicTypeGet();
 
-            if (basic->constructor_table().LookupTry(sema::type_protocol::Make)) {
-                TypeImplTable::Lookup(type)->ConstructorAdd(sema::type_protocol::Make,
+            if (basic->constructor_table().LookupTry(sema::type_protocol::kMake)) {
+                TypeImplTable::Lookup(type)->ConstructorAdd(sema::type_protocol::kMake,
                     [type](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
                         return llvm::Constant::getNullValue(gen.LlvmType(type));
                     },
@@ -111,7 +111,7 @@ namespace xcompiler {
         for (auto& child : node.body_->children_) {
             if (child->type_ == AstNode::Type::FnExpr) {
                 auto& fnexpr = (FnExpr&)*child;
-                if (fnexpr.name_ == sema::type_protocol::Make) has_make = true;
+                if (fnexpr.name_ == sema::type_protocol::kMake) has_make = true;
                 Declare(fnexpr);
             }
         }
@@ -119,7 +119,7 @@ namespace xcompiler {
         if (!has_make) {
             auto* type = node.resolved_type_;
 
-            TypeImplTable::Lookup(type)->ConstructorAdd(sema::type_protocol::Make,
+            TypeImplTable::Lookup(type)->ConstructorAdd(sema::type_protocol::kMake,
                 [type](IRGen& gen, const std::vector<Arg>&) -> llvm::Value* {
                     return llvm::Constant::getNullValue(gen.LlvmType(type));
                 },
@@ -308,14 +308,14 @@ namespace xcompiler {
             );
 
             if (idx_type->Is("range")) {
-                return caller_type_impl->MethodCall(*this, sema::type_protocol::Pick, {
+                return caller_type_impl->MethodCall(*this, sema::type_protocol::kPick, {
                     caller_arg, Arg(ExprValGet(*node.rexpr_), idx_type)
                 }, node.loc_);
             }
             else {
                 auto* const i64_ = sema::TypeTable::i64_;
                 auto  idx_val    = TypeImplTable::Cast(*this, ExprValGet(*node.rexpr_), idx_type, i64_, node.loc_);
-                return caller_type_impl->MethodCall(*this, sema::type_protocol::Pick, {
+                return caller_type_impl->MethodCall(*this, sema::type_protocol::kPick, {
                     caller_arg, Arg(idx_val, i64_)
                 }, node.loc_);
             }
@@ -327,8 +327,8 @@ namespace xcompiler {
         {
             auto ltype = node.lexpr_->resolved_type_->ReferenceUnwrap();
             switch (node.oper_type_) {
-                case Neg: return OperCall(ltype, sema::type_protocol::Neg, { ArgRefMake(lval, ltype) });  // tmp value is packaged as arg
-                case Not: return OperCall(ltype, sema::type_protocol::Not, { ArgRefMake(lval, ltype) });
+                case Neg: return OperCall(ltype, sema::type_protocol::kNeg, { ArgRefMake(lval, ltype) });  // tmp value is packaged as arg
+                case Not: return OperCall(ltype, sema::type_protocol::kNot, { ArgRefMake(lval, ltype) });
                 default:  break;
             }
         }
@@ -394,18 +394,18 @@ namespace xcompiler {
             if (!com_type) {
                 std::string_view method_name = {};
                 switch (node.oper_type_) {
-                    case Plus:  method_name = sema::type_protocol::Plus;  break;
-                    case Minus: method_name = sema::type_protocol::Minus; break;
-                    case Star:  method_name = sema::type_protocol::Star;  break;
-                    case Slash: method_name = sema::type_protocol::Slash; break;
-                    case ModT:  method_name = sema::type_protocol::Modt;  break;
-                    case ModF:  method_name = sema::type_protocol::Modf;  break;
-                    case Gt:    method_name = sema::type_protocol::Gt;    break;
-                    case Lt:    method_name = sema::type_protocol::Lt;    break;
-                    case Ge:    method_name = sema::type_protocol::Ge;    break;
-                    case Le:    method_name = sema::type_protocol::Le;    break;
-                    case Eq:    method_name = sema::type_protocol::Eq;    break;
-                    case Neq:   method_name = sema::type_protocol::Neq;   break;
+                    case Plus:  method_name = sema::type_protocol::kPlus;  break;
+                    case Minus: method_name = sema::type_protocol::kMinus; break;
+                    case Star:  method_name = sema::type_protocol::kStar;  break;
+                    case Slash: method_name = sema::type_protocol::kSlash; break;
+                    case ModT:  method_name = sema::type_protocol::kModt;  break;
+                    case ModF:  method_name = sema::type_protocol::kModf;  break;
+                    case Gt:    method_name = sema::type_protocol::kGt;    break;
+                    case Lt:    method_name = sema::type_protocol::kLt;    break;
+                    case Ge:    method_name = sema::type_protocol::kGe;    break;
+                    case Le:    method_name = sema::type_protocol::kLe;    break;
+                    case Eq:    method_name = sema::type_protocol::kEq;    break;
+                    case Neq:   method_name = sema::type_protocol::kNeq;   break;
                     default: break;
                 }
 
@@ -434,20 +434,20 @@ namespace xcompiler {
             lval = TypeImplTable::Cast(*this, lval, ltype, com_type, node.loc_);
             rval = TypeImplTable::Cast(*this, rval, rtype, com_type, node.loc_);
             switch (node.oper_type_) {
-                case Plus:  return OperCall(com_type, sema::type_protocol::Plus,  { ArgRefMake(lval, com_type), Arg(rval, com_type) });
-                case Minus: return OperCall(com_type, sema::type_protocol::Minus, { ArgRefMake(lval, com_type), Arg(rval, com_type) });
-                case Star:  return OperCall(com_type, sema::type_protocol::Star,  { ArgRefMake(lval, com_type), Arg(rval, com_type) });
-                case Slash: return OperCall(com_type, sema::type_protocol::Slash, { ArgRefMake(lval, com_type), Arg(rval, com_type) });
-                case ModT:  return OperCall(com_type, sema::type_protocol::Modt,  { ArgRefMake(lval, com_type), Arg(rval, com_type) });
-                case ModF:  return OperCall(com_type, sema::type_protocol::Modf,  { ArgRefMake(lval, com_type), Arg(rval, com_type) });
-                case Gt:    return OperCall(com_type, sema::type_protocol::Gt,    { ArgRefMake(lval, com_type), Arg(rval, com_type) });
-                case Lt:    return OperCall(com_type, sema::type_protocol::Lt,    { ArgRefMake(lval, com_type), Arg(rval, com_type) });
-                case Ge:    return OperCall(com_type, sema::type_protocol::Ge,    { ArgRefMake(lval, com_type), Arg(rval, com_type) });
-                case Le:    return OperCall(com_type, sema::type_protocol::Le,    { ArgRefMake(lval, com_type), Arg(rval, com_type) });
-                case Eq:    return OperCall(com_type, sema::type_protocol::Eq,    { ArgRefMake(lval, com_type), Arg(rval, com_type) });
-                case Neq:   return OperCall(com_type, sema::type_protocol::Neq,   { ArgRefMake(lval, com_type), Arg(rval, com_type) });
-                case And:   return OperCall(com_type, sema::type_protocol::And,   { ArgRefMake(lval, com_type), Arg(rval, com_type) });
-                case Or:    return OperCall(com_type, sema::type_protocol::Or,    { ArgRefMake(lval, com_type), Arg(rval, com_type) });
+                case Plus:  return OperCall(com_type, sema::type_protocol::kPlus,  { ArgRefMake(lval, com_type), Arg(rval, com_type) });
+                case Minus: return OperCall(com_type, sema::type_protocol::kMinus, { ArgRefMake(lval, com_type), Arg(rval, com_type) });
+                case Star:  return OperCall(com_type, sema::type_protocol::kStar,  { ArgRefMake(lval, com_type), Arg(rval, com_type) });
+                case Slash: return OperCall(com_type, sema::type_protocol::kSlash, { ArgRefMake(lval, com_type), Arg(rval, com_type) });
+                case ModT:  return OperCall(com_type, sema::type_protocol::kModt,  { ArgRefMake(lval, com_type), Arg(rval, com_type) });
+                case ModF:  return OperCall(com_type, sema::type_protocol::kModf,  { ArgRefMake(lval, com_type), Arg(rval, com_type) });
+                case Gt:    return OperCall(com_type, sema::type_protocol::kGt,    { ArgRefMake(lval, com_type), Arg(rval, com_type) });
+                case Lt:    return OperCall(com_type, sema::type_protocol::kLt,    { ArgRefMake(lval, com_type), Arg(rval, com_type) });
+                case Ge:    return OperCall(com_type, sema::type_protocol::kGe,    { ArgRefMake(lval, com_type), Arg(rval, com_type) });
+                case Le:    return OperCall(com_type, sema::type_protocol::kLe,    { ArgRefMake(lval, com_type), Arg(rval, com_type) });
+                case Eq:    return OperCall(com_type, sema::type_protocol::kEq,    { ArgRefMake(lval, com_type), Arg(rval, com_type) });
+                case Neq:   return OperCall(com_type, sema::type_protocol::kNeq,   { ArgRefMake(lval, com_type), Arg(rval, com_type) });
+                case And:   return OperCall(com_type, sema::type_protocol::kAnd,   { ArgRefMake(lval, com_type), Arg(rval, com_type) });
+                case Or:    return OperCall(com_type, sema::type_protocol::kOr,    { ArgRefMake(lval, com_type), Arg(rval, com_type) });
                 default:    return nullptr;
             }
         }
@@ -595,7 +595,7 @@ namespace xcompiler {
 
                 // Copy if not Reference Type
                 if (param_type->kind() != sema::Type::Kind::Reference) {
-                    auto copied = TypeImplTable::Lookup(param_type)->MethodCall(*this, sema::type_protocol::Copy, {
+                    auto copied = TypeImplTable::Lookup(param_type)->MethodCall(*this, sema::type_protocol::kCopy, {
                         Arg(var_slot, sema::TypeTable::ReferenceTypeGet(param_type))
                     });
                     
@@ -998,10 +998,9 @@ namespace xcompiler {
         
         // Codepoints
         size_t i = 0;
-        auto& str = node.value_;                // bytes
+        auto& str = node.value_;    // store as bytes
         std::vector<uint32_t> codepoints = {};
         while (i < str.size()) {
-
             // 0xxxxxxx
             // 110xxxxx 10xxxxxx
             // 1110xxxx 10xxxxxx 10xxxxxx
@@ -1021,9 +1020,8 @@ namespace xcompiler {
         }
 
         // Data
-        constexpr size_t size_char = 4;
         auto len  = codepoints.size();
-        auto size = len * size_char;
+        auto size = len * 4;    // utf32, 4bytes
         auto data = llvm_builder().CreateCall(LibC_malloc(*this), {
             llvm_builder().getInt64(size)
         });
@@ -1057,14 +1055,14 @@ namespace xcompiler {
         auto target_type = node.target_->resolved_type_->ReferenceUnwrap();
 
         // Use @assign
-        if (sema::TypeTable::MethodLookupTry(target_type, sema::type_protocol::Assign)) {
+        if (sema::TypeTable::MethodLookupTry(target_type, sema::type_protocol::kAssign)) {
             auto target_val  = Process(*node.target_);
             auto target_addr = ValBorrow(target_val, target_type);
 
             auto val_type = node.value_->resolved_type_->ReferenceUnwrap();
             auto val      = ExprValGet(*node.value_);
 
-            TypeImplTable::Lookup(target_type, node.loc_)->MethodCall(*this, sema::type_protocol::Assign, {
+            TypeImplTable::Lookup(target_type, node.loc_)->MethodCall(*this, sema::type_protocol::kAssign, {
                 Arg(target_addr, sema::TypeTable::ReferenceTypeGet(target_type)),
                 Arg(val, val_type)
             }, node.loc_);
@@ -1089,7 +1087,7 @@ namespace xcompiler {
             auto val      = ValCopy(*node.value_);
 
             // Release Var's Value
-            TypeImplTable::Lookup(target_type, node.loc_)->MethodCall(*this, sema::type_protocol::Release, {
+            TypeImplTable::Lookup(target_type, node.loc_)->MethodCall(*this, sema::type_protocol::kRelease, {
                 Arg(target_addr, sema::TypeTable::ReferenceTypeGet(target_type))
             }, node.loc_);
 
@@ -1400,11 +1398,11 @@ namespace xcompiler {
             {
                 auto iter_val = llvm_builder().CreateLoad(LlvmType(iter_type), iter_slot);
 
-                auto is_up = Cmp(sema::type_protocol::Ge, right_val, left_val);   // increasing
-                auto ge    = Cmp(sema::type_protocol::Ge, iter_val, right_val);
-                auto gt    = Cmp(sema::type_protocol::Gt, iter_val, right_val);
-                auto le    = Cmp(sema::type_protocol::Le, iter_val, right_val);
-                auto lt    = Cmp(sema::type_protocol::Lt, iter_val, right_val);
+                auto is_up = Cmp(sema::type_protocol::kGe, right_val, left_val);   // increasing
+                auto ge    = Cmp(sema::type_protocol::kGe, iter_val, right_val);
+                auto gt    = Cmp(sema::type_protocol::kGt, iter_val, right_val);
+                auto le    = Cmp(sema::type_protocol::kLe, iter_val, right_val);
+                auto lt    = Cmp(sema::type_protocol::kLt, iter_val, right_val);
 
                 auto overstep_inc = llvm_builder().CreateSelect(is_closed_val, gt, ge);
                 auto overstep_dec = llvm_builder().CreateSelect(is_closed_val, lt, le);
@@ -1432,7 +1430,7 @@ namespace xcompiler {
             llvm_builder().SetInsertPoint(block_step);
             {
                 auto iter_val      = llvm_builder().CreateLoad(LlvmType(iter_type), iter_slot);
-                auto iter_val_next = Cmp(sema::type_protocol::Plus, iter_val, step_val);
+                auto iter_val_next = Cmp(sema::type_protocol::kPlus, iter_val, step_val);
                 llvm_builder().CreateStore(iter_val_next, iter_slot);
                 llvm_builder().CreateBr(block_cond);
             }

@@ -53,7 +53,7 @@ namespace context {
                     const auto& seg = path[i];
 
                     // Exist as module
-                    auto seg_module = current_dir / (seg + std::string(Xero_Ext_Source));
+                    auto seg_module = current_dir / (seg + std::string(kExtSource));
                     if (std::filesystem::is_regular_file(seg_module)) {
                         result_module     = seg_module;
                         result_namespaces = current_ns;

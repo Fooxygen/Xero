@@ -10,43 +10,43 @@
 namespace sema::type_protocol {
 
     // Construct
-    inline constexpr std::string_view Make      = "@make";
+    inline constexpr std::string_view kMake     = "@make";
 
     // Cast
-    inline constexpr std::string_view Cast      = "@cast";
+    inline constexpr std::string_view kCast     = "@cast";
 
     // Ownership
-    inline constexpr std::string_view Copy      = "@copy";
-    inline constexpr std::string_view Release   = "@release";
+    inline constexpr std::string_view kCopy     = "@copy";
+    inline constexpr std::string_view kRelease  = "@release";
 
     // Assign
-    inline constexpr std::string_view Assign    = "@assign";
+    inline constexpr std::string_view kAssign   = "@assign";
 
     // Print
-    inline constexpr std::string_view Print     = "@print";
+    inline constexpr std::string_view kPrint    = "@print";
 
     // Arithmetic Operator
-    inline constexpr std::string_view Plus      = "@plus";
-    inline constexpr std::string_view Minus     = "@minus";
-    inline constexpr std::string_view Star      = "@star";
-    inline constexpr std::string_view Slash     = "@slash";
-    inline constexpr std::string_view Neg       = "@neg";
-    inline constexpr std::string_view Modt      = "@modt";
-    inline constexpr std::string_view Modf      = "@modf";
+    inline constexpr std::string_view kPlus     = "@plus";
+    inline constexpr std::string_view kMinus    = "@minus";
+    inline constexpr std::string_view kStar     = "@star";
+    inline constexpr std::string_view kSlash    = "@slash";
+    inline constexpr std::string_view kNeg      = "@neg";
+    inline constexpr std::string_view kModt     = "@modt";
+    inline constexpr std::string_view kModf     = "@modf";
 
     // Comparison Operator
-    inline constexpr std::string_view Gt        = "@gt";
-    inline constexpr std::string_view Lt        = "@lt";
-    inline constexpr std::string_view Ge        = "@ge";
-    inline constexpr std::string_view Le        = "@le";
-    inline constexpr std::string_view Eq        = "@eq";
-    inline constexpr std::string_view Neq       = "@neq";
+    inline constexpr std::string_view kGt       = "@gt";
+    inline constexpr std::string_view kLt       = "@lt";
+    inline constexpr std::string_view kGe       = "@ge";
+    inline constexpr std::string_view kLe       = "@le";
+    inline constexpr std::string_view kEq       = "@eq";
+    inline constexpr std::string_view kNeq      = "@neq";
 
     // Logical Operator
-    inline constexpr std::string_view And       = "@and";
-    inline constexpr std::string_view Or        = "@or";
-    inline constexpr std::string_view Not       = "@not";
+    inline constexpr std::string_view kAnd      = "@and";
+    inline constexpr std::string_view kOr       = "@or";
+    inline constexpr std::string_view kNot      = "@not";
     
     // Container Operator
-    inline constexpr std::string_view Pick      = "@pick";
+    inline constexpr std::string_view kPick     = "@pick";
 }
