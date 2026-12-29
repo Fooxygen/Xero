@@ -4,7 +4,7 @@
 #   Licensed under the MIT License.
 
 use xero::math;
-use xero::ascii;
+use xero::str;
 
 # Status
 
@@ -84,17 +84,6 @@ struct reader {
         return .{ b, status::success };
     }
 
-    fn space_skip() -> status {
-        while (true) {
-            b, err := self.peek();
-            if (err != status::success)
-                return err;
-            if (!ascii::is_space(char(b)))
-                return status::success;
-            self.consume(1);
-        }
-    }
-
     # Read
 
     fn read(v: memview) -> .(i64, status) {
@@ -123,66 +112,31 @@ struct reader {
         self.consume(1);
         return .{ b, status::success };
     }
-    fn read_i64()       -> .(i64, status) {
-        err_skip := self.space_skip();
-        if (err_skip != status::success) return .{ i64(0), err_skip };
-
-        # Negative Symbol
-        b1, err1 := self.peek();
-        if (err1 != status::success) return .{ i64(0), err1 };
-
-        is_neg := false;
-        if (b1 == byte('-')) {
-            is_neg = true;
-            self.consume(1);
-        }
-
-        # Digit
-        result    := i64(0);
-        has_digit := false;
-        while (true) {
-            b, err_b := self.peek();
-            if (err_b != status::success) {
-                if (err_b == status::eof) break;
-                return .{ i64(0), err_b };
-            }
-            if (ascii::is_space(char(b))) break;
-
-            d := i64(b) - 48;
-            if (d < 0 || d > 9) {
-                return .{ i64(0), status::invalid };
-            }
-
-            result    = result * 10 + d;
-            has_digit = true;
-            self.consume(1);
-        }
-        if (!has_digit) {
-            return .{ i64(0), status::invalid };
-        }
-
-        # Result
-        if (is_neg) return .{ -result, status::success };
-        return .{ result, status::success };
-    }
-    fn read_string()    -> .(string, status) {
-        err_skip := self.space_skip();
-        if (err_skip != status::success) return .{ "", err_skip };
-
-        str := "";
+    fn read_line()      -> .(string, status) {
+        line := "";
         while (true) {
             b, err := self.peek();
             if (err != status::success) {
-                if (err == status::eof) break;
+                if (err == status::eof && !str::is_empty(line))
+                    break;
                 return .{ "", err };
             }
-            if (ascii::is_space(char(b))) break;
-
-            str += char(b);
             self.consume(1);
+            c := char(b);
+            
+            # Truncate
+            if (c == '\n') {                                # LF
+                len := line.len();
+                if (len > 0 && line[len - 1] == '\r') {     # CRLF
+                    line = line[0..(len - 1)];
+                }
+                break;
+            }
+
+            line += c;
         }
 
-        return .{ str, status::success };
+        return .{ line, status::success };
     }
 }
 

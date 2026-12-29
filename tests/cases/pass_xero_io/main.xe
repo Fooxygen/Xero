@@ -4,7 +4,7 @@ use xero::io;
 fn main() {
     r := io::reader(io::stdin(), 8);
 
-    # View
+    # Memory
     m := mem(4);
     v := m.view();
     cnt, err0 := r.read(v);
@@ -12,25 +12,33 @@ fn main() {
     println(cnt);
     println(char(v[0]), char(v[1]), char(v[2]), char(v[3]));
 
-    # Numbers
-    n, err1 := r.read_i64();
+    # Byte
+    b, err1 := r.read_byte();
     if (err1 != io::status::success) return;
+    println(char(b));
 
-    sum := i64(0);
-    for (i in 0..n) {
-        val, err2 := r.read_i64();
-        if (err2 != io::status::success) return;
-        sum += val;
-    }
-    println(sum);
+    # Line
+    line1, err2 := r.read_line();
+    if (err2 != io::status::success) return;
+    println(line1);
 
-    # String
-    word, err3 := r.read_string();
+    # CRLF
+    line2, err3 := r.read_line();
     if (err3 != io::status::success) return;
-    println(word);
+    println(line2);
+
+    # Empty
+    line3, err4 := r.read_line();
+    if (err4 != io::status::success) return;
+    println(line3.len());
+
+    # End without Line Break
+    line4, err5 := r.read_line();
+    if (err5 != io::status::success) return;
+    println(line4);
 
     # EOF
-    last, err4 := r.read_i64();
-    println(last);
-    println(err4 == io::status::eof);
+    line5, err6 := r.read_line();
+    println(line5.len());
+    println(err6 == io::status::eof);
 }

@@ -2,5 +2,5 @@
 #   xero.package.toml
 #   Comment shows the default
 
-version     = "2027.0.0-beta1"
+version     = "2027.0.0-beta2"
 description = "The Xero Standard Library"
